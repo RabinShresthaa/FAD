@@ -21,7 +21,7 @@ const Users = () => {
   const users = [
     {
       id: 1,
-      name: 'sahil joshi',
+      name: 'Sahil Joshi',
       email: 's@email.com',
       phone: '+977-9763601501',
       balance: 450,
@@ -34,7 +34,7 @@ const Users = () => {
     },
     {
       id: 2,
-      name: 'Khagendra joshi',
+      name: 'Khagendra Joshi',
       email: 'joshikhagendra83@email.com',
       phone: '+977-9868807315',
       balance: 280,
