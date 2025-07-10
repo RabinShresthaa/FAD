@@ -428,7 +428,7 @@ const Settings = () => {
                       <div className="text-center">
                         <div className="font-medium text-gray-900">Auto</div>
                         <div className="text-sm text-gray-500">
-                          System preference
+                          System 
                         </div>
                       </div>
                     </div>
