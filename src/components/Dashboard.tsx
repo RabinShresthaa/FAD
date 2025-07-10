@@ -245,19 +245,31 @@
 // };
 
 // export default Dashboard;
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   TrendingUp,
   Users,
   PlayCircle,
   DollarSign,
   Eye,
-  Clock,
   ArrowUpRight,
   ArrowDownRight,
 } from 'lucide-react';
 
+const rotatingWords = ['happening', 'growing', 'advancing', 'exciting'];
+
 const Dashboard = () => {
+  // Rotating word state
+  const [currentWordIndex, setCurrentWordIndex] = useState(0);
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setCurrentWordIndex((prev) => (prev + 1) % rotatingWords.length);
+    }, 2500); // Change word every 2.5 seconds
+
+    return () => clearInterval(interval);
+  }, []);
+
   const stats = [
     {
       title: 'Total Users',
@@ -317,8 +329,16 @@ const Dashboard = () => {
   ];
 
   return (
-    <div className="p-8">
-      {/* Header with video */}
+    <div className="p-8 relative">
+      {/* Floating FAD Logo */}
+      <img
+        src="/FAD-Logo.png"
+        alt="FAD-Logo.png"
+        className="w-20 h-20 fixed top-5 right-5 animate-floatUp opacity-90 z-50"
+        style={{ pointerEvents: 'none' }}
+      />
+
+      {/* Header with video and text */}
       <div className="mb-8 flex flex-col md:flex-row md:items-center md:justify-between gap-6">
         {/* Video Player Box */}
         <div className="w-full md:w-1/3 aspect-video bg-black rounded-xl overflow-hidden shadow-lg">
@@ -330,11 +350,13 @@ const Dashboard = () => {
 
         {/* Header Text */}
         <div className="text-center md:text-left flex-1">
-          <h1 className="text-3xl font-bold text-gray-900 mb-2">
-            Dashboard Overview
-          </h1>
-          <p className="text-gray-600">
-            Welcome back! Here's what's happening with FAD today.
+          <h1 className="text-3xl font-bold text-gray-900 mb-2">Welcome back!</h1>
+          <p className="text-gray-600 font-semibold">
+             Here's what's{' '}
+            <span className="inline-block bg-blue-400 text-white rounded px-2">
+              {rotatingWords[currentWordIndex]}
+            </span>{' '}
+            with FAD today.
           </p>
         </div>
       </div>
@@ -365,9 +387,7 @@ const Dashboard = () => {
                   {stat.change}
                 </div>
               </div>
-              <h3 className="text-2xl font-bold text-gray-900 mb-1">
-                {stat.value}
-              </h3>
+              <h3 className="text-2xl font-bold text-gray-900 mb-1">{stat.value}</h3>
               <p className="text-gray-600 text-sm">{stat.title}</p>
             </div>
           );
@@ -379,9 +399,7 @@ const Dashboard = () => {
         {/* Recent Ads Performance */}
         <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
           <div className="flex items-center justify-between mb-6">
-            <h2 className="text-xl font-semibold text-gray-900">
-              Recent Ad Performance
-            </h2>
+            <h2 className="text-xl font-semibold text-gray-900">Recent Ad Performance</h2>
             <button className="text-blue-600 hover:text-blue-700 text-sm font-medium">
               View All
             </button>
@@ -407,9 +425,7 @@ const Dashboard = () => {
                 <div className="grid grid-cols-2 gap-4 text-sm text-gray-600">
                   <div>
                     Views:{' '}
-                    <span className="font-medium text-gray-900">
-                      {ad.views.toLocaleString()}
-                    </span>
+                    <span className="font-medium text-gray-900">{ad.views.toLocaleString()}</span>
                   </div>
                   <div>
                     Revenue:{' '}
@@ -437,9 +453,7 @@ const Dashboard = () => {
 
         {/* System Status */}
         <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
-          <h2 className="text-xl font-semibold text-gray-900 mb-6">
-            System Status
-          </h2>
+          <h2 className="text-xl font-semibold text-gray-900 mb-6">System Status</h2>
           <div className="space-y-4">
             <div className="flex items-center justify-between p-3 bg-green-50 rounded-lg">
               <div className="flex items-center space-x-3">
@@ -458,9 +472,7 @@ const Dashboard = () => {
             <div className="flex items-center justify-between p-3 bg-green-50 rounded-lg">
               <div className="flex items-center space-x-3">
                 <div className="w-3 h-3 bg-green-500 rounded-full"></div>
-                <span className="font-medium text-gray-900">
-                  Payment System
-                </span>
+                <span className="font-medium text-gray-900">Payment System</span>
               </div>
               <span className="text-green-600 text-sm font-medium">Online</span>
             </div>
@@ -469,9 +481,7 @@ const Dashboard = () => {
                 <div className="w-3 h-3 bg-yellow-500 rounded-full"></div>
                 <span className="font-medium text-gray-900">Database</span>
               </div>
-              <span className="text-yellow-600 text-sm font-medium">
-                Maintenance
-              </span>
+              <span className="text-yellow-600 text-sm font-medium">Maintenance</span>
             </div>
           </div>
         </div>
@@ -479,9 +489,7 @@ const Dashboard = () => {
 
       {/* Quick Actions */}
       <div className="mt-8 bg-white rounded-xl shadow-sm border border-gray-100 p-6">
-        <h2 className="text-xl font-semibold text-gray-900 mb-6">
-          Quick Actions
-        </h2>
+        <h2 className="text-xl font-semibold text-gray-900 mb-6">Quick Actions</h2>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <button className="flex items-center space-x-3 p-4 border border-gray-200 rounded-lg hover:bg-blue-50 hover:border-blue-300 transition-colors">
             <PlayCircle className="w-6 h-6 text-blue-600" />
@@ -497,6 +505,20 @@ const Dashboard = () => {
           </button>
         </div>
       </div>
+
+      {/* Animation styles */}
+      <style>
+        {`
+          @keyframes floatUp {
+            0% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+            100% { transform: translateY(0); }
+          }
+          .animate-floatUp {
+            animation: floatUp 3s ease-in-out infinite;
+          }
+        `}
+      </style>
     </div>
   );
 };

@@ -30,13 +30,27 @@ const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab }) => {
 
   return (
     <div className="bg-white h-screen w-64 shadow-lg border-r border-gray-200 flex flex-col">
-      {/* Logo */}
+      {/* Include animation CSS inline here or globally */}
+      <style>
+        {`
+          @keyframes floatUp {
+            0% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+            100% { transform: translateY(0); }
+          }
+          .animate-floatUp {
+            animation: floatUp 3s ease-in-out infinite;
+          }
+        `}
+      </style>
+
+      {/* Logo with floating animation */}
       <div className="p-8 border-b border-gray-200">
         <div className="flex items-center justify-center">
           <img
             src="/FAD Logo.png"
-            alt="FAD Logo.png"
-            className="h-30 w-auto object-contain"
+            alt="FAD Logo"
+            className="h-30 w-auto object-contain animate-floatUp"
           />
         </div>
       </div>
