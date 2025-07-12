@@ -332,9 +332,9 @@ const Dashboard = () => {
     <div className="p-8 relative">
       {/* Floating FAD Logo */}
       <img
-        src="/FAD-Logo.png"
-        alt="FAD-Logo.png"
-        className="w-20 h-20 fixed top-5 right-5 animate-floatUp opacity-90 z-50"
+        src="/logo.jpeg"
+        alt="logo.jpeg"
+        className="w-40 h-40 fixed top-5 right-5 animate-floatUp opacity-90 z-50"
         style={{ pointerEvents: 'none' }}
       />
 
