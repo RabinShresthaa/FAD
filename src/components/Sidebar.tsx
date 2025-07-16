@@ -10,6 +10,7 @@ import {
   FileText,
   LogOut,
 } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 
 interface SidebarProps {
   activeTab: string;
@@ -17,6 +18,7 @@ interface SidebarProps {
 }
 
 const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab }) => {
+  const navigate = useNavigate();
   const menuItems = [
     { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
     { id: 'ads', label: 'Manage Ads', icon: PlayCircle },
@@ -80,7 +82,13 @@ const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab }) => {
       </nav>
 
       {/* Logout */}
-      <div className="p-4 border-t border-gray-200">
+      <div
+        className="p-4 border-t border-gray-200 "
+        onClick={() => {
+          localStorage.removeItem('loggedIn');
+          navigate('/');
+        }}
+      >
         <button className="w-full flex items-center space-x-3 px-4 py-3 text-gray-600 hover:bg-red-50 hover:text-red-600 rounded-lg transition-all duration-200">
           <LogOut size={20} />
           <span className="font-medium">Logout</span>

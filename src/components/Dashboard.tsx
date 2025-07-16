@@ -350,9 +350,11 @@ const Dashboard = () => {
 
         {/* Header Text */}
         <div className="text-center md:text-left flex-1">
-          <h1 className="text-3xl font-bold text-gray-900 mb-2">Welcome back!</h1>
+          <h1 className="text-3xl font-bold text-gray-900 mb-2">
+            Welcome back!
+          </h1>
           <p className="text-gray-600 font-semibold">
-             Here's what's{' '}
+            Here's what's{' '}
             <span className="inline-block bg-blue-400 text-white rounded px-2">
               {rotatingWords[currentWordIndex]}
             </span>{' '}
@@ -387,7 +389,9 @@ const Dashboard = () => {
                   {stat.change}
                 </div>
               </div>
-              <h3 className="text-2xl font-bold text-gray-900 mb-1">{stat.value}</h3>
+              <h3 className="text-2xl font-bold text-gray-900 mb-1">
+                {stat.value}
+              </h3>
               <p className="text-gray-600 text-sm">{stat.title}</p>
             </div>
           );
@@ -399,7 +403,9 @@ const Dashboard = () => {
         {/* Recent Ads Performance */}
         <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
           <div className="flex items-center justify-between mb-6">
-            <h2 className="text-xl font-semibold text-gray-900">Recent Ad Performance</h2>
+            <h2 className="text-xl font-semibold text-gray-900">
+              Recent Ad Performance
+            </h2>
             <button className="text-blue-600 hover:text-blue-700 text-sm font-medium">
               View All
             </button>
@@ -425,7 +431,9 @@ const Dashboard = () => {
                 <div className="grid grid-cols-2 gap-4 text-sm text-gray-600">
                   <div>
                     Views:{' '}
-                    <span className="font-medium text-gray-900">{ad.views.toLocaleString()}</span>
+                    <span className="font-medium text-gray-900">
+                      {ad.views.toLocaleString()}
+                    </span>
                   </div>
                   <div>
                     Revenue:{' '}
@@ -453,7 +461,9 @@ const Dashboard = () => {
 
         {/* System Status */}
         <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
-          <h2 className="text-xl font-semibold text-gray-900 mb-6">System Status</h2>
+          <h2 className="text-xl font-semibold text-gray-900 mb-6">
+            System Status
+          </h2>
           <div className="space-y-4">
             <div className="flex items-center justify-between p-3 bg-green-50 rounded-lg">
               <div className="flex items-center space-x-3">
@@ -472,7 +482,9 @@ const Dashboard = () => {
             <div className="flex items-center justify-between p-3 bg-green-50 rounded-lg">
               <div className="flex items-center space-x-3">
                 <div className="w-3 h-3 bg-green-500 rounded-full"></div>
-                <span className="font-medium text-gray-900">Payment System</span>
+                <span className="font-medium text-gray-900">
+                  Payment System
+                </span>
               </div>
               <span className="text-green-600 text-sm font-medium">Online</span>
             </div>
@@ -481,7 +493,9 @@ const Dashboard = () => {
                 <div className="w-3 h-3 bg-yellow-500 rounded-full"></div>
                 <span className="font-medium text-gray-900">Database</span>
               </div>
-              <span className="text-yellow-600 text-sm font-medium">Maintenance</span>
+              <span className="text-yellow-600 text-sm font-medium">
+                Maintenance
+              </span>
             </div>
           </div>
         </div>
@@ -489,7 +503,9 @@ const Dashboard = () => {
 
       {/* Quick Actions */}
       <div className="mt-8 bg-white rounded-xl shadow-sm border border-gray-100 p-6">
-        <h2 className="text-xl font-semibold text-gray-900 mb-6">Quick Actions</h2>
+        <h2 className="text-xl font-semibold text-gray-900 mb-6">
+          Quick Actions
+        </h2>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <button className="flex items-center space-x-3 p-4 border border-gray-200 rounded-lg hover:bg-blue-50 hover:border-blue-300 transition-colors">
             <PlayCircle className="w-6 h-6 text-blue-600" />
