@@ -37,7 +37,7 @@ const RotatingWords = () => {
   }, []);
 
   return (
-    <h1 className="text-5xl md:text-5xl font-bold mb-4 text-white">
+    <h1 className="text-5xl md:text-4xl font-bold mb-4 text-white">
       Taking advertisement to{' '}
       <span className="text-blue-500">{changingWords[index]}</span>
     </h1>
@@ -84,8 +84,8 @@ const Login = () => {
       <div className="hidden md:flex w-1/2 bg-gradient-to-br from-black via-gray-900 to-gray-800 text-white items-center justify-center p-10">
         <div>
           <RotatingWords />
-          <p className="text-4xl text-gray-300">
-            We Promote Your Business with Excellence
+          <p className="text-2xl text-gray-300">
+                  <center>We Promote Your Business with Excellence</center>
           </p>
         </div>
       </div>
