@@ -1,30 +1,71 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useNavigate } from 'react-router-dom';
 
-const schema = z.object({
-  email: z.string().email({ message: 'Invalid email' }),
-  password: z.string().min(6, { message: 'Minimum 6 characters' }),
+const loginSchema = z.object({
+  email: z.string().email({ message: 'Please enter a valid email' }),
+  password: z
+    .string()
+    .min(6, { message: 'Password must be at least 6 characters' }),
 });
 
-type LoginForm = z.infer<typeof schema>;
+const resetSchema = z.object({
+  email: z.string().email({ message: 'Please enter a valid email address' }),
+});
+
+type LoginForm = z.infer<typeof loginSchema>;
+type ResetForm = z.infer<typeof resetSchema>;
+
+// Rotating last word component
+const RotatingWords = () => {
+  const changingWords = [
+    'Next label',
+    'Next Generation',
+    'Next Expection',
+    'Next Vision',
+  ];
+  const [index, setIndex] = useState(0);
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setIndex((prev) => (prev + 1) % changingWords.length);
+    }, 1500);
+
+    return () => clearInterval(interval);
+  }, []);
+
+  return (
+    <h1 className="text-5xl md:text-5xl font-bold mb-4 text-white">
+      Taking advertisement to{' '}
+      <span className="text-blue-500">{changingWords[index]}</span>
+    </h1>
+  );
+};
 
 const Login = () => {
   const navigate = useNavigate();
+  const [showResetForm, setShowResetForm] = useState(false);
 
   const {
-    register,
-    handleSubmit,
-    formState: { errors },
+    register: loginRegister,
+    handleSubmit: handleLoginSubmit,
+    formState: { errors: loginErrors },
   } = useForm<LoginForm>({
-    resolver: zodResolver(schema),
+    resolver: zodResolver(loginSchema),
   });
 
-  const onSubmit = (data: LoginForm) => {
-    // Fake login: You can replace with real API
-    if (data.email === 'admin@example.com' && data.password === 'admin123') {
+  const {
+    register: resetRegister,
+    handleSubmit: handleResetSubmit,
+    formState: { errors: resetErrors },
+  } = useForm<ResetForm>({
+    resolver: zodResolver(resetSchema),
+  });
+
+  const onLoginSubmit = (data: LoginForm) => {
+    if (data.email === 'sahil@gmail.com' && data.password === 'sahil123') {
       localStorage.setItem('loggedIn', 'true');
       navigate('/dashboard');
     } else {
@@ -32,41 +73,131 @@ const Login = () => {
     }
   };
 
+  const onResetSubmit = (data: ResetForm) => {
+    alert(`Reset link sent to ${data.email}`);
+    setShowResetForm(false);
+  };
+
   return (
-    <div className="flex justify-center items-center h-screen bg-gray-100">
-      <form
-        onSubmit={handleSubmit(onSubmit)}
-        className="bg-white p-6 rounded shadow-md w-80"
-      >
-        <h2 className="text-2xl mb-4 text-center font-bold">Login</h2>
+    <div className="h-screen w-full flex">
+      {/* Left Side */}
+      <div className="hidden md:flex w-1/2 bg-gradient-to-br from-black via-gray-900 to-gray-800 text-white items-center justify-center p-10">
+        <div>
+          <RotatingWords />
+          <p className="text-4xl text-gray-300">
+            We Promote Your Business with Excellence
+          </p>
+        </div>
+      </div>
 
-        <label className="block mb-1">Email</label>
-        <input
-          type="email"
-          {...register('email')}
-          className="w-full border border-gray-300 p-2 rounded mb-2"
-        />
-        {errors.email && (
-          <p className="text-red-500 text-sm mb-2">{errors.email.message}</p>
-        )}
+      {/* Right Side - Login Form */}
+      <div className="w-full md:w-1/2 flex items-center justify-center bg-gradient-to-br from-gray-900 via-gray-800 to-black px-4">
+        <div className="bg-white/10 backdrop-blur-md p-8 rounded-3xl shadow-2xl w-full max-w-md border border-white/20">
+          <div className="flex flex-col items-center mb-6 mt-4">
+            <img src="/FAD Logo.png" alt="FAD Logo" className="h-20 mb-5" />
+            <h1 className="text-3xl font-bold text-white">
+              {showResetForm ? 'Reset Password' : 'FAD Login'}
+            </h1>
+            <p className="text-sm text-gray-300">Followers of Advertisement</p>
+          </div>
 
-        <label className="block mb-1">Password</label>
-        <input
-          type="password"
-          {...register('password')}
-          className="w-full border border-gray-300 p-2 rounded mb-2"
-        />
-        {errors.password && (
-          <p className="text-red-500 text-sm mb-2">{errors.password.message}</p>
-        )}
+          {showResetForm ? (
+            <form
+              onSubmit={handleResetSubmit(onResetSubmit)}
+              className="space-y-4"
+            >
+              <div>
+                <label className="block text-gray-300 font-medium mb-1">
+                  Email
+                </label>
+                <input
+                  type="email"
+                  {...resetRegister('email')}
+                  className="w-full px-4 py-2 rounded-xl border border-gray-500 focus:ring-2 focus:ring-blue-500 outline-none bg-white text-black"
+                />
+                {resetErrors.email && (
+                  <p className="text-red-400 text-sm mt-1">
+                    {resetErrors.email.message}
+                  </p>
+                )}
+              </div>
 
-        <button
-          type="submit"
-          className="w-full bg-blue-600 text-white py-2 rounded hover:bg-blue-700"
-        >
-          Login
-        </button>
-      </form>
+              <button
+                type="submit"
+                className="w-full bg-blue-600 hover:bg-blue-700 text-white py-2 rounded-xl font-semibold transition"
+              >
+                Send Reset Link
+              </button>
+
+              <p className="text-center text-sm text-gray-400 mt-4">
+                Back to login?{' '}
+                <button
+                  type="button"
+                  className="text-blue-400 hover:underline"
+                  onClick={() => setShowResetForm(false)}
+                >
+                  Login
+                </button>
+              </p>
+            </form>
+          ) : (
+            <form
+              onSubmit={handleLoginSubmit(onLoginSubmit)}
+              className="space-y-4"
+            >
+              <div>
+                <label className="block text-gray-300 font-medium mb-1">
+                  Email
+                </label>
+                <input
+                  type="email"
+                  {...loginRegister('email')}
+                  className="w-full px-4 py-2 rounded-xl border border-gray-500 focus:ring-2 focus:ring-blue-500 outline-none bg-white text-black"
+                />
+                {loginErrors.email && (
+                  <p className="text-red-400 text-sm mt-1">
+                    {loginErrors.email.message}
+                  </p>
+                )}
+              </div>
+
+              <div>
+                <label className="block text-gray-300 font-medium mb-1">
+                  Password
+                </label>
+                <input
+                  type="password"
+                  {...loginRegister('password')}
+                  className="w-full px-4 py-2 rounded-xl border border-gray-500 focus:ring-2 focus:ring-blue-500 outline-none bg-white text-black"
+                />
+                {loginErrors.password && (
+                  <p className="text-red-400 text-sm mt-1">
+                    {loginErrors.password.message}
+                  </p>
+                )}
+              </div>
+
+              <button
+                type="submit"
+                className="w-full bg-blue-600 hover:bg-blue-700 text-white py-2 rounded-xl font-semibold transition"
+              >
+                Sign In
+              </button>
+
+              <p className="text-center text-sm text-gray-400 mt-4">
+                Forgot your password?{' '}
+                <button
+                  type="button"
+                  className="text-blue-400 hover:underline"
+                  onClick={() => setShowResetForm(true)}
+                >
+                  Reset
+                </button>
+              </p>
+            </form>
+          )}
+        </div>
+      </div>
     </div>
   );
 };
