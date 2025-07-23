@@ -85,7 +85,7 @@ const Login = () => {
         <div>
           <RotatingWords />
           <p className="text-2xl text-gray-300">
-                  <center>We Promote Your Business with Excellence</center>
+            <center>We Promote Your Business with Excellence</center>
           </p>
         </div>
       </div>
@@ -95,7 +95,7 @@ const Login = () => {
         <div className="bg-white/10 backdrop-blur-md p-8 rounded-3xl shadow-2xl w-full max-w-md border border-white/20">
           <div className="flex flex-col items-center mb-6 mt-4">
             <img src="/FAD Logo.png" alt="FAD Logo" className="h-20 mb-5" />
-            <h1 className="text-3xl font-bold text-white">
+            <h1 className="text-3xl font-bold text-blue-500 mb-2">
               {showResetForm ? 'Reset Password' : 'FAD Login'}
             </h1>
             <p className="text-sm text-gray-300">Followers of Advertisement</p>
