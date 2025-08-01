@@ -474,10 +474,10 @@ const Dashboard = () => {
             </div>
             <div className="flex items-center justify-between p-3 bg-green-50 rounded-lg">
               <div className="flex items-center space-x-3">
-                <div className="w-3 h-3 bg-red-500 rounded-full"></div>
+                <div className="w-3 h-3 bg-blue-500 rounded-full"></div>
                 <span className="font-medium text-gray-900">Backend API</span>
               </div>
-              <span className="text-red-600 text-sm font-medium">Not Made</span>
+              <span className="text-blue-600 text-sm font-medium">Work In Progress</span>
             </div>
             <div className="flex items-center justify-between p-3 bg-green-50 rounded-lg">
               <div className="flex items-center space-x-3">
