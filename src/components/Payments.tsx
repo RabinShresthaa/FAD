@@ -101,38 +101,25 @@ const Payments = () => {
   const getStatusColor = (status: string) => {
     switch (status) {
       case 'completed':
-        return 'bg-green-100 text-green-800';
+        return 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300';
       case 'pending':
-        return 'bg-yellow-100 text-yellow-800';
+        return 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300';
       case 'failed':
-        return 'bg-red-100 text-red-800';
+        return 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300';
       default:
-        return 'bg-gray-100 text-gray-800';
-    }
-  };
-
-  const getStatusIcon = (status: string) => {
-    switch (status) {
-      case 'completed':
-        return <CheckCircle className="w-4 h-4" />;
-      case 'pending':
-        return <Clock className="w-4 h-4" />;
-      case 'failed':
-        return <XCircle className="w-4 h-4" />;
-      default:
-        return <Clock className="w-4 h-4" />;
+        return 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-200';
     }
   };
 
   return (
-    <div className="p-8">
+    <div className="p-8 text-gray-900 dark:text-gray-100">
       {/* Header */}
       <div className="flex items-center justify-between mb-8">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900 mb-2">
+          <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100 mb-2">
             Payment Management
           </h1>
-          <p className="text-gray-600">
+          <p className="text-gray-600 dark:text-gray-400">
             Monitor transactions, payouts, and revenue streams
           </p>
         </div>
@@ -149,26 +136,32 @@ const Payments = () => {
           return (
             <div
               key={index}
-              className="bg-white rounded-xl shadow-sm border border-gray-100 p-6"
+              className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 p-6"
             >
               <div className="flex items-center justify-between mb-4">
-                <div className={`p-3 rounded-lg bg-${stat.color}-50`}>
-                  <Icon className={`w-6 h-6 text-${stat.color}-600`} />
+                <div
+                  className={`p-3 rounded-lg bg-${stat.color}-50 dark:bg-${stat.color}-900`}
+                >
+                  <Icon
+                    className={`w-6 h-6 text-${stat.color}-600 dark:text-${stat.color}-300`}
+                  />
                 </div>
                 <div
                   className={`text-sm font-medium ${
                     stat.change.startsWith('+')
-                      ? 'text-green-600'
-                      : 'text-red-600'
+                      ? 'text-green-600 dark:text-green-400'
+                      : 'text-red-600 dark:text-red-400'
                   }`}
                 >
                   {stat.change}
                 </div>
               </div>
-              <h3 className="text-2xl font-bold text-gray-900 mb-1">
+              <h3 className="text-2xl font-bold text-gray-900 dark:text-gray-100 mb-1">
                 {stat.value}
               </h3>
-              <p className="text-gray-600 text-sm">{stat.title}</p>
+              <p className="text-gray-600 dark:text-gray-400 text-sm">
+                {stat.title}
+              </p>
             </div>
           );
         })}
@@ -176,96 +169,89 @@ const Payments = () => {
 
       {/* Payment Methods Overview */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
-        <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
-          <div className="flex items-center space-x-3 mb-4">
-            <div className="p-2 bg-blue-50 rounded-lg">
-              <Wallet className="w-5 h-5 text-blue-600" />
+        {[
+          {
+            icon: <Wallet className="w-5 h-5 text-blue-600" />,
+            iconBg: 'bg-blue-50 dark:bg-blue-900',
+            title: 'Esewa Payments',
+            totalTransactions: '1,234',
+            successRate: '98.5%',
+            volume: 'Rs 1,85,420',
+            successColor: 'text-green-600 dark:text-green-400',
+          },
+          {
+            icon: <CreditCard className="w-5 h-5 text-green-600" />,
+            iconBg: 'bg-green-50 dark:bg-green-900',
+            title: 'Bank Transfers',
+            totalTransactions: '456',
+            successRate: '96.2%',
+            volume: 'Rs 89,260',
+            successColor: 'text-green-600 dark:text-green-400',
+          },
+          {
+            icon: <Wallet className="w-5 h-5 text-purple-600" />,
+            iconBg: 'bg-purple-50 dark:bg-purple-900',
+            title: 'Digital Wallets',
+            totalTransactions: '789',
+            successRate: '99.1%',
+            volume: 'Rs 45,680',
+            successColor: 'text-green-600 dark:text-green-400',
+          },
+        ].map((item, i) => (
+          <div
+            key={i}
+            className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 p-6"
+          >
+            <div className="flex items-center space-x-3 mb-4">
+              <div className={`p-2 rounded-lg ${item.iconBg}`}>{item.icon}</div>
+              <h3 className="font-semibold text-gray-900 dark:text-gray-100">
+                {item.title}
+              </h3>
             </div>
-            <h3 className="font-semibold text-gray-900">Esewa Payments</h3>
-          </div>
-          <div className="space-y-2">
-            <div className="flex justify-between text-sm">
-              <span className="text-gray-600">Total Transactions</span>
-              <span className="font-medium">1,234</span>
-            </div>
-            <div className="flex justify-between text-sm">
-              <span className="text-gray-600">Success Rate</span>
-              <span className="font-medium text-green-600">98.5%</span>
-            </div>
-            <div className="flex justify-between text-sm">
-              <span className="text-gray-600">Volume</span>
-              <span className="font-medium">Rs 1,85,420</span>
-            </div>
-          </div>
-        </div>
-
-        <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
-          <div className="flex items-center space-x-3 mb-4">
-            <div className="p-2 bg-green-50 rounded-lg">
-              <CreditCard className="w-5 h-5 text-green-600" />
-            </div>
-            <h3 className="font-semibold text-gray-900">Bank Transfers</h3>
-          </div>
-          <div className="space-y-2">
-            <div className="flex justify-between text-sm">
-              <span className="text-gray-600">Total Transactions</span>
-              <span className="font-medium">456</span>
-            </div>
-            <div className="flex justify-between text-sm">
-              <span className="text-gray-600">Success Rate</span>
-              <span className="font-medium text-green-600">96.2%</span>
-            </div>
-            <div className="flex justify-between text-sm">
-              <span className="text-gray-600">Volume</span>
-              <span className="font-medium">Rs 89,260</span>
-            </div>
-          </div>
-        </div>
-
-        <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
-          <div className="flex items-center space-x-3 mb-4">
-            <div className="p-2 bg-purple-50 rounded-lg">
-              <Wallet className="w-5 h-5 text-purple-600" />
-            </div>
-            <h3 className="font-semibold text-gray-900">Digital Wallets</h3>
-          </div>
-          <div className="space-y-2">
-            <div className="flex justify-between text-sm">
-              <span className="text-gray-600">Total Transactions</span>
-              <span className="font-medium">789</span>
-            </div>
-            <div className="flex justify-between text-sm">
-              <span className="text-gray-600">Success Rate</span>
-              <span className="font-medium text-green-600">99.1%</span>
-            </div>
-            <div className="flex justify-between text-sm">
-              <span className="text-gray-600">Volume</span>
-              <span className="font-medium">Rs 45,680</span>
+            <div className="space-y-2">
+              <div className="flex justify-between text-sm">
+                <span className="text-gray-600 dark:text-gray-400">
+                  Total Transactions
+                </span>
+                <span className="font-medium">{item.totalTransactions}</span>
+              </div>
+              <div className="flex justify-between text-sm">
+                <span className="text-gray-600 dark:text-gray-400">
+                  Success Rate
+                </span>
+                <span className={`font-medium ${item.successColor}`}>
+                  {item.successRate}
+                </span>
+              </div>
+              <div className="flex justify-between text-sm">
+                <span className="text-gray-600 dark:text-gray-400">Volume</span>
+                <span className="font-medium">{item.volume}</span>
+              </div>
             </div>
           </div>
-        </div>
+        ))}
       </div>
 
       {/* Filters and Search */}
-      <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6 mb-8">
+      <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 p-6 mb-8">
         <div className="flex flex-col md:flex-row md:items-center md:justify-between space-y-4 md:space-y-0">
           <div className="flex items-center space-x-4">
             <div className="relative">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 dark:text-gray-500 w-5 h-5" />
               <input
                 type="text"
                 placeholder="Search transactions..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent w-80"
+                className="pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent w-80"
               />
             </div>
             <div className="flex items-center space-x-2">
-              <Filter className="w-5 h-5 text-gray-400" />
+              <Filter className="w-5 h-5 text-gray-400 dark:text-gray-500" />
               <select
                 value={filterType}
                 onChange={(e) => setFilterType(e.target.value)}
-                className="border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                className="border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
               >
                 <option value="all">All Types</option>
                 <option value="payout">Payouts</option>
@@ -274,7 +260,7 @@ const Payments = () => {
               <select
                 value={filterStatus}
                 onChange={(e) => setFilterStatus(e.target.value)}
-                className="border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                className="border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
               >
                 <option value="all">All Status</option>
                 <option value="completed">Completed</option>
@@ -287,45 +273,45 @@ const Payments = () => {
       </div>
 
       {/* Transactions Table */}
-      <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+      <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full">
-            <thead className="bg-gray-50 border-b border-gray-200">
+            <thead className="bg-gray-50 dark:bg-gray-700 border-b border-gray-200 dark:border-gray-600">
               <tr>
-                <th className="text-left py-4 px-6 font-semibold text-gray-900">
+                <th className="text-left py-4 px-6 font-semibold text-gray-900 dark:text-gray-100">
                   Transaction ID
                 </th>
-                <th className="text-left py-4 px-6 font-semibold text-gray-900">
+                <th className="text-left py-4 px-6 font-semibold text-gray-900 dark:text-gray-100">
                   Type
                 </th>
-                <th className="text-left py-4 px-6 font-semibold text-gray-900">
+                <th className="text-left py-4 px-6 font-semibold text-gray-900 dark:text-gray-100">
                   Recipient/Source
                 </th>
-                <th className="text-left py-4 px-6 font-semibold text-gray-900">
+                <th className="text-left py-4 px-6 font-semibold text-gray-900 dark:text-gray-100">
                   Amount
                 </th>
-                <th className="text-left py-4 px-6 font-semibold text-gray-900">
+                <th className="text-left py-4 px-6 font-semibold text-gray-900 dark:text-gray-100">
                   Method
                 </th>
-                <th className="text-left py-4 px-6 font-semibold text-gray-900">
+                <th className="text-left py-4 px-6 font-semibold text-gray-900 dark:text-gray-100">
                   Status
                 </th>
-                <th className="text-left py-4 px-6 font-semibold text-gray-900">
+                <th className="text-left py-4 px-6 font-semibold text-gray-900 dark:text-gray-100">
                   Date & Time
                 </th>
-                <th className="text-left py-4 px-6 font-semibold text-gray-900">
+                <th className="text-left py-4 px-6 font-semibold text-gray-900 dark:text-gray-100">
                   Actions
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-200">
+            <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
               {filteredTransactions.map((transaction) => (
                 <tr
                   key={transaction.id}
-                  className="hover:bg-gray-50 transition-colors"
+                  className="hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
                 >
                   <td className="py-4 px-6">
-                    <span className="font-mono text-sm text-gray-900">
+                    <span className="font-mono text-sm text-gray-900 dark:text-gray-100">
                       {transaction.id}
                     </span>
                   </td>
@@ -336,13 +322,13 @@ const Payments = () => {
                       ) : (
                         <ArrowUpRight className="w-4 h-4 text-green-500" />
                       )}
-                      <span className="capitalize text-sm text-gray-900">
+                      <span className="capitalize text-sm text-gray-900 dark:text-gray-100">
                         {transaction.type}
                       </span>
                     </div>
                   </td>
                   <td className="py-4 px-6">
-                    <span className="text-gray-900">
+                    <span className="text-gray-900 dark:text-gray-100">
                       {transaction.user || transaction.facility}
                     </span>
                   </td>
@@ -350,8 +336,8 @@ const Payments = () => {
                     <span
                       className={`font-medium ${
                         transaction.type === 'payout'
-                          ? 'text-red-600'
-                          : 'text-green-600'
+                          ? 'text-red-600 dark:text-red-400'
+                          : 'text-green-600 dark:text-green-400'
                       }`}
                     >
                       {transaction.type === 'payout' ? '-' : '+'}Rs{' '}
@@ -359,7 +345,9 @@ const Payments = () => {
                     </span>
                   </td>
                   <td className="py-4 px-6">
-                    <span className="text-gray-900">{transaction.method}</span>
+                    <span className="text-gray-900 dark:text-gray-100">
+                      {transaction.method}
+                    </span>
                   </td>
                   <td className="py-4 px-6">
                     <div className="flex items-center space-x-2">
@@ -374,13 +362,15 @@ const Payments = () => {
                     </div>
                   </td>
                   <td className="py-4 px-6">
-                    <div className="text-sm text-gray-900">
+                    <div className="text-sm text-gray-900 dark:text-gray-100">
                       <div>{transaction.date}</div>
-                      <div className="text-gray-500">{transaction.time}</div>
+                      <div className="text-gray-500 dark:text-gray-400">
+                        {transaction.time}
+                      </div>
                     </div>
                   </td>
                   <td className="py-4 px-6">
-                    <button className="p-2 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors">
+                    <button className="p-2 text-gray-400 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-800 rounded-lg transition-colors">
                       <Eye className="w-4 h-4" />
                     </button>
                   </td>

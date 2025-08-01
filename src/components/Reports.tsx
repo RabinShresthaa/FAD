@@ -88,14 +88,14 @@ const Reports = () => {
     keyMetrics.overview;
 
   return (
-    <div className="p-8">
+    <div className="p-8 bg-white dark:bg-gray-900">
       {/* Header */}
       <div className="flex items-center justify-between mb-8">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900 mb-2">
+          <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100 mb-2">
             Reports & Analytics
           </h1>
-          <p className="text-gray-600">
+          <p className="text-gray-600 dark:text-gray-400">
             Generate comprehensive reports and export data
           </p>
         </div>
@@ -103,7 +103,7 @@ const Reports = () => {
           <select
             value={dateRange}
             onChange={(e) => setDateRange(e.target.value)}
-            className="border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            className="border border-gray-300 dark:border-gray-700 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100"
           >
             <option value="7d">Last 7 days</option>
             <option value="30d">Last 30 days</option>
@@ -118,8 +118,8 @@ const Reports = () => {
       </div>
 
       {/* Report Type Selection */}
-      <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6 mb-8">
-        <h2 className="text-lg font-semibold text-gray-900 mb-4">
+      <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 p-6 mb-8">
+        <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">
           Select Report Type
         </h2>
         <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-4">
@@ -131,8 +131,8 @@ const Reports = () => {
                 onClick={() => setSelectedReport(report.id)}
                 className={`flex flex-col items-center space-y-2 p-4 rounded-lg border-2 transition-colors ${
                   selectedReport === report.id
-                    ? 'border-blue-500 bg-blue-50 text-blue-700'
-                    : 'border-gray-200 hover:border-gray-300 hover:bg-gray-50'
+                    ? 'border-blue-500 bg-blue-50 dark:bg-blue-900 text-blue-700 dark:text-blue-300'
+                    : 'border-gray-200 dark:border-gray-600 hover:border-gray-300 dark:hover:border-gray-500 hover:bg-gray-50 dark:hover:bg-gray-700'
                 }`}
               >
                 <Icon className="w-6 h-6" />
@@ -150,35 +150,37 @@ const Reports = () => {
         {currentMetrics.map((metric, index) => (
           <div
             key={index}
-            className="bg-white rounded-xl shadow-sm border border-gray-100 p-6"
+            className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 p-6"
           >
             <div className="flex items-center justify-between mb-2">
-              <h3 className="text-sm font-medium text-gray-600">
+              <h3 className="text-sm font-medium text-gray-600 dark:text-gray-400">
                 {metric.label}
               </h3>
               <div
                 className={`text-sm font-medium ${
                   metric.change.startsWith('+')
-                    ? 'text-green-600'
-                    : 'text-red-600'
+                    ? 'text-green-600 dark:text-green-400'
+                    : 'text-red-600 dark:text-red-400'
                 }`}
               >
                 {metric.change}
               </div>
             </div>
-            <p className="text-2xl font-bold text-gray-900">{metric.value}</p>
+            <p className="text-2xl font-bold text-gray-900 dark:text-gray-100">
+              {metric.value}
+            </p>
           </div>
         ))}
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
         {/* Recent Reports */}
-        <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+        <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 p-6">
           <div className="flex items-center justify-between mb-6">
-            <h2 className="text-xl font-semibold text-gray-900">
+            <h2 className="text-xl font-semibold text-gray-900 dark:text-gray-100">
               Recent Reports
             </h2>
-            <button className="text-blue-600 hover:text-blue-700 text-sm font-medium">
+            <button className="text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 text-sm font-medium">
               View All
             </button>
           </div>
@@ -186,23 +188,23 @@ const Reports = () => {
             {recentReports.map((report) => (
               <div
                 key={report.id}
-                className="flex items-center justify-between p-4 border border-gray-100 rounded-lg hover:bg-gray-50 transition-colors"
+                className="flex items-center justify-between p-4 border border-gray-100 dark:border-gray-700 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
               >
                 <div className="flex items-center space-x-3">
-                  <div className="p-2 bg-blue-50 rounded-lg">
-                    <FileText className="w-5 h-5 text-blue-600" />
+                  <div className="p-2 bg-blue-50 dark:bg-blue-900 rounded-lg">
+                    <FileText className="w-5 h-5 text-blue-600 dark:text-blue-300" />
                   </div>
                   <div>
-                    <h3 className="font-medium text-gray-900 text-sm">
+                    <h3 className="font-medium text-gray-900 dark:text-gray-100 text-sm">
                       {report.name}
                     </h3>
-                    <div className="flex items-center space-x-4 mt-1 text-xs text-gray-500">
+                    <div className="flex items-center space-x-4 mt-1 text-xs text-gray-500 dark:text-gray-400">
                       <span>{report.generatedAt}</span>
                       <span>{report.size}</span>
                     </div>
                   </div>
                 </div>
-                <button className="flex items-center space-x-1 text-blue-600 hover:text-blue-700 text-sm font-medium">
+                <button className="flex items-center space-x-1 text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 text-sm font-medium">
                   <Download className="w-4 h-4" />
                   <span>Download</span>
                 </button>
@@ -212,132 +214,140 @@ const Reports = () => {
         </div>
 
         {/* Quick Actions */}
-        <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
-          <h2 className="text-xl font-semibold text-gray-900 mb-6">
+        <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 p-6">
+          <h2 className="text-xl font-semibold text-gray-900 dark:text-gray-100 mb-6">
             Quick Export Options
           </h2>
           <div className="space-y-4">
-            <button className="w-full flex items-center justify-between p-4 border border-gray-200 rounded-lg hover:bg-blue-50 hover:border-blue-300 transition-colors">
+            <button className="w-full flex items-center justify-between p-4 border border-gray-200 dark:border-gray-700 rounded-lg hover:bg-blue-50 dark:hover:bg-blue-900 hover:border-blue-300 dark:hover:border-blue-600 transition-colors">
               <div className="flex items-center space-x-3">
-                <TrendingUp className="w-5 h-5 text-blue-600" />
+                <TrendingUp className="w-5 h-5 text-blue-600 dark:text-blue-300" />
                 <div className="text-left">
-                  <div className="font-medium text-gray-900">
+                  <div className="font-medium text-gray-900 dark:text-gray-100">
                     Performance Summary
                   </div>
-                  <div className="text-sm text-gray-500">
+                  <div className="text-sm text-gray-500 dark:text-gray-400">
                     Last 30 days overview
                   </div>
                 </div>
               </div>
-              <Download className="w-4 h-4 text-gray-400" />
+              <Download className="w-4 h-4 text-gray-400 dark:text-gray-500" />
             </button>
 
-            <button className="w-full flex items-center justify-between p-4 border border-gray-200 rounded-lg hover:bg-green-50 hover:border-green-300 transition-colors">
+            <button className="w-full flex items-center justify-between p-4 border border-gray-200 dark:border-gray-700 rounded-lg hover:bg-green-50 dark:hover:bg-green-900 hover:border-green-300 dark:hover:border-green-600 transition-colors">
               <div className="flex items-center space-x-3">
-                <DollarSign className="w-5 h-5 text-green-600" />
+                <DollarSign className="w-5 h-5 text-green-600 dark:text-green-300" />
                 <div className="text-left">
-                  <div className="font-medium text-gray-900">
+                  <div className="font-medium text-gray-900 dark:text-gray-100">
                     Financial Report
                   </div>
-                  <div className="text-sm text-gray-500">
+                  <div className="text-sm text-gray-500 dark:text-gray-400">
                     Revenue and expenses
                   </div>
                 </div>
               </div>
-              <Download className="w-4 h-4 text-gray-400" />
+              <Download className="w-4 h-4 text-gray-400 dark:text-gray-500" />
             </button>
 
-            <button className="w-full flex items-center justify-between p-4 border border-gray-200 rounded-lg hover:bg-purple-50 hover:border-purple-300 transition-colors">
+            <button className="w-full flex items-center justify-between p-4 border border-gray-200 dark:border-gray-700 rounded-lg hover:bg-purple-50 dark:hover:bg-purple-900 hover:border-purple-300 dark:hover:border-purple-600 transition-colors">
               <div className="flex items-center space-x-3">
-                <Users className="w-5 h-5 text-purple-600" />
+                <Users className="w-5 h-5 text-purple-600 dark:text-purple-300" />
                 <div className="text-left">
-                  <div className="font-medium text-gray-900">
+                  <div className="font-medium text-gray-900 dark:text-gray-100">
                     User Data Export
                   </div>
-                  <div className="text-sm text-gray-500">
+                  <div className="text-sm text-gray-500 dark:text-gray-400">
                     Complete user database
                   </div>
                 </div>
               </div>
-              <Download className="w-4 h-4 text-gray-400" />
+              <Download className="w-4 h-4 text-gray-400 dark:text-gray-500" />
             </button>
 
-            <button className="w-full flex items-center justify-between p-4 border border-gray-200 rounded-lg hover:bg-orange-50 hover:border-orange-300 transition-colors">
+            <button className="w-full flex items-center justify-between p-4 border border-gray-200 dark:border-gray-700 rounded-lg hover:bg-orange-50 dark:hover:bg-orange-900 hover:border-orange-300 dark:hover:border-orange-600 transition-colors">
               <div className="flex items-center space-x-3">
-                <Eye className="w-5 h-5 text-orange-600" />
+                <Eye className="w-5 h-5 text-orange-600 dark:text-orange-300" />
                 <div className="text-left">
-                  <div className="font-medium text-gray-900">Ad Analytics</div>
-                  <div className="text-sm text-gray-500">
+                  <div className="font-medium text-gray-900 dark:text-gray-100">
+                    Ad Analytics
+                  </div>
+                  <div className="text-sm text-gray-500 dark:text-gray-400">
                     Detailed ad performance
                   </div>
                 </div>
               </div>
-              <Download className="w-4 h-4 text-gray-400" />
+              <Download className="w-4 h-4 text-gray-400 dark:text-gray-500" />
             </button>
           </div>
         </div>
       </div>
 
       {/* Scheduled Reports */}
-      <div className="mt-8 bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+      <div className="mt-8 bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 p-6">
         <div className="flex items-center justify-between mb-6">
-          <h2 className="text-xl font-semibold text-gray-900">
+          <h2 className="text-xl font-semibold text-gray-900 dark:text-gray-100">
             Scheduled Reports
           </h2>
-          <button className="text-blue-600 hover:text-blue-700 text-sm font-medium">
+          <button className="text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 text-sm font-medium">
             + Add Schedule
           </button>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="p-4 border border-gray-200 rounded-lg">
+          <div className="p-4 border border-gray-200 dark:border-gray-700 rounded-lg">
             <div className="flex items-center space-x-2 mb-2">
-              <Calendar className="w-4 h-4 text-blue-600" />
-              <span className="font-medium text-gray-900">Weekly Summary</span>
+              <Calendar className="w-4 h-4 text-blue-600 dark:text-blue-300" />
+              <span className="font-medium text-gray-900 dark:text-gray-100">
+                Weekly Summary
+              </span>
             </div>
-            <p className="text-sm text-gray-600 mb-2">
+            <p className="text-sm text-gray-600 dark:text-gray-400 mb-2">
               Every Monday at 9:00 AM
             </p>
             <div className="flex items-center justify-between">
-              <span className="text-xs bg-green-100 text-green-800 px-2 py-1 rounded-full">
+              <span className="text-xs bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-300 px-2 py-1 rounded-full">
                 Active
               </span>
-              <button className="text-blue-600 hover:text-blue-700 text-sm">
+              <button className="text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 text-sm">
                 Edit
               </button>
             </div>
           </div>
 
-          <div className="p-4 border border-gray-200 rounded-lg">
+          <div className="p-4 border border-gray-200 dark:border-gray-700 rounded-lg">
             <div className="flex items-center space-x-2 mb-2">
-              <Calendar className="w-4 h-4 text-green-600" />
-              <span className="font-medium text-gray-900">Monthly Revenue</span>
+              <Calendar className="w-4 h-4 text-green-600 dark:text-green-300" />
+              <span className="font-medium text-gray-900 dark:text-gray-100">
+                Monthly Revenue
+              </span>
             </div>
-            <p className="text-sm text-gray-600 mb-2">
+            <p className="text-sm text-gray-600 dark:text-gray-400 mb-2">
               1st of every month at 8:00 AM
             </p>
             <div className="flex items-center justify-between">
-              <span className="text-xs bg-green-100 text-green-800 px-2 py-1 rounded-full">
+              <span className="text-xs bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-300 px-2 py-1 rounded-full">
                 Active
               </span>
-              <button className="text-blue-600 hover:text-blue-700 text-sm">
+              <button className="text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 text-sm">
                 Edit
               </button>
             </div>
           </div>
 
-          <div className="p-4 border border-gray-200 rounded-lg">
+          <div className="p-4 border border-gray-200 dark:border-gray-700 rounded-lg">
             <div className="flex items-center space-x-2 mb-2">
-              <Calendar className="w-4 h-4 text-purple-600" />
-              <span className="font-medium text-gray-900">
+              <Calendar className="w-4 h-4 text-purple-600 dark:text-purple-300" />
+              <span className="font-medium text-gray-900 dark:text-gray-100">
                 Quarterly Analysis
               </span>
             </div>
-            <p className="text-sm text-gray-600 mb-2">Every quarter end</p>
+            <p className="text-sm text-gray-600 dark:text-gray-400 mb-2">
+              Every quarter end
+            </p>
             <div className="flex items-center justify-between">
-              <span className="text-xs bg-yellow-100 text-yellow-800 px-2 py-1 rounded-full">
+              <span className="text-xs bg-yellow-100 dark:bg-yellow-900 text-yellow-800 dark:text-yellow-300 px-2 py-1 rounded-full">
                 Paused
               </span>
-              <button className="text-blue-600 hover:text-blue-700 text-sm">
+              <button className="text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 text-sm">
                 Edit
               </button>
             </div>
