@@ -11,6 +11,7 @@ import {
   LogOut,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { useDarkMode } from './DashboardLayout'; // Import the dark mode context
 
 interface SidebarProps {
   activeTab: string;
@@ -19,6 +20,8 @@ interface SidebarProps {
 
 const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab }) => {
   const navigate = useNavigate();
+  const { darkMode } = useDarkMode(); // Use the dark mode context
+
   const menuItems = [
     { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
     { id: 'ads', label: 'Manage Ads', icon: PlayCircle },
@@ -31,7 +34,11 @@ const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab }) => {
   ];
 
   return (
-    <div className="bg-white h-screen w-64 shadow-lg border-r border-gray-200 flex flex-col">
+    <div
+      className={`h-screen w-64 shadow-lg border-r flex flex-col transition-colors duration-300 ${
+        darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'
+      }`}
+    >
       {/* Include animation CSS inline here or globally */}
       <style>
         {`
@@ -47,7 +54,11 @@ const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab }) => {
       </style>
 
       {/* Logo with floating animation */}
-      <div className="p-8 border-b border-gray-200">
+      <div
+        className={`p-8 border-b transition-colors duration-300 ${
+          darkMode ? 'border-gray-700' : 'border-gray-200'
+        }`}
+      >
         <div className="flex items-center justify-center">
           <img
             src="/FAD Logo.png"
@@ -62,13 +73,19 @@ const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab }) => {
         <ul className="space-y-2">
           {menuItems.map((item) => {
             const Icon = item.icon;
+            const isActive = activeTab === item.id;
+
             return (
               <li key={item.id}>
                 <button
                   onClick={() => setActiveTab(item.id)}
                   className={`w-full flex items-center space-x-3 px-4 py-3 rounded-lg text-left transition-all duration-200 ${
-                    activeTab === item.id
-                      ? 'bg-blue-50 text-blue-700 border-r-2 border-blue-700'
+                    isActive
+                      ? darkMode
+                        ? 'bg-blue-600 text-white shadow-lg'
+                        : 'bg-blue-50 text-blue-700 border-r-2 border-blue-700'
+                      : darkMode
+                      ? 'text-gray-300 hover:bg-gray-700 hover:text-white'
                       : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
                   }`}
                 >
@@ -83,13 +100,21 @@ const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab }) => {
 
       {/* Logout */}
       <div
-        className="p-4 border-t border-gray-200 "
+        className={`p-4 border-t transition-colors duration-300 ${
+          darkMode ? 'border-gray-700' : 'border-gray-200'
+        }`}
         onClick={() => {
           localStorage.removeItem('loggedIn');
           navigate('/');
         }}
       >
-        <button className="w-full flex items-center space-x-3 px-4 py-3 text-gray-600 hover:bg-red-50 hover:text-red-600 rounded-lg transition-all duration-200">
+        <button
+          className={`w-full flex items-center space-x-3 px-4 py-3 rounded-lg transition-all duration-200 ${
+            darkMode
+              ? 'text-gray-300 hover:bg-red-900/30 hover:text-red-400'
+              : 'text-gray-600 hover:bg-red-50 hover:text-red-600'
+          }`}
+        >
           <LogOut size={20} />
           <span className="font-medium">Logout</span>
         </button>
