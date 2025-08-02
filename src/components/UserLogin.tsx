@@ -181,7 +181,7 @@ const UserLogin = () => {
                 type="submit"
                 className="w-full bg-blue-600 hover:bg-blue-700 text-white py-2 rounded-xl font-semibold transition"
               >
-                Sign In
+                Log In
               </button>
 
               <p className="text-center text-sm text-gray-400 mt-4">

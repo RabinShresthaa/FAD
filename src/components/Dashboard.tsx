@@ -295,13 +295,11 @@ const Dashboard = () => {
             <div className="flex items-center justify-between p-3 bg-red-50 dark:bg-red-900/30 rounded-lg border border-red-200 dark:border-red-800 transition-colors">
               <div className="flex items-center space-x-3">
                 <div className="w-3 h-3 bg-red-500 rounded-full"></div>
-                <span className="font-medium text-gray-900 dark:text-white transition-colors">
+                <span className="font-medium text-gray-900 dark:text-gray-100">
                   Backend API
                 </span>
               </div>
-              <span className="text-red-600 dark:text-red-400 text-sm font-medium">
-                Not Made
-              </span>
+              <span className="text-red-600 text-sm font-medium">Not Made</span>
             </div>
             <div className="flex items-center justify-between p-3 bg-green-50 dark:bg-green-900/30 rounded-lg border border-green-200 dark:border-green-800 transition-colors">
               <div className="flex items-center space-x-3">
