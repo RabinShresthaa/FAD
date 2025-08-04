@@ -327,33 +327,6 @@ const Dashboard = () => {
         </div>
       </div>
 
-      {/* Quick Actions */}
-      <div className="mt-8 bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 p-6 transition-colors">
-        <h2 className="text-xl font-semibold text-gray-900 dark:text-white mb-6 transition-colors">
-          Quick Actions
-        </h2>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <button className="flex items-center space-x-3 p-4 border border-gray-200 dark:border-gray-600 rounded-lg hover:bg-blue-50 dark:hover:bg-blue-900/30 hover:border-blue-300 dark:hover:border-blue-500 transition-all duration-200 hover:transform hover:scale-105">
-            <PlayCircle className="w-6 h-6 text-blue-600 dark:text-blue-400" />
-            <span className="font-medium text-gray-900 dark:text-white transition-colors">
-              Create New Ad
-            </span>
-          </button>
-          <button className="flex items-center space-x-3 p-4 border border-gray-200 dark:border-gray-600 rounded-lg hover:bg-green-50 dark:hover:bg-green-900/30 hover:border-green-300 dark:hover:border-green-500 transition-all duration-200 hover:transform hover:scale-105">
-            <Users className="w-6 h-6 text-green-600 dark:text-green-400" />
-            <span className="font-medium text-gray-900 dark:text-white transition-colors">
-              Manage Users
-            </span>
-          </button>
-          <button className="flex items-center space-x-3 p-4 border border-gray-200 dark:border-gray-600 rounded-lg hover:bg-purple-50 dark:hover:bg-purple-900/30 hover:border-purple-300 dark:hover:border-purple-500 transition-all duration-200 hover:transform hover:scale-105">
-            <TrendingUp className="w-6 h-6 text-purple-600 dark:text-purple-400" />
-            <span className="font-medium text-gray-900 dark:text-white transition-colors">
-              View Analytics
-            </span>
-          </button>
-        </div>
-      </div>
-
       {/* Enhanced Animation Styles */}
       <style>{`
         @keyframes floatUpEnhanced {

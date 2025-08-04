@@ -1,45 +1,10 @@
-// import {
-//   BrowserRouter as Router,
-//   Routes,
-//   Route,
-//   Navigate,
-// } from 'react-router-dom';
-// import Login from './components/Login';
-// import DashboardLayout from './components/DashboardLayout'; // We'll create this
-// import './index.css'; // if you have styles
-
-// // Protect routes using localStorage flag
-// const isLoggedIn = () => localStorage.getItem('loggedIn') === 'true';
-
-// const ProtectedRoute = ({ children }: { children: JSX.Element }) => {
-//   return isLoggedIn() ? children : <Navigate to="/" />;
-// };
-
-// function App() {
-//   return (
-//     <Router>
-//       <Routes>
-//         <Route path="/" element={<Login />} />
-//         <Route
-//           path="/dashboard/*"
-//           element={
-//             <ProtectedRoute>
-//               <DashboardLayout />
-//             </ProtectedRoute>
-//           }
-//         />
-//       </Routes>
-//     </Router>
-//   );
-// }
-
-// export default App;
 import {
   BrowserRouter as Router,
   Routes,
   Route,
   Navigate,
 } from 'react-router-dom';
+import { useEffect } from 'react';
 import Login from './components/Login'; // Admin login
 import UserLogin from './components/UserLogin'; // ✅ New component for user login
 import DashboardLayout from './components/DashboardLayout';
@@ -63,36 +28,55 @@ const UserProtectedRoute = ({ children }: { children: JSX.Element }) => {
 };
 
 function App() {
+  // Apply dark mode to html and body based on localStorage
+  useEffect(() => {
+    const isDarkMode = localStorage.getItem('darkMode') === 'true';
+    const root = window.document.documentElement;
+    const body = window.document.body;
+
+    if (isDarkMode) {
+      root.classList.add('dark');
+      body.classList.add('dark');
+      body.style.backgroundColor = '#111827';
+    } else {
+      root.classList.remove('dark');
+      body.classList.remove('dark');
+      body.style.backgroundColor = 'white';
+    }
+  }, []);
+
   return (
-    <Router>
-      <Routes>
-        {/* Admin login */}
-        <Route path="/" element={<Login />} />
+    <div className="min-h-screen bg-white dark:bg-gray-900 transition-colors duration-300">
+      <Router>
+        <Routes>
+          {/* Admin login */}
+          <Route path="/" element={<Login />} />
 
-        {/* User login */}
-        <Route path="/user-login" element={<UserLogin />} />
+          {/* User login */}
+          <Route path="/user-login" element={<UserLogin />} />
 
-        {/* Admin dashboard (protected) */}
-        <Route
-          path="/dashboard/*"
-          element={
-            <ProtectedRoute>
-              <DashboardLayout />
-            </ProtectedRoute>
-          }
-        />
+          {/* Admin dashboard (protected) */}
+          <Route
+            path="/dashboard/*"
+            element={
+              <ProtectedRoute>
+                <DashboardLayout />
+              </ProtectedRoute>
+            }
+          />
 
-        {/* User dashboard (protected) */}
-        <Route
-          path="/user"
-          element={
-            <UserProtectedRoute>
-              <UserDashboard />
-            </UserProtectedRoute>
-          }
-        />
-      </Routes>
-    </Router>
+          {/* User dashboard (protected) */}
+          <Route
+            path="/user"
+            element={
+              <UserProtectedRoute>
+                <UserDashboard />
+              </UserProtectedRoute>
+            }
+          />
+        </Routes>
+      </Router>
+    </div>
   );
 }
 

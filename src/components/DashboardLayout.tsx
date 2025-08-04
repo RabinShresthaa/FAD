@@ -74,9 +74,9 @@ const DashboardLayout = () => {
 
   return (
     <DarkModeContext.Provider value={{ darkMode, setDarkMode }}>
-      <div className="flex h-screen bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-gray-100 transition-colors duration-300">
+      <div className="flex h-screen bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 transition-colors duration-300">
         <Sidebar activeTab={activeTab} setActiveTab={setActiveTab} />
-        <main className="flex-1 overflow-y-auto bg-gray-50 dark:bg-gray-900 transition-colors duration-300">
+        <main className="flex-1 overflow-y-auto bg-white dark:bg-gray-900 transition-colors duration-300">
           {renderContent()}
         </main>
       </div>

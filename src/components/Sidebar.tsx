@@ -11,7 +11,7 @@ import {
   LogOut,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { useDarkMode } from './DashboardLayout'; // Import the dark mode context
+import { useDarkMode } from './DashboardLayout';
 
 interface SidebarProps {
   activeTab: string;
@@ -20,7 +20,7 @@ interface SidebarProps {
 
 const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab }) => {
   const navigate = useNavigate();
-  const { darkMode } = useDarkMode(); // Use the dark mode context
+  const { darkMode } = useDarkMode();
 
   const menuItems = [
     { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -33,12 +33,13 @@ const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab }) => {
     { id: 'settings', label: 'Settings', icon: Settings },
   ];
 
+  const handleLogout = () => {
+    localStorage.removeItem('loggedIn');
+    navigate('/');
+  };
+
   return (
-    <div
-      className={`h-screen w-64 shadow-lg border-r flex flex-col transition-colors duration-300 ${
-        darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'
-      }`}
-    >
+    <div className="h-screen w-64 bg-white dark:bg-gray-800 shadow-lg border-r border-gray-200 dark:border-gray-700 flex flex-col transition-colors duration-300">
       {/* Include animation CSS inline here or globally */}
       <style>
         {`
@@ -54,11 +55,7 @@ const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab }) => {
       </style>
 
       {/* Logo with floating animation */}
-      <div
-        className={`p-8 border-b transition-colors duration-300 ${
-          darkMode ? 'border-gray-700' : 'border-gray-200'
-        }`}
-      >
+      <div className="p-8 border-b border-gray-200 dark:border-gray-700 transition-colors duration-300">
         <div className="flex items-center justify-center">
           <img
             src="/FAD Logo.png"
@@ -81,12 +78,8 @@ const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab }) => {
                   onClick={() => setActiveTab(item.id)}
                   className={`w-full flex items-center space-x-3 px-4 py-3 rounded-lg text-left transition-all duration-200 ${
                     isActive
-                      ? darkMode
-                        ? 'bg-blue-600 text-white shadow-lg'
-                        : 'bg-blue-50 text-blue-700 border-r-2 border-blue-700'
-                      : darkMode
-                      ? 'text-gray-300 hover:bg-gray-700 hover:text-white'
-                      : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
+                      ? 'bg-blue-50 dark:bg-blue-600 text-blue-700 dark:text-white border-r-2 border-blue-700 dark:border-blue-500 shadow-lg'
+                      : 'text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 hover:text-gray-900 dark:hover:text-white'
                   }`}
                 >
                   <Icon size={20} />
@@ -98,22 +91,11 @@ const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab }) => {
         </ul>
       </nav>
 
-      {/* Logout */}
-      <div
-        className={`p-4 border-t transition-colors duration-300 ${
-          darkMode ? 'border-gray-700' : 'border-gray-200'
-        }`}
-        onClick={() => {
-          localStorage.removeItem('loggedIn');
-          navigate('/');
-        }}
-      >
+      {/* Logout Section - Same Background as Sidebar */}
+      <div className="p-4 border-t border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 transition-colors duration-300">
         <button
-          className={`w-full flex items-center space-x-3 px-4 py-3 rounded-lg transition-all duration-200 ${
-            darkMode
-              ? 'text-gray-300 hover:bg-red-900/30 hover:text-red-400'
-              : 'text-gray-600 hover:bg-red-50 hover:text-red-600'
-          }`}
+          onClick={handleLogout}
+          className="w-full flex items-center space-x-3 px-4 py-3 rounded-lg transition-all duration-200 text-gray-600 dark:text-gray-300 hover:bg-red-50 dark:hover:bg-gray-700 hover:text-red-600 dark:hover:text-red-400"
         >
           <LogOut size={20} />
           <span className="font-medium">Logout</span>
