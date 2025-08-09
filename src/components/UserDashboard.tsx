@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom'; // ✅ Added this import
 import {
   Moon,
   Sun,
@@ -14,6 +15,7 @@ import {
 } from 'lucide-react';
 
 export default function UserDashboard() {
+  const navigate = useNavigate(); // ✅ Added useNavigate hook
   const [darkMode, setDarkMode] = useState(true);
   const [currentVideoIndex, setCurrentVideoIndex] = useState(0);
   const [selectedQuality, setSelectedQuality] = useState('1080p');
@@ -54,9 +56,12 @@ export default function UserDashboard() {
     },
   ];
 
+  // ✅ Fixed logout function with proper navigation
   const handleLogout = () => {
     localStorage.removeItem('userLoggedIn');
     alert('Logged out successfully!');
+    // Navigate to user login page
+    navigate('/user-login');
   };
 
   const handleNextVideo = () => {
