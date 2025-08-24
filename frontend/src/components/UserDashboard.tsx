@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom'; // ✅ Added this import
+import { useNavigate } from 'react-router-dom';
 import {
   Moon,
   Sun,
@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 
 export default function UserDashboard() {
-  const navigate = useNavigate(); // ✅ Added useNavigate hook
+  const navigate = useNavigate();
   const [darkMode, setDarkMode] = useState(true);
   const [currentVideoIndex, setCurrentVideoIndex] = useState(0);
   const [selectedQuality, setSelectedQuality] = useState('1080p');
@@ -56,12 +56,19 @@ export default function UserDashboard() {
     },
   ];
 
-  // ✅ Fixed logout function with proper navigation
+  // ✅ FIXED: Complete logout function with proper cleanup
   const handleLogout = () => {
+    // Clear all user-related data from localStorage
     localStorage.removeItem('userLoggedIn');
-    alert('Logged out successfully!');
+    localStorage.removeItem('authToken');
+    localStorage.removeItem('user');
+    localStorage.removeItem('loggedIn'); // Clear admin login too (just in case)
+
+    // Show success message
+    alert('✅ Logged out successfully!');
+
     // Navigate to user login page
-    navigate('/user-login');
+    navigate('/userlogin');
   };
 
   const handleNextVideo = () => {
@@ -98,13 +105,13 @@ export default function UserDashboard() {
       <div className="fixed top-6 right-6 z-40">
         <div
           className={`absolute inset-0 rounded-full animate-ping opacity-20 ${
-            darkMode ? 'bg-blue-400' : 'bg-blue-500'
+            darkMode ? 'bg-green-400' : 'bg-green-500'
           }`}
           style={{ animationDuration: '3s' }}
         ></div>
         <div
           className={`absolute inset-0 rounded-full border-4 border-dashed animate-spin opacity-30 ${
-            darkMode ? 'border-blue-400' : 'border-blue-500'
+            darkMode ? 'border-green-400' : 'border-green-500'
           }`}
           style={{ animationDuration: '10s' }}
         ></div>
@@ -120,13 +127,13 @@ export default function UserDashboard() {
       <div className="fixed top-6 left-6 z-40">
         <div
           className={`absolute inset-0 rounded-full animate-ping opacity-20 ${
-            darkMode ? 'bg-blue-400' : 'bg-blue-500'
+            darkMode ? 'bg-green-400' : 'bg-green-500'
           }`}
           style={{ animationDuration: '3s' }}
         ></div>
         <div
           className={`absolute inset-0 rounded-full border-4 border-dashed animate-spin opacity-30 ${
-            darkMode ? 'border-blue-400' : 'border-blue-500'
+            darkMode ? 'border-green-400' : 'border-green-500'
           }`}
           style={{ animationDuration: '10s' }}
         ></div>
@@ -140,17 +147,19 @@ export default function UserDashboard() {
 
       {/* Header */}
       <div className="w-full flex justify-between items-center mb-6 max-w-4xl">
-        <h1 className="text-3xl font-bold">Followers of Advertisement</h1>
+        <h1 className="text-3xl font-bold text-green-400">
+          User Dashboard - FAD
+        </h1>
         <div className="flex items-center gap-3">
           <button
             onClick={toggleReferIcons}
-            className="flex items-center gap-2 bg-white text-green-700 font-semibold py-2 px-4 rounded-xl shadow hover:bg-gray-100 transition"
+            className="flex items-center gap-2 bg-green-600 hover:bg-green-700 text-white font-semibold py-2 px-4 rounded-xl shadow transition"
           >
             <Share2 size={18} /> Refer & Earn
           </button>
           <button
             onClick={toggleWalletIcons}
-            className="flex items-center gap-2 bg-white text-yellow-700 font-semibold py-2 px-4 rounded-xl shadow hover:bg-gray-100 transition"
+            className="flex items-center gap-2 bg-yellow-600 hover:bg-yellow-700 text-white font-semibold py-2 px-4 rounded-xl shadow transition"
           >
             <Wallet size={18} /> Claim Wallet
           </button>
@@ -166,9 +175,10 @@ export default function UserDashboard() {
           </button>
           <button
             onClick={handleLogout}
-            className="bg-red-600 hover:bg-red-700 text-white font-semibold py-2 px-4 rounded-xl transition"
+            className="bg-red-600 hover:bg-red-700 text-white font-semibold py-2 px-4 rounded-xl transition flex items-center gap-2"
           >
             <LogOut size={18} />
+            Logout
           </button>
         </div>
       </div>
@@ -176,19 +186,19 @@ export default function UserDashboard() {
       {/* Image Ad and Video Ad Buttons */}
       <div className="w-full max-w-4xl flex gap-4 mb-6">
         <button
-          onClick={() => alert('Image Ad feature coming soon!')}
+          onClick={() => alert('🎨 Image Ad feature coming soon!')}
           className={`flex-1 flex items-center justify-center gap-3 py-4 px-6 rounded-2xl border-2 border-dashed transition-all duration-300 ${
             darkMode
-              ? 'border-gray-600 bg-gray-800 hover:border-blue-400 hover:bg-gray-700'
-              : 'border-gray-300 bg-gray-50 hover:border-blue-400 hover:bg-blue-50'
+              ? 'border-gray-600 bg-gray-800 hover:border-green-400 hover:bg-gray-700'
+              : 'border-gray-300 bg-gray-50 hover:border-green-400 hover:bg-green-50'
           }`}
         >
-          <Image size={24} className="text-blue-500" />
+          <Image size={24} className="text-green-500" />
           <span className="text-lg font-semibold">Image Ad</span>
         </button>
 
         <button
-          onClick={() => alert('Video Ad feature coming soon!')}
+          onClick={() => alert('🎬 Video Ad feature coming soon!')}
           className={`flex-1 flex items-center justify-center gap-3 py-4 px-6 rounded-2xl border-2 border-dashed transition-all duration-300 ${
             darkMode
               ? 'border-gray-600 bg-gray-800 hover:border-purple-400 hover:bg-gray-700'
@@ -236,14 +246,19 @@ export default function UserDashboard() {
       )}
 
       {/* Video Card */}
-      <div className="w-full max-w-2xl bg-gradient-to-br from-indigo-500 to-purple-600 rounded-2xl p-6 shadow-lg flex flex-col justify-between min-h-[450px]">
-        <h2 className="text-2xl font-semibold mb-2">{currentVideo.title}</h2>
-        <p className="text-sm mb-4">
+      <div className="w-full max-w-2xl bg-gradient-to-br from-green-500 via-teal-600 to-blue-600 rounded-2xl p-6 shadow-lg flex flex-col justify-between min-h-[450px]">
+        <h2 className="text-2xl font-semibold mb-2 text-white">
+          {currentVideo.title}
+        </h2>
+        <p className="text-sm mb-4 text-green-100">
           You currently have{' '}
-          <span className="font-bold">{currentVideo.ades} ADES</span>.
+          <span className="font-bold text-yellow-300">
+            {currentVideo.ades} ADES
+          </span>
+          .
         </p>
         <div className="mb-3 self-end">
-          <label className="mr-2 font-semibold">Quality:</label>
+          <label className="mr-2 font-semibold text-white">Quality:</label>
           <select
             value={selectedQuality}
             onChange={handleQualityChange}
@@ -265,10 +280,17 @@ export default function UserDashboard() {
         />
         <button
           onClick={handleNextVideo}
-          className="mt-6 bg-white text-indigo-600 font-semibold py-2 px-4 rounded-xl hover:bg-gray-100 transition self-center flex items-center gap-2"
+          className="mt-6 bg-white text-green-600 font-semibold py-2 px-4 rounded-xl hover:bg-gray-100 transition self-center flex items-center gap-2"
         >
           <Play size={18} /> Play Next
         </button>
+      </div>
+
+      {/* User Info Footer */}
+      <div className="mt-8 text-center">
+        <p className="text-green-400 font-medium">
+          🎉 Welcome to your User Dashboard! Start earning ADES by watching ads.
+        </p>
       </div>
 
       {/* Floating Animations */}

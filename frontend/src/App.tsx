@@ -6,29 +6,29 @@ import {
 } from 'react-router-dom';
 import { useEffect } from 'react';
 import Login from './components/Login'; // Admin login
-import UserLogin from './components/UserLogin'; // ✅ New component for user login
-import DashboardLayout from './components/DashboardLayout';
-import UserDashboard from './components/UserDashboard';
+import UserLogin from './components/UserLogin'; // User login
+import DashboardLayout from './components/DashboardLayout'; // Admin dashboard
+import UserDashboard from './components/UserDashboard'; // User dashboard
 import './index.css';
 
-// 🔐 Admin auth check
-const isLoggedIn = () => localStorage.getItem('loggedIn') === 'true';
+// 🔐 Admin authentication check
+const isAdminLoggedIn = () => localStorage.getItem('loggedIn') === 'true';
 
-// 🔐 User auth check
+// 🔐 User authentication check
 const isUserLoggedIn = () => localStorage.getItem('userLoggedIn') === 'true';
 
-// Wrapper for admin protection
-const ProtectedRoute = ({ children }: { children: JSX.Element }) => {
-  return isLoggedIn() ? children : <Navigate to="/" />;
+// 🛡️ Admin protected route wrapper
+const AdminProtectedRoute = ({ children }: { children: JSX.Element }) => {
+  return isAdminLoggedIn() ? children : <Navigate to="/" replace />;
 };
 
-// Wrapper for user protection
+// 🛡️ User protected route wrapper
 const UserProtectedRoute = ({ children }: { children: JSX.Element }) => {
-  return isUserLoggedIn() ? children : <Navigate to="/user-login" />;
+  return isUserLoggedIn() ? children : <Navigate to="/userlogin" replace />;
 };
 
 function App() {
-  // Apply dark mode to html and body based on localStorage
+  // Apply dark mode based on localStorage
   useEffect(() => {
     const isDarkMode = localStorage.getItem('darkMode') === 'true';
     const root = window.document.documentElement;
@@ -49,31 +49,43 @@ function App() {
     <div className="min-h-screen bg-white dark:bg-gray-900 transition-colors duration-300">
       <Router>
         <Routes>
-          {/* Admin login */}
+          {/* 🔵 ADMIN ROUTES */}
+          {/* Admin login page (default) */}
           <Route path="/" element={<Login />} />
 
-          {/* User login */}
-          <Route path="/user-login" element={<UserLogin />} />
+          {/* Alternative admin login route */}
+          <Route path="/admin" element={<Login />} />
+          <Route path="/admin-login" element={<Login />} />
 
           {/* Admin dashboard (protected) */}
           <Route
             path="/dashboard/*"
             element={
-              <ProtectedRoute>
+              <AdminProtectedRoute>
                 <DashboardLayout />
-              </ProtectedRoute>
+              </AdminProtectedRoute>
             }
           />
 
+          {/* 🟢 USER ROUTES */}
+          {/* User login pages (multiple route variations) */}
+          <Route path="/userlogin" element={<UserLogin />} />
+          <Route path="/user-login" element={<UserLogin />} />
+          <Route path="/login" element={<UserLogin />} />
+
           {/* User dashboard (protected) */}
           <Route
-            path="/user"
+            path="/user-dashboard"
             element={
               <UserProtectedRoute>
                 <UserDashboard />
               </UserProtectedRoute>
             }
           />
+
+          {/* 🔄 REDIRECT ROUTES */}
+          {/* Redirect any unknown routes to appropriate login */}
+          <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Router>
     </div>
