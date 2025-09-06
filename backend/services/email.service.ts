@@ -1,40 +1,22 @@
+import { transporter } from "../utils/mailer";
+
 const nodemailer = require("nodemailer");
 require("dotenv").config();
 
-// Create transporter using your env variables
-const transporter = nodemailer.createTransport({
-  host: process.env.SMTP_HOST,
-  port: parseInt(process.env.SMTP_PORT),
-  secure: false, // true for 465, false for other ports like 587
-  auth: {
-    user: process.env.SMTP_USER,
-    pass: process.env.SMTP_PASS,
-  },
-  tls: {
-    rejectUnauthorized: false,
-  },
-});
-
-// Verify connection configuration
-const verifyEmailConnection = async () => {
-  try {
-    await transporter.verify();
-    console.log("✅ Email server connection verified successfully");
-    return true;
-  } catch (error) {
-    console.error("❌ Email server connection failed:", error.message);
-    return false;
-  }
-};
-
 // Generic send email function
-const sendEmail = async (to, subject, text, html = null) => {
+
+export const sendEmail = async (
+  to: string,
+  subject: string,
+  text: string,
+  html: string | null = null
+) => {
   try {
     const mailOptions = {
       from: `"FAD Platform" <${process.env.SMTP_USER}>`,
-      to: to,
-      subject: subject,
-      text: text,
+      to,
+      subject,
+      text,
       html: html || text,
     };
 
@@ -48,17 +30,22 @@ const sendEmail = async (to, subject, text, html = null) => {
       recipient: to,
     };
   } catch (error) {
-    console.error("❌ Error sending email:", error.message);
+    let message = "Unknown error";
+    if (error instanceof Error) {
+      message = error.message;
+    }
+    console.error("❌ Error sending email:", message);
+
     return {
       success: false,
-      error: error.message,
+      error: message,
       recipient: to,
     };
   }
 };
 
 // Welcome email for new users
-const sendWelcomeEmail = async (userEmail, userName) => {
+const sendWelcomeEmail = async (userEmail: string, userName: string) => {
   const subject = "Welcome to FAD Platform! 🎉";
   const text = `Hello ${userName},
 
@@ -106,7 +93,11 @@ The FAD Platform Team`;
 };
 
 // Password reset email
-const sendPasswordResetEmail = async (userEmail, resetToken, resetUrl) => {
+const sendPasswordResetEmail = async (
+  userEmail: string,
+  resetToken: string,
+  resetUrl: string
+) => {
   const subject = "Password Reset Request - FAD Platform";
   const text = `You requested a password reset for your FAD Platform account.
 
@@ -161,9 +152,9 @@ The FAD Platform Team`;
 
 // Contact form email
 const sendContactFormEmail = async (
-  name,
-  email,
-  message,
+  name: string,
+  email: string,
+  message: string,
   adminEmail = "admin@fadplatform.com"
 ) => {
   const subject = `New Contact Form Submission from ${name}`;
@@ -191,10 +182,10 @@ Reply to: ${email}`;
 
 // Email verification email
 const sendEmailVerificationEmail = async (
-  userEmail,
-  userName,
-  verificationToken,
-  verificationUrl
+  userEmail: string,
+  userName: string,
+  verificationToken: string,
+  verificationUrl: string
 ) => {
   const subject = "Verify Your Email - FAD Platform";
   const text = `Hello ${userName},
@@ -248,9 +239,19 @@ The FAD Platform Team`;
   return await sendEmail(userEmail, subject, text, html);
 };
 
+export async function sendVerificationEmail(email: string, code: string) {
+  const subject = "Test Email from FAD";
+  const html = `<div style="text-align:center;">
+             <h2>Test Email</h2>
+             <p>Your verification code: <strong>${code}</strong></p>
+           </div>`;
+
+  return await sendEmail(email, subject, "Hello", html);
+}
+
 module.exports = {
   transporter,
-  verifyEmailConnection,
+  sendVerificationEmail,
   sendEmail,
   sendWelcomeEmail,
   sendPasswordResetEmail,

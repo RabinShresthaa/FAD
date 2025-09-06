@@ -1,4 +1,5 @@
 import express from "express";
+import "dotenv/config";
 import cors from "cors";
 import { testEmailConfig } from "./utils/mailer";
 const authRoutes = require("./routes/auth.route");
@@ -18,7 +19,7 @@ app.get("/api/health", (req, res) => {
   res.json({ message: "Server working!" });
 });
 
-const PORT = 3000;
+const PORT = process.env.PORT || 3000;
 app.listen(PORT, async () => {
   console.log("\n🚀 === SERVER STARTED ===");
   console.log(`🚀 Server running on port ${PORT}`);

@@ -1,5 +1,6 @@
 import { Router, Request, Response } from "express";
-import { testEmailConfig, sendVerificationEmail } from "../utils/mailer";
+import { testEmailConfig } from "../utils/mailer";
+import { sendVerificationEmail } from "../services/email.service";
 
 const router = Router();
 

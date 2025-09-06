@@ -1,30 +1,38 @@
 import nodemailer from "nodemailer";
+import dotenv from "dotenv";
 
-interface EmailConfig {
-  service: string;
-  auth: {
-    user: string;
-    pass: string;
-  };
+dotenv.config();
+
+if (
+  !process.env.SMTP_USER ||
+  !process.env.SMTP_PASS ||
+  !process.env.SMTP_HOST ||
+  !process.env.SMTP_PORT
+) {
+  throw new Error(
+    "Please provide SMTP_USER, SMTP_PASS, SMTP_HOST, and SMTP_PORT in your .env file"
+  );
 }
 
-const emailConfig: EmailConfig = {
-  service: "gmail",
+// Create transporter instance
+export const transporter = nodemailer.createTransport({
+  host: process.env.SMTP_HOST,
+  port: parseInt(process.env.SMTP_PORT),
+  secure: process.env.SMTP_PORT === "465", // true for 465, false for others
   auth: {
-    user: "fadadvertise@gmail.com",
-    pass: "xqtruuffwtmuviep",
+    user: process.env.SMTP_USER,
+    pass: process.env.SMTP_PASS,
   },
-};
+  tls: {
+    rejectUnauthorized: false,
+  },
+});
 
-export const transporter = nodemailer.createTransport(emailConfig);
-
-export async function testEmailConfig(): Promise<boolean> {
+// Function to test email config
+export const testEmailConfig = async (): Promise<boolean> => {
   try {
     console.log("\n🔧 === TESTING EMAIL CONFIGURATION ===");
-    console.log(`📧 Gmail account: ${emailConfig.auth.user}`);
-    console.log(
-      `📧 App password length: ${emailConfig.auth.pass.length} characters`
-    );
+    console.log(`📧 SMTP user: ${process.env.SMTP_USER}`);
     console.log("🔧 Verifying transporter...");
 
     await transporter.verify();
@@ -37,37 +45,9 @@ export async function testEmailConfig(): Promise<boolean> {
   } catch (error: any) {
     console.error("\n❌ === EMAIL CONFIGURATION ERROR ===");
     console.error(`❌ Error: ${error.message}`);
-    console.error(`❌ Code: ${error.code}`);
-    console.error("📧 Please check your Gmail credentials and App Password");
-    console.error(
-      "📧 Make sure 2FA is enabled and you're using an App Password"
-    );
+    console.error("📧 Please check your SMTP credentials and App Password");
     console.error("❌ === EMAIL TEST FAILED ===\n");
 
     return false;
   }
-}
-
-export async function sendVerificationEmail(
-  email: string,
-  code: string
-): Promise<boolean> {
-  const mailOptions: nodemailer.SendMailOptions = {
-    from: emailConfig.auth.user,
-    to: email,
-    subject: "Test Email from FAD",
-    html: `<div style="text-align:center;">
-             <h2>Test Email</h2>
-             <p>Your verification code: <strong>${code}</strong></p>
-           </div>`,
-  };
-
-  try {
-    await transporter.sendMail(mailOptions);
-    console.log(`✅ Email sent to ${email}`);
-    return true;
-  } catch (error) {
-    console.error(`❌ Failed to send email to ${email}`, error);
-    return false;
-  }
-}
+};

@@ -1,6 +1,6 @@
 import { Request, Response } from "express";
-import { sendVerificationEmail } from "../utils/mailer";
 import { generateVerificationCode } from "../utils/codeGenerator";
+import { sendVerificationEmail } from "../services/email.service";
 
 // --- Type Definitions ---
 interface User {
