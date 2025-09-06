@@ -1,5 +1,5 @@
-const nodemailer = require('nodemailer');
-require('dotenv').config();
+const nodemailer = require("nodemailer");
+require("dotenv").config();
 
 // Create transporter using your env variables
 const transporter = nodemailer.createTransport({
@@ -8,21 +8,21 @@ const transporter = nodemailer.createTransport({
   secure: false, // true for 465, false for other ports like 587
   auth: {
     user: process.env.SMTP_USER,
-    pass: process.env.SMTP_PASS
+    pass: process.env.SMTP_PASS,
   },
   tls: {
-    rejectUnauthorized: false
-  }
+    rejectUnauthorized: false,
+  },
 });
 
 // Verify connection configuration
 const verifyEmailConnection = async () => {
   try {
     await transporter.verify();
-    console.log('✅ Email server connection verified successfully');
+    console.log("✅ Email server connection verified successfully");
     return true;
   } catch (error) {
-    console.error('❌ Email server connection failed:', error.message);
+    console.error("❌ Email server connection failed:", error.message);
     return false;
   }
 };
@@ -35,31 +35,31 @@ const sendEmail = async (to, subject, text, html = null) => {
       to: to,
       subject: subject,
       text: text,
-      html: html || text
+      html: html || text,
     };
 
     const info = await transporter.sendMail(mailOptions);
-    console.log('✅ Email sent successfully to:', to);
-    console.log('Message ID:', info.messageId);
-    
+    console.log("✅ Email sent successfully to:", to);
+    console.log("Message ID:", info.messageId);
+
     return {
       success: true,
       messageId: info.messageId,
-      recipient: to
+      recipient: to,
     };
   } catch (error) {
-    console.error('❌ Error sending email:', error.message);
+    console.error("❌ Error sending email:", error.message);
     return {
       success: false,
       error: error.message,
-      recipient: to
+      recipient: to,
     };
   }
 };
 
 // Welcome email for new users
 const sendWelcomeEmail = async (userEmail, userName) => {
-  const subject = 'Welcome to FAD Platform! 🎉';
+  const subject = "Welcome to FAD Platform! 🎉";
   const text = `Hello ${userName},
 
 Welcome to FAD Platform! We're excited to have you join our community.
@@ -101,13 +101,13 @@ The FAD Platform Team`;
     </body>
     </html>
   `;
-  
+
   return await sendEmail(userEmail, subject, text, html);
 };
 
 // Password reset email
 const sendPasswordResetEmail = async (userEmail, resetToken, resetUrl) => {
-  const subject = 'Password Reset Request - FAD Platform';
+  const subject = "Password Reset Request - FAD Platform";
   const text = `You requested a password reset for your FAD Platform account.
 
 Click the link below to reset your password:
@@ -155,12 +155,17 @@ The FAD Platform Team`;
     </body>
     </html>
   `;
-  
+
   return await sendEmail(userEmail, subject, text, html);
 };
 
 // Contact form email
-const sendContactFormEmail = async (name, email, message, adminEmail = 'admin@fadplatform.com') => {
+const sendContactFormEmail = async (
+  name,
+  email,
+  message,
+  adminEmail = "admin@fadplatform.com"
+) => {
   const subject = `New Contact Form Submission from ${name}`;
   const text = `New contact form submission:
 
@@ -176,17 +181,22 @@ Reply to: ${email}`;
     <p><strong>Email:</strong> ${email}</p>
     <p><strong>Message:</strong></p>
     <div style="border-left: 4px solid #4CAF50; padding-left: 15px; margin: 10px 0;">
-        ${message.replace(/\n/g, '<br>')}
+        ${message.replace(/\n/g, "<br>")}
     </div>
     <p><a href="mailto:${email}">Reply to ${name}</a></p>
   `;
-  
+
   return await sendEmail(adminEmail, subject, text, html);
 };
 
 // Email verification email
-const sendEmailVerificationEmail = async (userEmail, userName, verificationToken, verificationUrl) => {
-  const subject = 'Verify Your Email - FAD Platform';
+const sendEmailVerificationEmail = async (
+  userEmail,
+  userName,
+  verificationToken,
+  verificationUrl
+) => {
+  const subject = "Verify Your Email - FAD Platform";
   const text = `Hello ${userName},
 
 Please verify your email address to complete your registration on FAD Platform.
@@ -234,7 +244,7 @@ The FAD Platform Team`;
     </body>
     </html>
   `;
-  
+
   return await sendEmail(userEmail, subject, text, html);
 };
 
@@ -245,5 +255,5 @@ module.exports = {
   sendWelcomeEmail,
   sendPasswordResetEmail,
   sendContactFormEmail,
-  sendEmailVerificationEmail
+  sendEmailVerificationEmail,
 };

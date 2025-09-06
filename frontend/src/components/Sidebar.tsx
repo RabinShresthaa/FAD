@@ -42,7 +42,7 @@ const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab }) => {
   };
 
   return (
-    <div className="h-screen w-64 bg-white dark:bg-gray-900 shadow-lg border-r border-gray-200 dark:border-gray-700 flex flex-col transition-all duration-300">
+    <div className="flex flex-col w-64 h-screen transition-all duration-300 bg-white border-r border-gray-200 shadow-lg dark:bg-gray-900 dark:border-gray-700">
       {/* Enhanced CSS animations */}
       <style>
         {`
@@ -72,12 +72,12 @@ const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab }) => {
       </style>
 
       {/* Logo with enhanced styling */}
-      <div className="p-6 border-b border-gray-200 dark:border-gray-700 transition-colors duration-300">
+      <div className="p-6 transition-colors duration-300 border-b border-gray-200 dark:border-gray-700">
         <div className="flex items-center justify-center">
           <img
             src="/FAD Logo.png"
             alt="FAD Logo"
-            className="h-24 w-auto object-contain animate-floatUp hover:scale-105 transition-transform duration-300"
+            className="object-contain w-auto h-24 transition-transform duration-300 animate-floatUp hover:scale-105"
             onError={(e) => {
               // Fallback if logo doesn't load
               (e.target as HTMLImageElement).style.display = 'none';
@@ -89,8 +89,8 @@ const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab }) => {
             }}
           />
         </div>
-        <div className="text-center mt-2">
-          <p className="text-sm text-gray-500 dark:text-gray-400 font-medium">
+        <div className="mt-2 text-center">
+          <p className="text-sm font-medium text-gray-500 dark:text-gray-400">
             Dashboard of Advertisement
           </p>
         </div>
@@ -119,7 +119,7 @@ const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab }) => {
                 >
                   {/* Active indicator */}
                   {isActive && (
-                    <div className="absolute left-0 top-0 bottom-0 w-1 bg-white rounded-r-full animate-pulse-subtle" />
+                    <div className="absolute top-0 bottom-0 left-0 w-1 bg-white rounded-r-full animate-pulse-subtle" />
                   )}
 
                   <Icon
@@ -133,7 +133,7 @@ const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab }) => {
                   </span>
 
                   {/* Hover effect background */}
-                  <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/5 to-transparent transform -skew-x-12 -translate-x-full group-hover:translate-x-full transition-transform duration-700" />
+                  <div className="absolute inset-0 transition-transform duration-700 transform -translate-x-full -skew-x-12 bg-gradient-to-r from-transparent via-white/5 to-transparent group-hover:translate-x-full" />
                 </button>
               </li>
             );
@@ -142,10 +142,10 @@ const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab }) => {
       </nav>
 
       {/* Enhanced Logout Section */}
-      <div className="p-4 border-t border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 transition-colors duration-300">
+      <div className="p-4 transition-colors duration-300 bg-white border-t border-gray-200 dark:border-gray-700 dark:bg-gray-900">
         <button
           onClick={handleLogout}
-          className="w-full flex items-center space-x-3 px-4 py-3 rounded-xl transition-all duration-300 text-gray-600 dark:text-gray-300 hover:bg-red-50 dark:hover:bg-red-900/20 hover:text-red-600 dark:hover:text-red-400 group relative overflow-hidden"
+          className="relative flex items-center w-full px-4 py-3 space-x-3 overflow-hidden text-gray-600 transition-all duration-300 rounded-xl dark:text-gray-300 hover:bg-red-50 dark:hover:bg-red-900/20 hover:text-red-600 dark:hover:text-red-400 group"
         >
           <LogOut
             size={20}
@@ -154,7 +154,7 @@ const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab }) => {
           <span className="font-medium">Logout</span>
 
           {/* Hover effect */}
-          <div className="absolute inset-0 bg-gradient-to-r from-red-500/0 via-red-500/10 to-red-500/0 transform -translate-x-full group-hover:translate-x-full transition-transform duration-500" />
+          <div className="absolute inset-0 transition-transform duration-500 transform -translate-x-full bg-gradient-to-r from-red-500/0 via-red-500/10 to-red-500/0 group-hover:translate-x-full" />
         </button>
       </div>
     </div>

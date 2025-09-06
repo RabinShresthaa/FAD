@@ -1,17 +1,17 @@
-import React, { useState } from 'react';
 import {
-  Search,
-  Filter,
-  UserCheck,
-  UserX,
-  Eye,
   Edit,
+  Eye,
+  Filter,
+  Mail,
   MoreHorizontal,
   Phone,
-  Mail,
-  Wallet,
+  Search,
   Shield,
+  UserCheck,
+  UserX,
+  Wallet,
 } from 'lucide-react';
+import { useState } from 'react';
 
 const Users = () => {
   const [searchTerm, setSearchTerm] = useState('');
@@ -86,7 +86,7 @@ const Users = () => {
     <div className="p-8 text-gray-900 dark:text-gray-100">
       {/* Header */}
       <div className="mb-8">
-        <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100 mb-2">
+        <h1 className="mb-2 text-3xl font-bold text-gray-900 dark:text-gray-100">
           User Management
         </h1>
         <p className="text-gray-600 dark:text-gray-400">
@@ -95,7 +95,7 @@ const Users = () => {
       </div>
 
       {/* Stats Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+      <div className="grid grid-cols-1 gap-6 mb-8 md:grid-cols-4">
         {[
           {
             label: 'Total Users',
@@ -152,17 +152,17 @@ const Users = () => {
       </div>
 
       {/* Filters and Search */}
-      <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 p-6 mb-8">
-        <div className="flex flex-col md:flex-row md:items-center md:justify-between space-y-4 md:space-y-0">
+      <div className="p-6 mb-8 bg-white border border-gray-100 shadow-sm dark:bg-gray-800 rounded-xl dark:border-gray-700">
+        <div className="flex flex-col space-y-4 md:flex-row md:items-center md:justify-between md:space-y-0">
           <div className="flex items-center space-x-4">
             <div className="relative">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 dark:text-gray-500 w-5 h-5" />
+              <Search className="absolute w-5 h-5 text-gray-400 transform -translate-y-1/2 left-3 top-1/2 dark:text-gray-500" />
               <input
                 type="text"
                 placeholder="Search users..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent w-80"
+                className="py-2 pl-10 pr-4 text-gray-900 bg-white border border-gray-300 rounded-lg dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 focus:ring-2 focus:ring-blue-500 focus:border-transparent w-80"
               />
             </div>
             <div className="flex items-center space-x-2">
@@ -170,7 +170,7 @@ const Users = () => {
               <select
                 value={filterStatus}
                 onChange={(e) => setFilterStatus(e.target.value)}
-                className="border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                className="px-3 py-2 text-gray-900 bg-white border border-gray-300 rounded-lg dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
               >
                 <option value="all">All Status</option>
                 <option value="active">Active</option>
@@ -183,10 +183,10 @@ const Users = () => {
       </div>
 
       {/* Users Table */}
-      <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden">
+      <div className="overflow-hidden bg-white border border-gray-100 shadow-sm dark:bg-gray-800 rounded-xl dark:border-gray-700">
         <div className="overflow-x-auto">
           <table className="w-full">
-            <thead className="bg-gray-50 dark:bg-gray-700 border-b border-gray-200 dark:border-gray-600">
+            <thead className="border-b border-gray-200 bg-gray-50 dark:bg-gray-700 dark:border-gray-600">
               <tr>
                 {[
                   'User',
@@ -200,7 +200,7 @@ const Users = () => {
                 ].map((heading) => (
                   <th
                     key={heading}
-                    className="text-left py-4 px-6 font-semibold text-gray-900 dark:text-gray-100"
+                    className="px-6 py-4 font-semibold text-left text-gray-900 dark:text-gray-100"
                   >
                     {heading}
                   </th>
@@ -211,12 +211,12 @@ const Users = () => {
               {filteredUsers.map((user) => (
                 <tr
                   key={user.id}
-                  className="hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
+                  className="transition-colors hover:bg-gray-50 dark:hover:bg-gray-700"
                 >
-                  <td className="py-4 px-6">
+                  <td className="px-6 py-4">
                     <div className="flex items-center space-x-3">
-                      <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-blue-600 rounded-full flex items-center justify-center">
-                        <span className="text-white font-medium text-sm">
+                      <div className="flex items-center justify-center w-10 h-10 rounded-full bg-gradient-to-br from-blue-500 to-blue-600">
+                        <span className="text-sm font-medium text-white">
                           {user.name
                             .split(' ')
                             .map((n) => n[0])
@@ -238,7 +238,7 @@ const Users = () => {
                       </div>
                     </div>
                   </td>
-                  <td className="py-4 px-6">
+                  <td className="px-6 py-4">
                     <div className="space-y-1">
                       <div className="flex items-center space-x-2 text-sm text-gray-900 dark:text-gray-100">
                         <Mail className="w-4 h-4 text-gray-400 dark:text-gray-500" />
@@ -250,22 +250,22 @@ const Users = () => {
                       </div>
                     </div>
                   </td>
-                  <td className="py-4 px-6">
+                  <td className="px-6 py-4">
                     <span className="font-medium text-gray-900 dark:text-gray-100">
                       Rs {user.balance}
                     </span>
                   </td>
-                  <td className="py-4 px-6">
+                  <td className="px-6 py-4">
                     <span className="font-medium text-green-600 dark:text-green-400">
                       Rs {user.totalEarned}
                     </span>
                   </td>
-                  <td className="py-4 px-6">
+                  <td className="px-6 py-4">
                     <span className="text-gray-900 dark:text-gray-100">
                       {user.adsWatched}
                     </span>
                   </td>
-                  <td className="py-4 px-6">
+                  <td className="px-6 py-4">
                     <span
                       className={`px-2 py-1 rounded-full text-xs font-medium ${getStatusColor(
                         user.status
@@ -275,20 +275,20 @@ const Users = () => {
                         user.status.slice(1)}
                     </span>
                   </td>
-                  <td className="py-4 px-6">
+                  <td className="px-6 py-4">
                     <span className="text-sm text-gray-600 dark:text-gray-400">
                       {user.lastActive}
                     </span>
                   </td>
-                  <td className="py-4 px-6">
+                  <td className="px-6 py-4">
                     <div className="flex items-center space-x-2">
-                      <button className="p-2 text-gray-400 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-800 rounded-lg transition-colors">
+                      <button className="p-2 text-gray-400 transition-colors rounded-lg hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-800">
                         <Eye className="w-4 h-4" />
                       </button>
-                      <button className="p-2 text-gray-400 hover:text-green-600 hover:bg-green-50 dark:hover:bg-green-800 rounded-lg transition-colors">
+                      <button className="p-2 text-gray-400 transition-colors rounded-lg hover:text-green-600 hover:bg-green-50 dark:hover:bg-green-800">
                         <Edit className="w-4 h-4" />
                       </button>
-                      <button className="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700 rounded-lg transition-colors">
+                      <button className="p-2 text-gray-400 transition-colors rounded-lg hover:text-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700">
                         <MoreHorizontal className="w-4 h-4" />
                       </button>
                     </div>

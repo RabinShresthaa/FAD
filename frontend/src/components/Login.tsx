@@ -54,7 +54,7 @@
 //   }, []);
 
 //   return (
-//     <h1 className="text-5xl md:text-4xl font-bold mb-4 text-white">
+//     <h1 className="mb-4 text-5xl font-bold text-white md:text-4xl">
 //       Taking advertisement to{' '}
 //       <span className="text-blue-500">{changingWords[index]}</span>
 //     </h1>
@@ -300,9 +300,9 @@
 //   };
 
 //   return (
-//     <div className="h-screen w-full flex">
+//     <div className="flex w-full h-screen">
 //       {/* Left Side */}
-//       <div className="hidden md:flex w-1/2 bg-gradient-to-br from-black via-gray-900 to-gray-800 text-white items-center justify-center p-10">
+//       <div className="items-center justify-center hidden w-1/2 p-10 text-white md:flex bg-gradient-to-br from-black via-gray-900 to-gray-800">
 //         <div>
 //           <RotatingWords />
 //           <p className="text-2xl text-gray-300">
@@ -312,11 +312,11 @@
 //       </div>
 
 //       {/* Right Side - Login Form */}
-//       <div className="w-full md:w-1/2 flex items-center justify-center bg-gradient-to-br from-gray-900 via-gray-800 to-black px-4">
-//         <div className="bg-white/10 backdrop-blur-md p-8 rounded-3xl shadow-2xl w-full max-w-md border border-white/20">
-//           <div className="flex flex-col items-center mb-6 mt-4">
+//       <div className="flex items-center justify-center w-full px-4 md:w-1/2 bg-gradient-to-br from-gray-900 via-gray-800 to-black">
+//         <div className="w-full max-w-md p-8 border shadow-2xl bg-white/10 backdrop-blur-md rounded-3xl border-white/20">
+//           <div className="flex flex-col items-center mt-4 mb-6">
 //             <img src="/FAD Logo.png" alt="FAD Logo" className="h-20 mb-5" />
-//             <h1 className="text-3xl font-bold text-blue-500 mb-2">
+//             <h1 className="mb-2 text-3xl font-bold text-blue-500">
 //               {getCurrentTitle()}
 //             </h1>
 //             <p className="text-sm text-gray-300">Followers of Advertisement</p>
@@ -325,14 +325,14 @@
 //           {/* Email Verification Form */}
 //           {showVerificationForm ? (
 //             <div className="space-y-4">
-//               <div className="bg-blue-500/20 border border-blue-500 text-blue-300 px-4 py-3 rounded-xl">
+//               <div className="px-4 py-3 text-blue-300 border border-blue-500 bg-blue-500/20 rounded-xl">
 //                 <p className="text-sm">
 //                   📧 Verification code sent to <strong>{currentEmail}</strong>
 //                 </p>
 //               </div>
 
 //               <div className="text-center">
-//                 <p className="text-gray-300 text-sm mb-4">
+//                 <p className="mb-4 text-sm text-gray-300">
 //                   Enter the 6-digit code from your email:
 //                 </p>
 
@@ -347,12 +347,12 @@
 //                       onChange={(e) =>
 //                         handleVerificationInput(index, e.target.value)
 //                       }
-//                       className="w-10 h-12 text-center text-xl font-bold border border-gray-500 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none bg-white text-black"
+//                       className="w-10 h-12 text-xl font-bold text-center text-black bg-white border border-gray-500 rounded-lg outline-none focus:ring-2 focus:ring-blue-500"
 //                     />
 //                   ))}
 //                 </div>
 
-//                 <div className="text-sm text-gray-400 mb-4">
+//                 <div className="mb-4 text-sm text-gray-400">
 //                   Time remaining:{' '}
 //                   <span className="font-mono text-blue-400">
 //                     {formatTime(timer)}
@@ -363,16 +363,16 @@
 //               <button
 //                 onClick={handleVerification}
 //                 disabled={isLoading || verificationCode.join('').length !== 6}
-//                 className="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-gray-600 text-white py-2 rounded-xl font-semibold transition"
+//                 className="w-full py-2 font-semibold text-white transition bg-blue-600 hover:bg-blue-700 disabled:bg-gray-600 rounded-xl"
 //               >
 //                 {isLoading ? 'Verifying...' : 'VERIFY EMAIL'}
 //               </button>
 
-//               <div className="text-center space-y-2">
+//               <div className="space-y-2 text-center">
 //                 <button
 //                   onClick={handleResend}
 //                   disabled={!canResend || isLoading}
-//                   className="text-blue-400 hover:underline disabled:text-gray-500 disabled:no-underline text-sm"
+//                   className="text-sm text-blue-400 hover:underline disabled:text-gray-500 disabled:no-underline"
 //                 >
 //                   {canResend ? 'Resend code' : `Resend in ${formatTime(timer)}`}
 //                 </button>
@@ -380,7 +380,7 @@
 //                 <p>
 //                   <button
 //                     type="button"
-//                     className="text-gray-400 hover:underline text-sm"
+//                     className="text-sm text-gray-400 hover:underline"
 //                     onClick={() => {
 //                       setShowVerificationForm(false);
 //                       setShowSignupForm(false);
@@ -399,74 +399,74 @@
 //               className="space-y-4"
 //             >
 //               {signupErrors.root && (
-//                 <div className="bg-red-500/20 border border-red-500 text-red-300 px-4 py-2 rounded-xl text-sm">
+//                 <div className="px-4 py-2 text-sm text-red-300 border border-red-500 bg-red-500/20 rounded-xl">
 //                   {signupErrors.root.message}
 //                 </div>
 //               )}
 
 //               <div>
-//                 <label className="block text-gray-300 font-medium mb-1">
+//                 <label className="block mb-1 font-medium text-gray-300">
 //                   Full Name
 //                 </label>
 //                 <input
 //                   type="text"
 //                   {...signupRegister('name')}
-//                   className="w-full px-4 py-2 rounded-xl border border-gray-500 focus:ring-2 focus:ring-blue-500 outline-none bg-white text-black"
+//                   className="w-full px-4 py-2 text-black bg-white border border-gray-500 outline-none rounded-xl focus:ring-2 focus:ring-blue-500"
 //                   placeholder="Enter your full name"
 //                 />
 //                 {signupErrors.name && (
-//                   <p className="text-red-400 text-sm mt-1">
+//                   <p className="mt-1 text-sm text-red-400">
 //                     {signupErrors.name.message}
 //                   </p>
 //                 )}
 //               </div>
 
 //               <div>
-//                 <label className="block text-gray-300 font-medium mb-1">
+//                 <label className="block mb-1 font-medium text-gray-300">
 //                   Email
 //                 </label>
 //                 <input
 //                   type="email"
 //                   {...signupRegister('email')}
-//                   className="w-full px-4 py-2 rounded-xl border border-gray-500 focus:ring-2 focus:ring-blue-500 outline-none bg-white text-black"
+//                   className="w-full px-4 py-2 text-black bg-white border border-gray-500 outline-none rounded-xl focus:ring-2 focus:ring-blue-500"
 //                   placeholder="Enter your email"
 //                 />
 //                 {signupErrors.email && (
-//                   <p className="text-red-400 text-sm mt-1">
+//                   <p className="mt-1 text-sm text-red-400">
 //                     {signupErrors.email.message}
 //                   </p>
 //                 )}
 //               </div>
 
 //               <div>
-//                 <label className="block text-gray-300 font-medium mb-1">
+//                 <label className="block mb-1 font-medium text-gray-300">
 //                   Password
 //                 </label>
 //                 <input
 //                   type="password"
 //                   {...signupRegister('password')}
-//                   className="w-full px-4 py-2 rounded-xl border border-gray-500 focus:ring-2 focus:ring-blue-500 outline-none bg-white text-black"
+//                   className="w-full px-4 py-2 text-black bg-white border border-gray-500 outline-none rounded-xl focus:ring-2 focus:ring-blue-500"
 //                   placeholder="Create a password"
 //                 />
 //                 {signupErrors.password && (
-//                   <p className="text-red-400 text-sm mt-1">
+//                   <p className="mt-1 text-sm text-red-400">
 //                     {signupErrors.password.message}
 //                   </p>
 //                 )}
 //               </div>
 
 //               <div>
-//                 <label className="block text-gray-300 font-medium mb-1">
+//                 <label className="block mb-1 font-medium text-gray-300">
 //                   Confirm Password
 //                 </label>
 //                 <input
 //                   type="password"
 //                   {...signupRegister('confirmPassword')}
-//                   className="w-full px-4 py-2 rounded-xl border border-gray-500 focus:ring-2 focus:ring-blue-500 outline-none bg-white text-black"
+//                   className="w-full px-4 py-2 text-black bg-white border border-gray-500 outline-none rounded-xl focus:ring-2 focus:ring-blue-500"
 //                   placeholder="Confirm your password"
 //                 />
 //                 {signupErrors.confirmPassword && (
-//                   <p className="text-red-400 text-sm mt-1">
+//                   <p className="mt-1 text-sm text-red-400">
 //                     {signupErrors.confirmPassword.message}
 //                   </p>
 //                 )}
@@ -475,12 +475,12 @@
 //               <button
 //                 type="submit"
 //                 disabled={isLoading}
-//                 className="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white py-2 rounded-xl font-semibold transition"
+//                 className="w-full py-2 font-semibold text-white transition bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 rounded-xl"
 //               >
 //                 {isLoading ? 'Creating Account...' : 'CREATE ACCOUNT'}
 //               </button>
 
-//               <p className="text-center text-sm text-gray-400 mt-4">
+//               <p className="mt-4 text-sm text-center text-gray-400">
 //                 Already have an account?{' '}
 //                 <button
 //                   type="button"
@@ -498,16 +498,16 @@
 //               className="space-y-4"
 //             >
 //               <div>
-//                 <label className="block text-gray-300 font-medium mb-1">
+//                 <label className="block mb-1 font-medium text-gray-300">
 //                   Email
 //                 </label>
 //                 <input
 //                   type="email"
 //                   {...resetRegister('email')}
-//                   className="w-full px-4 py-2 rounded-xl border border-gray-500 focus:ring-2 focus:ring-blue-500 outline-none bg-white text-black"
+//                   className="w-full px-4 py-2 text-black bg-white border border-gray-500 outline-none rounded-xl focus:ring-2 focus:ring-blue-500"
 //                 />
 //                 {resetErrors.email && (
-//                   <p className="text-red-400 text-sm mt-1">
+//                   <p className="mt-1 text-sm text-red-400">
 //                     {resetErrors.email.message}
 //                   </p>
 //                 )}
@@ -515,12 +515,12 @@
 
 //               <button
 //                 type="submit"
-//                 className="w-full bg-blue-600 hover:bg-blue-700 text-white py-2 rounded-xl font-semibold transition"
+//                 className="w-full py-2 font-semibold text-white transition bg-blue-600 hover:bg-blue-700 rounded-xl"
 //               >
 //                 Send Reset Link
 //               </button>
 
-//               <p className="text-center text-sm text-gray-400 mt-4">
+//               <p className="mt-4 text-sm text-center text-gray-400">
 //                 Back to login?{' '}
 //                 <button
 //                   type="button"
@@ -538,38 +538,38 @@
 //               className="space-y-4"
 //             >
 //               {loginErrors.root && (
-//                 <div className="bg-red-500/20 border border-red-500 text-red-300 px-4 py-2 rounded-xl text-sm">
+//                 <div className="px-4 py-2 text-sm text-red-300 border border-red-500 bg-red-500/20 rounded-xl">
 //                   {loginErrors.root.message}
 //                 </div>
 //               )}
 
 //               <div>
-//                 <label className="block text-gray-300 font-medium mb-1">
+//                 <label className="block mb-1 font-medium text-gray-300">
 //                   Email
 //                 </label>
 //                 <input
 //                   type="email"
 //                   {...loginRegister('email')}
-//                   className="w-full px-4 py-2 rounded-xl border border-gray-500 focus:ring-2 focus:ring-blue-500 outline-none bg-white text-black"
+//                   className="w-full px-4 py-2 text-black bg-white border border-gray-500 outline-none rounded-xl focus:ring-2 focus:ring-blue-500"
 //                 />
 //                 {loginErrors.email && (
-//                   <p className="text-red-400 text-sm mt-1">
+//                   <p className="mt-1 text-sm text-red-400">
 //                     {loginErrors.email.message}
 //                   </p>
 //                 )}
 //               </div>
 
 //               <div>
-//                 <label className="block text-gray-300 font-medium mb-1">
+//                 <label className="block mb-1 font-medium text-gray-300">
 //                   Password
 //                 </label>
 //                 <input
 //                   type="password"
 //                   {...loginRegister('password')}
-//                   className="w-full px-4 py-2 rounded-xl border border-gray-500 focus:ring-2 focus:ring-blue-500 outline-none bg-white text-black"
+//                   className="w-full px-4 py-2 text-black bg-white border border-gray-500 outline-none rounded-xl focus:ring-2 focus:ring-blue-500"
 //                 />
 //                 {loginErrors.password && (
-//                   <p className="text-red-400 text-sm mt-1">
+//                   <p className="mt-1 text-sm text-red-400">
 //                     {loginErrors.password.message}
 //                   </p>
 //                 )}
@@ -578,12 +578,12 @@
 //               <button
 //                 type="submit"
 //                 disabled={isLoading}
-//                 className="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white py-2 rounded-xl font-semibold transition"
+//                 className="w-full py-2 font-semibold text-white transition bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 rounded-xl"
 //               >
 //                 {isLoading ? 'Logging in...' : 'LOGIN'}
 //               </button>
 
-//               <div className="text-center text-sm text-gray-400 mt-4 space-y-2">
+//               <div className="mt-4 space-y-2 text-sm text-center text-gray-400">
 //                 <p>
 //                   Don't have an account?{' '}
 //                   <button
@@ -674,7 +674,7 @@ const RotatingWords = () => {
   }, []);
 
   return (
-    <h1 className="text-5xl md:text-4xl font-bold mb-4 text-white">
+    <h1 className="mb-4 text-5xl font-bold text-white md:text-4xl">
       Taking advertisement to{' '}
       <span className="text-blue-500">{changingWords[index]}</span>
     </h1>
@@ -987,9 +987,9 @@ const Login = () => {
   };
 
   return (
-    <div className="h-screen w-full flex">
+    <div className="flex w-full h-screen">
       {/* Left Side */}
-      <div className="hidden md:flex w-1/2 bg-gradient-to-br from-black via-gray-900 to-gray-800 text-white items-center justify-center p-10">
+      <div className="items-center justify-center hidden w-1/2 p-10 text-white md:flex bg-gradient-to-br from-black via-gray-900 to-gray-800">
         <div>
           <RotatingWords />
           <p className="text-2xl text-gray-300">
@@ -999,11 +999,11 @@ const Login = () => {
       </div>
 
       {/* Right Side - Login Form */}
-      <div className="w-full md:w-1/2 flex items-center justify-center bg-gradient-to-br from-gray-900 via-gray-800 to-black px-4">
-        <div className="bg-white/10 backdrop-blur-md p-8 rounded-3xl shadow-2xl w-full max-w-md border border-white/20">
-          <div className="flex flex-col items-center mb-6 mt-4">
+      <div className="flex items-center justify-center w-full px-4 md:w-1/2 bg-gradient-to-br from-gray-900 via-gray-800 to-black">
+        <div className="w-full max-w-md p-8 border shadow-2xl bg-white/10 backdrop-blur-md rounded-3xl border-white/20">
+          <div className="flex flex-col items-center mt-4 mb-6">
             <img src="/FAD Logo.png" alt="FAD Logo" className="h-20 mb-5" />
-            <h1 className="text-3xl font-bold text-blue-500 mb-2">
+            <h1 className="mb-2 text-3xl font-bold text-blue-500">
               {getCurrentTitle()}
             </h1>
             <p className="text-sm text-gray-300">Followers of Advertisement</p>
@@ -1012,14 +1012,14 @@ const Login = () => {
           {/* Email Verification Form */}
           {showVerificationForm ? (
             <div className="space-y-4">
-              <div className="bg-blue-500/20 border border-blue-500 text-blue-300 px-4 py-3 rounded-xl">
+              <div className="px-4 py-3 text-blue-300 border border-blue-500 bg-blue-500/20 rounded-xl">
                 <p className="text-sm">
                   📧 Verification code sent to <strong>{currentEmail}</strong>
                 </p>
               </div>
 
               <div className="text-center">
-                <p className="text-gray-300 text-sm mb-4">
+                <p className="mb-4 text-sm text-gray-300">
                   Enter the 6-digit code from your email:
                 </p>
 
@@ -1034,12 +1034,12 @@ const Login = () => {
                       onChange={(e) =>
                         handleVerificationInput(index, e.target.value)
                       }
-                      className="w-10 h-12 text-center text-xl font-bold border border-gray-500 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none bg-white text-black"
+                      className="w-10 h-12 text-xl font-bold text-center text-black bg-white border border-gray-500 rounded-lg outline-none focus:ring-2 focus:ring-blue-500"
                     />
                   ))}
                 </div>
 
-                <div className="text-sm text-gray-400 mb-4">
+                <div className="mb-4 text-sm text-gray-400">
                   Time remaining:{' '}
                   <span className="font-mono text-blue-400">
                     {formatTime(timer)}
@@ -1050,16 +1050,16 @@ const Login = () => {
               <button
                 onClick={handleVerification}
                 disabled={isLoading || verificationCode.join('').length !== 6}
-                className="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-gray-600 text-white py-2 rounded-xl font-semibold transition"
+                className="w-full py-2 font-semibold text-white transition bg-blue-600 hover:bg-blue-700 disabled:bg-gray-600 rounded-xl"
               >
                 {isLoading ? 'Verifying...' : 'VERIFY EMAIL'}
               </button>
 
-              <div className="text-center space-y-2">
+              <div className="space-y-2 text-center">
                 <button
                   onClick={handleResend}
                   disabled={!canResend || isLoading}
-                  className="text-blue-400 hover:underline disabled:text-gray-500 disabled:no-underline text-sm"
+                  className="text-sm text-blue-400 hover:underline disabled:text-gray-500 disabled:no-underline"
                 >
                   {canResend ? 'Resend code' : `Resend in ${formatTime(timer)}`}
                 </button>
@@ -1067,7 +1067,7 @@ const Login = () => {
                 <p>
                   <button
                     type="button"
-                    className="text-gray-400 hover:underline text-sm"
+                    className="text-sm text-gray-400 hover:underline"
                     onClick={() => {
                       setShowVerificationForm(false);
                       setShowSignupForm(false);
@@ -1086,74 +1086,74 @@ const Login = () => {
               className="space-y-4"
             >
               {signupErrors.root && (
-                <div className="bg-red-500/20 border border-red-500 text-red-300 px-4 py-2 rounded-xl text-sm">
+                <div className="px-4 py-2 text-sm text-red-300 border border-red-500 bg-red-500/20 rounded-xl">
                   {signupErrors.root.message}
                 </div>
               )}
 
               <div>
-                <label className="block text-gray-300 font-medium mb-1">
+                <label className="block mb-1 font-medium text-gray-300">
                   Full Name
                 </label>
                 <input
                   type="text"
                   {...signupRegister('name')}
-                  className="w-full px-4 py-2 rounded-xl border border-gray-500 focus:ring-2 focus:ring-blue-500 outline-none bg-white text-black"
+                  className="w-full px-4 py-2 text-black bg-white border border-gray-500 outline-none rounded-xl focus:ring-2 focus:ring-blue-500"
                   placeholder="Enter your full name"
                 />
                 {signupErrors.name && (
-                  <p className="text-red-400 text-sm mt-1">
+                  <p className="mt-1 text-sm text-red-400">
                     {signupErrors.name.message}
                   </p>
                 )}
               </div>
 
               <div>
-                <label className="block text-gray-300 font-medium mb-1">
+                <label className="block mb-1 font-medium text-gray-300">
                   Email
                 </label>
                 <input
                   type="email"
                   {...signupRegister('email')}
-                  className="w-full px-4 py-2 rounded-xl border border-gray-500 focus:ring-2 focus:ring-blue-500 outline-none bg-white text-black"
+                  className="w-full px-4 py-2 text-black bg-white border border-gray-500 outline-none rounded-xl focus:ring-2 focus:ring-blue-500"
                   placeholder="Enter your email"
                 />
                 {signupErrors.email && (
-                  <p className="text-red-400 text-sm mt-1">
+                  <p className="mt-1 text-sm text-red-400">
                     {signupErrors.email.message}
                   </p>
                 )}
               </div>
 
               <div>
-                <label className="block text-gray-300 font-medium mb-1">
+                <label className="block mb-1 font-medium text-gray-300">
                   Password
                 </label>
                 <input
                   type="password"
                   {...signupRegister('password')}
-                  className="w-full px-4 py-2 rounded-xl border border-gray-500 focus:ring-2 focus:ring-blue-500 outline-none bg-white text-black"
+                  className="w-full px-4 py-2 text-black bg-white border border-gray-500 outline-none rounded-xl focus:ring-2 focus:ring-blue-500"
                   placeholder="Create a password"
                 />
                 {signupErrors.password && (
-                  <p className="text-red-400 text-sm mt-1">
+                  <p className="mt-1 text-sm text-red-400">
                     {signupErrors.password.message}
                   </p>
                 )}
               </div>
 
               <div>
-                <label className="block text-gray-300 font-medium mb-1">
+                <label className="block mb-1 font-medium text-gray-300">
                   Confirm Password
                 </label>
                 <input
                   type="password"
                   {...signupRegister('confirmPassword')}
-                  className="w-full px-4 py-2 rounded-xl border border-gray-500 focus:ring-2 focus:ring-blue-500 outline-none bg-white text-black"
+                  className="w-full px-4 py-2 text-black bg-white border border-gray-500 outline-none rounded-xl focus:ring-2 focus:ring-blue-500"
                   placeholder="Confirm your password"
                 />
                 {signupErrors.confirmPassword && (
-                  <p className="text-red-400 text-sm mt-1">
+                  <p className="mt-1 text-sm text-red-400">
                     {signupErrors.confirmPassword.message}
                   </p>
                 )}
@@ -1162,12 +1162,12 @@ const Login = () => {
               <button
                 type="submit"
                 disabled={isLoading}
-                className="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white py-2 rounded-xl font-semibold transition"
+                className="w-full py-2 font-semibold text-white transition bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 rounded-xl"
               >
                 {isLoading ? 'Creating Account...' : 'CREATE ACCOUNT'}
               </button>
 
-              <p className="text-center text-sm text-gray-400 mt-4">
+              <p className="mt-4 text-sm text-center text-gray-400">
                 Already have an account?{' '}
                 <button
                   type="button"
@@ -1185,17 +1185,17 @@ const Login = () => {
                 /* Step 1: Enter Email */
                 <>
                   <div>
-                    <label className="block text-gray-300 font-medium mb-1">
+                    <label className="block mb-1 font-medium text-gray-300">
                       Email
                     </label>
                     <input
                       type="email"
                       {...resetRegister('email')}
-                      className="w-full px-4 py-2 rounded-xl border border-gray-500 focus:ring-2 focus:ring-blue-500 outline-none bg-white text-black"
+                      className="w-full px-4 py-2 text-black bg-white border border-gray-500 outline-none rounded-xl focus:ring-2 focus:ring-blue-500"
                       placeholder="Enter your email"
                     />
                     {resetErrors.email && (
-                      <p className="text-red-400 text-sm mt-1">
+                      <p className="mt-1 text-sm text-red-400">
                         {resetErrors.email.message}
                       </p>
                     )}
@@ -1218,7 +1218,7 @@ const Login = () => {
                       }
                     }}
                     disabled={isLoading}
-                    className="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white py-2 rounded-xl font-semibold transition"
+                    className="w-full py-2 font-semibold text-white transition bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 rounded-xl"
                   >
                     {isLoading ? 'Sending...' : 'Send Reset Code'}
                   </button>
@@ -1230,19 +1230,19 @@ const Login = () => {
                   className="space-y-4"
                 >
                   {resetErrors.root && (
-                    <div className="bg-red-500/20 border border-red-500 text-red-300 px-4 py-2 rounded-xl text-sm">
+                    <div className="px-4 py-2 text-sm text-red-300 border border-red-500 bg-red-500/20 rounded-xl">
                       {resetErrors.root.message}
                     </div>
                   )}
 
-                  <div className="bg-blue-500/20 border border-blue-500 text-blue-300 px-4 py-3 rounded-xl">
+                  <div className="px-4 py-3 text-blue-300 border border-blue-500 bg-blue-500/20 rounded-xl">
                     <p className="text-sm">
                       📧 Reset code sent to <strong>{currentEmail}</strong>
                     </p>
                   </div>
 
                   <div className="text-center">
-                    <p className="text-gray-300 text-sm mb-4">
+                    <p className="mb-4 text-sm text-gray-300">
                       Enter the 6-digit reset code:
                     </p>
 
@@ -1257,24 +1257,24 @@ const Login = () => {
                           onChange={(e) =>
                             handleResetCodeInput(index, e.target.value)
                           }
-                          className="w-10 h-12 text-center text-xl font-bold border border-gray-500 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none bg-white text-black"
+                          className="w-10 h-12 text-xl font-bold text-center text-black bg-white border border-gray-500 rounded-lg outline-none focus:ring-2 focus:ring-blue-500"
                         />
                       ))}
                     </div>
                   </div>
 
                   <div>
-                    <label className="block text-gray-300 font-medium mb-1">
+                    <label className="block mb-1 font-medium text-gray-300">
                       New Password
                     </label>
                     <input
                       type="password"
                       {...resetRegister('newPassword')}
-                      className="w-full px-4 py-2 rounded-xl border border-gray-500 focus:ring-2 focus:ring-blue-500 outline-none bg-white text-black"
+                      className="w-full px-4 py-2 text-black bg-white border border-gray-500 outline-none rounded-xl focus:ring-2 focus:ring-blue-500"
                       placeholder="Enter new password"
                     />
                     {resetErrors.newPassword && (
-                      <p className="text-red-400 text-sm mt-1">
+                      <p className="mt-1 text-sm text-red-400">
                         {resetErrors.newPassword.message}
                       </p>
                     )}
@@ -1283,14 +1283,14 @@ const Login = () => {
                   <button
                     type="submit"
                     disabled={isLoading || resetCode.join('').length !== 6}
-                    className="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-gray-600 text-white py-2 rounded-xl font-semibold transition"
+                    className="w-full py-2 font-semibold text-white transition bg-blue-600 hover:bg-blue-700 disabled:bg-gray-600 rounded-xl"
                   >
                     {isLoading ? 'Resetting...' : 'Reset Password'}
                   </button>
                 </form>
               )}
 
-              <p className="text-center text-sm text-gray-400 mt-4">
+              <p className="mt-4 text-sm text-center text-gray-400">
                 Back to login?{' '}
                 <button
                   type="button"
@@ -1312,40 +1312,40 @@ const Login = () => {
               className="space-y-4"
             >
               {loginErrors.root && (
-                <div className="bg-red-500/20 border border-red-500 text-red-300 px-4 py-2 rounded-xl text-sm">
+                <div className="px-4 py-2 text-sm text-red-300 border border-red-500 bg-red-500/20 rounded-xl">
                   {loginErrors.root.message}
                 </div>
               )}
 
               <div>
-                <label className="block text-gray-300 font-medium mb-1">
+                <label className="block mb-1 font-medium text-gray-300">
                   Email
                 </label>
                 <input
                   type="email"
                   {...loginRegister('email')}
-                  className="w-full px-4 py-2 rounded-xl border border-gray-500 focus:ring-2 focus:ring-blue-500 outline-none bg-white text-black"
+                  className="w-full px-4 py-2 text-black bg-white border border-gray-500 outline-none rounded-xl focus:ring-2 focus:ring-blue-500"
                   placeholder="Enter your email"
                 />
                 {loginErrors.email && (
-                  <p className="text-red-400 text-sm mt-1">
+                  <p className="mt-1 text-sm text-red-400">
                     {loginErrors.email.message}
                   </p>
                 )}
               </div>
 
               <div>
-                <label className="block text-gray-300 font-medium mb-1">
+                <label className="block mb-1 font-medium text-gray-300">
                   Password
                 </label>
                 <input
                   type="password"
                   {...loginRegister('password')}
-                  className="w-full px-4 py-2 rounded-xl border border-gray-500 focus:ring-2 focus:ring-blue-500 outline-none bg-white text-black"
+                  className="w-full px-4 py-2 text-black bg-white border border-gray-500 outline-none rounded-xl focus:ring-2 focus:ring-blue-500"
                   placeholder="Enter your password"
                 />
                 {loginErrors.password && (
-                  <p className="text-red-400 text-sm mt-1">
+                  <p className="mt-1 text-sm text-red-400">
                     {loginErrors.password.message}
                   </p>
                 )}
@@ -1354,12 +1354,12 @@ const Login = () => {
               <button
                 type="submit"
                 disabled={isLoading}
-                className="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white py-2 rounded-xl font-semibold transition"
+                className="w-full py-2 font-semibold text-white transition bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 rounded-xl"
               >
                 {isLoading ? 'Logging in...' : 'LOGIN'}
               </button>
 
-              <div className="text-center text-sm text-gray-400 mt-4 space-y-2">
+              <div className="mt-4 space-y-2 text-sm text-center text-gray-400">
                 <p>
                   Don't have an account?{' '}
                   <button

@@ -1,0 +1,63 @@
+import { Router, Request, Response } from "express";
+import { testEmailConfig, sendVerificationEmail } from "../utils/mailer";
+
+const router = Router();
+
+// Test Gmail connection
+router.get("/test-gmail", async (req: Request, res: Response) => {
+  try {
+    console.log("🧪 Testing Gmail connection...");
+    await testEmailConfig();
+    console.log("✅ Gmail connection successful!");
+
+    res.json({
+      success: true,
+      message: "Gmail connection is working!",
+    });
+  } catch (error: any) {
+    console.error("❌ Gmail connection failed:", error.message);
+    res.status(500).json({
+      success: false,
+      message: "Gmail connection failed: " + error.message,
+      error: error.code,
+    });
+  }
+});
+
+// Test sending email
+router.post("/test-email", async (req: Request, res: Response) => {
+  try {
+    const { email } = req.body;
+    if (!email) {
+      return res.status(400).json({
+        success: false,
+        message: "Email is required",
+      });
+    }
+
+    console.log(`🧪 Testing email to: ${email}`);
+    const testCode = "123456";
+    const emailSent = await sendVerificationEmail(email, testCode);
+
+    if (emailSent) {
+      res.json({
+        success: true,
+        message: `✅ Test email sent successfully to ${email}!`,
+        code: testCode, // Only for testing
+      });
+    } else {
+      res.status(500).json({
+        success: false,
+        message: "❌ Failed to send test email. Check server logs.",
+      });
+    }
+  } catch (error: any) {
+    console.error("❌ Test email error:", error.message);
+    res.status(500).json({
+      success: false,
+      message: "Test email error: " + error.message,
+    });
+  }
+});
+
+export default router;
