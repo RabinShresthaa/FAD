@@ -26,3 +26,30 @@ export interface User {
   updated_at: string;
   role: 'user' | 'admin';
 }
+
+export interface Ad {
+  id: number;
+  facility_id: number;
+  title: string;
+  description: string;
+  ad_type: 'image' | 'video';
+  content_url: string;
+  thumbnail_url: string | null;
+  file_size: number | null;
+  duration: number | null;
+  dimensions: string | null;
+  budget: string;
+  spent_amount: string;
+  cost_per_view: string;
+  target_views: string;
+  actual_views: number;
+  click_through_rate: string;
+  completion_rate: string;
+  status: 'active' | 'paused' | 'completed' | 'draft';
+  start_date: string | null;
+  end_date: string | null;
+  created_by: number;
+  created_at: string;
+  updated_at: string;
+  facility_name: string;
+}

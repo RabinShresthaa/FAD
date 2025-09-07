@@ -11,59 +11,20 @@ import {
   UserX,
   Wallet,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { User } from '../types';
+import { getUsers } from '../actions/users';
 
 const Users = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [filterStatus, setFilterStatus] = useState('all');
+  const [users, setUsers] = useState<User[] | null>(null);
 
-  const users = [
-    {
-      id: 1,
-      name: 'Sahil Joshi',
-      email: 's@email.com',
-      phone: '+977-9763601501',
-      balance: 450,
-      totalEarned: 2340,
-      adsWatched: 234,
-      joinDate: '2024-01-15',
-      status: 'active',
-      lastActive: '2 hours ago',
-      isVerified: true,
-    },
-    {
-      id: 2,
-      name: 'Khagendra Joshi',
-      email: 'joshikhagendra83@email.com',
-      phone: '+977-9868807315',
-      balance: 280,
-      totalEarned: 1890,
-      adsWatched: 189,
-      joinDate: '2024-02-20',
-      status: 'active',
-      lastActive: '1 day ago',
-      isVerified: true,
-    },
-    {
-      id: 3,
-      name: 'Sonim Shrestha',
-      email: 'sonim@email.com',
-      phone: '+977-9876543212',
-      balance: 120,
-      totalEarned: 890,
-      adsWatched: 89,
-      joinDate: '2024-03-10',
-      status: 'suspended',
-      lastActive: '5 days ago',
-      isVerified: false,
-    },
-  ];
-
-  const filteredUsers = users.filter((user) => {
+  const filteredUsers = users?.filter((user) => {
     const matchesSearch =
       user.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
       user.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      user.phone.includes(searchTerm);
+      user?.phone?.includes(searchTerm);
     const matchesFilter =
       filterStatus === 'all' || user.status === filterStatus;
     return matchesSearch && matchesFilter;
@@ -81,6 +42,19 @@ const Users = () => {
         return 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-200';
     }
   };
+
+  useEffect(() => {
+    const fetchUsers = async () => {
+      try {
+        const response = (await getUsers()) as User[];
+        if (!response) return;
+        setUsers(response);
+      } catch (error) {
+        console.error('Error fetching users:', error);
+      }
+    };
+    fetchUsers();
+  }, []);
 
   return (
     <div className="p-8 text-gray-900 dark:text-gray-100">
@@ -208,7 +182,7 @@ const Users = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
-              {filteredUsers.map((user) => (
+              {filteredUsers?.map((user) => (
                 <tr
                   key={user.id}
                   className="transition-colors hover:bg-gray-50 dark:hover:bg-gray-700"
@@ -228,7 +202,7 @@ const Users = () => {
                           <span className="font-medium text-gray-900 dark:text-gray-100">
                             {user.name}
                           </span>
-                          {user.isVerified && (
+                          {user.is_verified && (
                             <Shield className="w-4 h-4 text-green-500" />
                           )}
                         </div>
@@ -244,25 +218,27 @@ const Users = () => {
                         <Mail className="w-4 h-4 text-gray-400 dark:text-gray-500" />
                         <span>{user.email}</span>
                       </div>
-                      <div className="flex items-center space-x-2 text-sm text-gray-900 dark:text-gray-100">
-                        <Phone className="w-4 h-4 text-gray-400 dark:text-gray-500" />
-                        <span>{user.phone}</span>
-                      </div>
+                      {user.phone && (
+                        <div className="flex items-center space-x-2 text-sm text-gray-900 dark:text-gray-100">
+                          <Phone className="w-4 h-4 text-gray-400 dark:text-gray-500" />
+                          <span>{user.phone}</span>
+                        </div>
+                      )}
                     </div>
                   </td>
                   <td className="px-6 py-4">
                     <span className="font-medium text-gray-900 dark:text-gray-100">
-                      Rs {user.balance}
+                      Rs {user.current_balance}
                     </span>
                   </td>
                   <td className="px-6 py-4">
                     <span className="font-medium text-green-600 dark:text-green-400">
-                      Rs {user.totalEarned}
+                      Rs {user.total_earned}
                     </span>
                   </td>
                   <td className="px-6 py-4">
                     <span className="text-gray-900 dark:text-gray-100">
-                      {user.adsWatched}
+                      {user.ads_watched_count}
                     </span>
                   </td>
                   <td className="px-6 py-4">
@@ -277,7 +253,7 @@ const Users = () => {
                   </td>
                   <td className="px-6 py-4">
                     <span className="text-sm text-gray-600 dark:text-gray-400">
-                      {user.lastActive}
+                      {user.last_active_at ?? '--'}
                     </span>
                   </td>
                   <td className="px-6 py-4">

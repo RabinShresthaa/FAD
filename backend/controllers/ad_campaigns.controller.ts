@@ -16,7 +16,6 @@ export const getAllAds = async (req: Request, res: Response) => {
 export const createAd = async (req: Request, res: Response) => {
   try {
     const { facility_name, title, ad_type, budget, target_views } = req.body;
-    console.log(facility_name, 1);
 
     const facilityId = await Database.createFacility(facility_name);
 
@@ -39,13 +38,14 @@ export const createAd = async (req: Request, res: Response) => {
     });
 
     res.status(201).json({
+      success: true,
       message: "Facility and Ad Campaign created successfully",
       facilityId,
       adId,
     });
   } catch (error: any) {
     console.error(error);
-    res.status(500).json({ message: "Server error", error: error.message });
+    res.json({ success: false, message: "Server error", error: error.message });
   }
 };
 
@@ -102,16 +102,16 @@ export const updateAdStatus = async (req: Request, res: Response) => {
     const { status } = req.body;
 
     if (!["active", "paused", "completed", "draft"].includes(status)) {
-      return res.status(400).json({ message: "Invalid status value" });
+      return res.json({ message: "Invalid status value" });
     }
 
     const updated = await Database.updateAdStatus(parseInt(id), status);
 
     if (!updated) {
-      return res.status(404).json({ message: "Ad not found" });
+      return res.json({ message: "Ad not found" });
     }
 
-    res.json({ message: "Ad status updated successfully" });
+    res.json({ success: true, message: "Ad status updated successfully" });
   } catch (error: any) {
     res.status(500).json({ message: "Server error", error: error.message });
   }
@@ -122,7 +122,7 @@ export const deleteAd = async (req: Request, res: Response) => {
     const { id } = req.params;
     const ad = await Database.getAdById(parseInt(id));
     if (!ad) {
-      return res.status(404).json({ message: "Ad not found" });
+      return res.json({ message: "Ad not found" });
     }
 
     if (ad.content_url && fs.existsSync(ad.content_url)) {
@@ -135,10 +135,10 @@ export const deleteAd = async (req: Request, res: Response) => {
 
     const deleted = await Database.deleteAd(parseInt(id));
     if (!deleted) {
-      return res.status(400).json({ message: "Failed to delete ad from DB" });
+      return res.json({ message: "Failed to delete ad from DB" });
     }
 
-    res.json({ message: "Ad and file deleted successfully" });
+    res.json({ success: true, message: "Ad and file deleted successfully" });
   } catch (error: any) {
     res.status(500).json({ message: "Server error", error: error.message });
   }
