@@ -35,10 +35,9 @@ export class Database {
   }
 
   static async getUserByEmail(email: string) {
-    const [rows] = await pool.execute(
-      "SELECT id, email, password_hash, is_verified , created_at FROM users WHERE email = ?",
-      [email]
-    );
+    const [rows] = await pool.execute("SELECT * FROM users WHERE email = ?", [
+      email,
+    ]);
     return (rows as any[])[0] || null;
   }
 
@@ -103,7 +102,7 @@ export class Database {
 
   static async getAllUsers() {
     const [rows] = await pool.execute(
-      `SELECT id, email, is_verified, is_email_verified, created_at 
+      `SELECT * 
      FROM users 
      ORDER BY created_at DESC`
     );
@@ -142,5 +141,123 @@ export class Database {
      WHERE email = ?`,
       [passwordHash, email]
     );
+  }
+
+  static async createFacility(name: string) {
+    const [result] = await pool.execute(
+      `INSERT INTO facilities (name, description, business_type, contact_person, email, phone, address, website, logo, status) 
+       VALUES (?, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'active')`,
+      [name]
+    );
+
+    return (result as any).insertId;
+  }
+
+  static async getAllAds() {
+    const [rows] = await pool.execute(
+      `SELECT 
+        a.*, 
+        f.id AS facility_id,
+        f.name AS facility_name
+        FROM ad_campaigns a
+        JOIN facilities f ON a.facility_id = f.id
+        ORDER BY a.created_at DESC;
+`
+    );
+    return rows as any[];
+  }
+
+  static async getAdById(id: number) {
+    const [rows] = await pool.execute(
+      `SELECT * FROM ad_campaigns WHERE id = ?`,
+      [id]
+    );
+    return (rows as any[])[0] || null;
+  }
+
+  static async createAdCampaign(data: {
+    facility_id: number;
+    title: string;
+    description?: string;
+    ad_type: "image" | "video";
+    content_url?: string;
+    file_size?: number;
+    budget: number;
+    target_views?: number;
+    start_date?: string;
+    end_date?: string;
+    created_by?: number;
+  }) {
+    const {
+      facility_id,
+      title,
+      description,
+      ad_type,
+      content_url,
+      file_size,
+      budget,
+      target_views,
+      start_date,
+      end_date,
+      created_by,
+    } = data;
+
+    const [result] = await pool.execute(
+      `INSERT INTO ad_campaigns
+      (facility_id, title, description, ad_type, content_url, file_size, budget, target_views, status, start_date, end_date, created_by) 
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'draft', ?, ?, ?)`,
+      [
+        facility_id,
+        title,
+        description || null,
+        ad_type,
+        content_url || null,
+        file_size || null,
+        budget,
+        target_views || null,
+        start_date || null,
+        end_date || null,
+        created_by || null,
+      ]
+    );
+
+    return (result as any).insertId;
+  }
+
+  static async updateAd(id: number, data: any) {
+    const {
+      title,
+      ad_type,
+      budget,
+      target_views,
+      status,
+      content_url,
+      file_size,
+    } = data;
+
+    const [result] = await pool.execute(
+      `UPDATE ad_campaigns 
+       SET title = ?, ad_type = ?, budget = ?, target_views = ?, status = ?, content_url = ?, file_size = ? 
+       WHERE id = ?`,
+      [title, ad_type, budget, target_views, status, content_url, file_size, id]
+    );
+
+    return (result as any).affectedRows > 0;
+  }
+
+  static async updateAdStatus(id: number, status: string) {
+    const [result] = await pool.execute(
+      `UPDATE ad_campaigns SET status = ? WHERE id = ?`,
+      [status, id]
+    );
+    return (result as any).affectedRows > 0;
+  }
+
+  static async deleteAd(id: number) {
+    const [result] = await pool.execute(
+      `DELETE FROM ad_campaigns WHERE id = ?`,
+      [id]
+    );
+    return (result as any).affectedRows > 0;
   }
 }

@@ -1,53 +1,31 @@
-import React, { useEffect, useState } from 'react';
-import { useForm } from 'react-hook-form';
-import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useEffect, useState } from 'react';
+import { useForm } from 'react-hook-form';
 import { useNavigate } from 'react-router-dom';
-import axios from 'axios';
-import axiosInstance from '../../utils/axios.util';
-import { loginUser, signUpUser, verifyEmail } from './auth';
-
-// Environment configuration
-
-// Configure axios defaults
-axios.defaults.timeout = 10000;
-
-const loginSchema = z.object({
-  email: z.string().email({ message: 'Please enter a valid email' }),
-  password: z
-    .string()
-    .min(6, { message: 'Password must be at least 6 characters' }),
-});
+import { z } from 'zod';
+import {
+  loginUser,
+  requestResetPassword,
+  resendVerification,
+  resetPassword,
+  registerUser,
+  verifyEmail,
+} from './auth';
+import toast from 'react-hot-toast';
+import { formatTime } from '../../utils';
+import SignupForm from '../forms/SignupForm';
+import LoginForm from '../forms/LoginForm';
+import { User } from '../../types';
 
 const resetSchema = z.object({
   email: z.string().email({ message: 'Please enter a valid email address' }),
-  code: z.string().min(6, { message: 'Please enter the 6-digit code' }),
   newPassword: z
     .string()
     .min(6, { message: 'Password must be at least 6 characters' }),
 });
 
-const signupSchema = z
-  .object({
-    name: z.string().min(2, { message: 'Name must be at least 2 characters' }),
-    email: z.string().email({ message: 'Please enter a valid email' }),
-    password: z
-      .string()
-      .min(6, { message: 'Password must be at least 6 characters' }),
-    confirmPassword: z
-      .string()
-      .min(6, { message: 'Password must be at least 6 characters' }),
-  })
-  .refine((data) => data.password === data.confirmPassword, {
-    message: "Passwords don't match",
-    path: ['confirmPassword'],
-  });
-
-type LoginForm = z.infer<typeof loginSchema>;
 type ResetForm = z.infer<typeof resetSchema>;
-type SignupForm = z.infer<typeof signupSchema>;
 
-// Rotating last word component
 const RotatingWords = () => {
   const changingWords = [
     'Next Level',
@@ -63,7 +41,7 @@ const RotatingWords = () => {
   const pauseTime = 1000;
 
   useEffect(() => {
-    let timeout: any;
+    let timeout: NodeJS.Timeout | undefined;
 
     const handleTyping = () => {
       const fullText = changingWords[index];
@@ -90,7 +68,7 @@ const RotatingWords = () => {
     timeout = setTimeout(handleTyping, typingSpeed);
 
     return () => clearTimeout(timeout);
-  }, [text, isDeleting, index]);
+  }, [text, isDeleting, index, changingWords]);
 
   return (
     <h1 className="mb-4 text-5xl font-bold text-white md:text-4xl">
@@ -100,34 +78,19 @@ const RotatingWords = () => {
   );
 };
 
-const Login = () => {
+const defaultCodeSet = ['', '', '', '', '', ''];
+export default function Login() {
   const navigate = useNavigate();
+  const [isLoading, setIsLoading] = useState(false);
+  const [showResetStep, setShowResetStep] = useState(1);
   const [showResetForm, setShowResetForm] = useState(false);
-  const [showResetStep, setShowResetStep] = useState(1); // 1: email, 2: code & new password
   const [showSignupForm, setShowSignupForm] = useState(false);
   const [showVerificationForm, setShowVerificationForm] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
   const [currentEmail, setCurrentEmail] = useState('');
-  const [verificationCode, setVerificationCode] = useState([
-    '',
-    '',
-    '',
-    '',
-    '',
-    '',
-  ]);
-  const [resetCode, setResetCode] = useState(['', '', '', '', '', '']);
-  const [timer, setTimer] = useState(300); // 5 minutes
+  const [verificationCode, setVerificationCode] = useState(defaultCodeSet);
+  const [resetCode, setResetCode] = useState(defaultCodeSet);
+  const [timer, setTimer] = useState(300);
   const [canResend, setCanResend] = useState(false);
-
-  const {
-    register: loginRegister,
-    handleSubmit: handleLoginSubmit,
-    formState: { errors: loginErrors },
-    setError: setLoginError,
-  } = useForm<LoginForm>({
-    resolver: zodResolver(loginSchema),
-  });
 
   const {
     register: resetRegister,
@@ -139,19 +102,9 @@ const Login = () => {
     resolver: zodResolver(resetSchema),
   });
 
-  const {
-    register: signupRegister,
-    handleSubmit: handleSignupSubmit,
-    formState: { errors: signupErrors },
-    setError: setSignupError,
-  } = useForm<SignupForm>({
-    resolver: zodResolver(signupSchema),
-  });
-
-  // Timer countdown for verification
   useEffect(() => {
-    let interval: ReturnType<typeof setInterval>;
-    if (showVerificationForm && timer > 0) {
+    let interval: NodeJS.Timeout;
+    if ((showVerificationForm || showResetStep === 2) && timer > 0) {
       interval = setInterval(() => {
         setTimer(timer - 1);
       }, 1000);
@@ -159,107 +112,69 @@ const Login = () => {
       setCanResend(true);
     }
     return () => clearInterval(interval);
-  }, [showVerificationForm, timer]);
+  }, [showVerificationForm, showResetStep, timer]);
 
-  // Format timer display
-  const formatTime = (seconds: number) => {
-    const mins = Math.floor(seconds / 60);
-    const secs = seconds % 60;
-    return `${mins}:${secs.toString().padStart(2, '0')}`;
-  };
-
-  const onLoginSubmit = async (data: LoginForm) => {
-    console.log(1);
-    // setIsLoading(true);
-    // setLoginError('root', { type: 'manual', message: '' });
+  const onLoginSubmit = async (data: { email: string; password: string }) => {
+    setIsLoading(true);
 
     try {
-      const response = (await loginUser(data.email, data.password)) as {
+      const result = (await loginUser(data.email, data.password)) as {
         success: boolean;
         message?: string;
-        token?: string;
         needsVerification?: boolean;
+        user: User;
       };
-      console.log(response);
 
-      const result = response;
-
-      if (result?.success) {
-        // Store auth data
-        localStorage.setItem('loggedIn', 'true');
-        localStorage.setItem('token', result.token || '');
-
-        // Set axios default auth header
-        axios.defaults.headers.common[
-          'Authorization'
-        ] = `Bearer ${result.token}`;
-
-        navigate('/dashboard');
+      if (result.success) {
+        toast.success('Login successful! Redirecting...');
+        if (result.user.role === 'admin') {
+          navigate('/admin-dashboard');
+        } else navigate('/dashboard');
       } else if (result.needsVerification) {
         setCurrentEmail(data.email);
         setShowVerificationForm(true);
         setTimer(300);
         setCanResend(false);
       } else {
-        setLoginError('root', {
-          type: 'manual',
-          message: result.message || 'Login failed',
-        });
+        toast.error(result.message || 'Login failed');
       }
     } catch (error) {
-      setLoginError('root', {
-        type: 'manual',
-        message: 'An unexpected error occurred. Please try again.',
-      });
+      toast.error('An unexpected error occurred. Please try again.');
     }
 
     setIsLoading(false);
   };
 
-  const onSignupSubmit = async (data: SignupForm) => {
+  const onSignupSubmit = async (data: {
+    name: string;
+    email: string;
+    password: string;
+  }) => {
     setIsLoading(true);
-    setSignupError('root', { type: 'manual', message: '' });
 
     try {
-      const registerResult = (await signUpUser(
+      const result = (await registerUser(
         data.name,
         data.email,
         data.password
       )) as { success: boolean; message?: string };
 
-      if (registerResult.success) {
+      if (result.success) {
         setCurrentEmail(data.email);
         setShowSignupForm(false);
         setShowVerificationForm(true);
         setTimer(300);
         setCanResend(false);
       } else {
-        setSignupError('root', {
-          type: 'manual',
-          message: registerResult.message || 'Registration failed',
-        });
+        toast.error(result.message || 'Registration failed');
       }
     } catch (error) {
-      setSignupError('root', {
-        type: 'manual',
-        message: 'An unexpected error occurred. Please try again.',
-      });
+      toast.error('An unexpected error occurred. Please try again.');
     }
 
     setIsLoading(false);
   };
 
-  // const sendVerificationEmail = async (email: string) => {
-  //   try {
-  //     const result = await apiCall('/auth/send-verification', { email });
-  //     return result.success;
-  //   } catch (error) {
-  //     console.error('Failed to send verification email:', error);
-  //     return false;
-  //   }
-  // };
-
-  // Handle verification code input
   const handleVerificationInput = (index: number, value: string) => {
     if (value.length > 1) return;
 
@@ -267,14 +182,12 @@ const Login = () => {
     newCode[index] = value;
     setVerificationCode(newCode);
 
-    // Auto-focus next input
     if (value && index < 5) {
       const nextInput = document.getElementById(`code-${index + 1}`);
       if (nextInput) nextInput.focus();
     }
   };
 
-  // Handle reset code input
   const handleResetCodeInput = (index: number, value: string) => {
     if (value.length > 1) return;
 
@@ -282,19 +195,17 @@ const Login = () => {
     newCode[index] = value;
     setResetCode(newCode);
 
-    // Auto-focus next input
     if (value && index < 5) {
       const nextInput = document.getElementById(`reset-code-${index + 1}`);
       if (nextInput) nextInput.focus();
     }
   };
 
-  // Handle email verification
   const handleVerification = async () => {
     const enteredCode = verificationCode.join('');
 
     if (enteredCode.length !== 6) {
-      alert('Please enter the complete 6-digit code');
+      toast.error('Please enter the complete 6-digit code');
       return;
     }
 
@@ -304,119 +215,113 @@ const Login = () => {
       const result = (await verifyEmail(currentEmail, enteredCode)) as {
         success: boolean;
         message?: string;
-        token?: string;
-        user?: object;
       };
 
       if (result.success) {
-        // Store auth data
-        localStorage.setItem('loggedIn', 'true');
-        localStorage.setItem('user', JSON.stringify(result.user || {}));
-        localStorage.setItem('token', result.token || '');
-
-        // Set axios default auth header
-        axios.defaults.headers.common[
-          'Authorization'
-        ] = `Bearer ${result.token}`;
-
-        alert('Email verified successfully! Welcome to FAD!');
+        toast.success('Email verified successfully! Welcome to FAD!');
         navigate('/dashboard');
       } else {
-        alert(result.message || 'Verification failed');
-        setVerificationCode(['', '', '', '', '', '']);
+        toast.error(result.message || 'Verification failed');
+        setVerificationCode(defaultCodeSet);
       }
     } catch (error) {
-      alert('Verification failed. Please try again.');
-      setVerificationCode(['', '', '', '', '', '']);
+      toast.error('Verification failed. Please try again.');
+      setVerificationCode(defaultCodeSet);
     }
 
     setIsLoading(false);
   };
 
-  // // Handle resend verification code
-  // const handleResend = async () => {
-  //   setIsLoading(true);
+  const handleResend = async () => {
+    setIsLoading(true);
 
-  //   try {
-  //     const success = await sendVerificationEmail(currentEmail);
+    try {
+      const result = (await resendVerification(currentEmail)) as {
+        success: boolean;
+        message?: string;
+      };
 
-  //     if (success) {
-  //       setTimer(300);
-  //       setCanResend(false);
-  //       setVerificationCode(['', '', '', '', '', '']);
-  //       alert('New verification code sent!');
-  //     } else {
-  //       alert('Failed to resend verification code');
-  //     }
-  //   } catch (error) {
-  //     alert('Failed to resend verification code');
-  //   }
+      if (result.success) {
+        setTimer(300);
+        setCanResend(false);
+        setVerificationCode(defaultCodeSet);
+        toast.success('New verification code sent!');
+      } else {
+        toast.error(result.message || 'Failed to resend verification code');
+      }
+    } catch (error) {
+      toast.error('Failed to resend verification code');
+    }
 
-  //   setIsLoading(false);
-  // };
+    setIsLoading(false);
+  };
 
-  // // Handle password reset request (step 1)
-  // const handleResetRequest = async (email: string) => {
-  //   setIsLoading(true);
+  const handleResetRequest = async (email: string) => {
+    setIsLoading(true);
 
-  //   try {
-  //     const result = await apiCall('/auth/request-reset', { email });
+    try {
+      const result = (await requestResetPassword(email)) as {
+        success: boolean;
+        message?: string;
+      };
 
-  //     if (result.success) {
-  //       setCurrentEmail(email);
-  //       setShowResetStep(2);
-  //       alert(`Reset code sent to ${email}`);
-  //     } else {
-  //       alert(result.message || 'Failed to send reset code');
-  //     }
-  //   } catch (error) {
-  //     alert('Failed to send reset code. Please try again.');
-  //   }
+      if (result.success) {
+        setCurrentEmail(email);
+        setShowResetStep(2);
+        setTimer(300);
+        setCanResend(false);
+        toast.success(`Reset code sent to ${email}`);
+      } else {
+        toast.error(result.message || 'Failed to send reset code');
+      }
+    } catch (error) {
+      toast.error('Failed to send reset code. Please try again.');
+    }
 
-  //   setIsLoading(false);
-  // };
+    setIsLoading(false);
+  };
 
   // Handle password reset with code (step 2)
-  // const onResetSubmit = async (data: ResetForm) => {
-  //   const enteredCode = resetCode.join('');
+  const onResetSubmit = async (data: ResetForm) => {
+    const enteredCode = resetCode.join('');
 
-  //   if (enteredCode.length !== 6) {
-  //     alert('Please enter the complete 6-digit reset code');
-  //     return;
-  //   }
+    if (enteredCode.length !== 6) {
+      toast.error('Please enter the complete 6-digit reset code');
+      return;
+    }
 
-  //   setIsLoading(true);
-  //   setResetError('root', { type: 'manual', message: '' });
+    setIsLoading(true);
+    setResetError('root', { type: 'manual', message: '' });
 
-  //   try {
-  //     const result = await apiCall('/auth/reset-password', {
-  //       email: currentEmail,
-  //       code: enteredCode,
-  //       newPassword: data.newPassword,
-  //     });
+    try {
+      const result = (await resetPassword(
+        currentEmail,
+        enteredCode,
+        data.newPassword
+      )) as { success: boolean; message?: string };
 
-  //     if (result.success) {
-  //       alert(
-  //         'Password reset successfully! You can now login with your new password.'
-  //       );
-  //       setShowResetForm(false);
-  //       setShowResetStep(1);
-  //       setResetCode(['', '', '', '', '', '']);
-  //     } else {
-  //       setResetError('root', {
-  //         type: 'manual',
-  //         message: result.message || 'Password reset failed',
-  //       });
-  //     }
-  //   } catch (error) {
-  //     setResetError('root', {
-  //       type: 'manual',
-  //       message: 'Password reset failed. Please try again.',
-  //     });
-  //   }
+      if (result.success) {
+        toast.success(
+          'Password reset successfully! You can now login with your new password.'
+        );
+        setShowResetForm(false);
+        setShowResetStep(1);
+        setResetCode(defaultCodeSet);
+      } else {
+        setResetError('root', {
+          type: 'manual',
+          message: result.message || 'Password reset failed',
+        });
+      }
+    } catch (error) {
+      setResetError('root', {
+        type: 'manual',
+        message: 'Password reset failed. Please try again.',
+      });
+    }
 
-  //   setIsLoading(false);
-  // };
+    setIsLoading(false);
+  };
 
   const getCurrentTitle = () => {
     if (showVerificationForm) return 'Verify Email';
@@ -431,7 +336,12 @@ const Login = () => {
     <div className="flex w-full h-screen">
       {/* Left Side */}
       <div className="items-center justify-center hidden w-3/5 p-10 text-white md:flex bg-gradient-to-br from-black via-gray-900 to-gray-800">
-        <div className="whitespace-nowrap test">
+        <div className="mx-auto whitespace-nowrap">
+          <img
+            src="/FAD Logo.png"
+            alt="FAD Logo"
+            className="h-20 mx-auto mb-5"
+          />
           <RotatingWords />
           <p className="text-2xl text-center text-gray-300">
             We Promote Your Business with Excellence
@@ -440,17 +350,15 @@ const Login = () => {
       </div>
 
       {/* Right Side - Login Form */}
-      <div className="flex items-center justify-center w-full px-4 md:w-1/2 bg-gradient-to-br from-gray-900 via-gray-800 to-black">
+      <div className="flex items-center justify-center w-full px-4 md:w-2/5 bg-gradient-to-br from-gray-900 via-gray-800 to-black">
         <div className="w-full max-w-md p-8 border shadow-2xl bg-white/10 backdrop-blur-md rounded-3xl border-white/20">
           <div className="flex flex-col items-center mt-4 mb-6">
-            <img src="/FAD Logo.png" alt="FAD Logo" className="h-20 mb-5" />
             <h1 className="mb-2 text-3xl font-bold text-blue-500">
               {getCurrentTitle()}
             </h1>
             <p className="text-sm text-gray-300">Followers of Advertisement</p>
           </div>
 
-          {/* Email Verification Form */}
           {showVerificationForm ? (
             <div className="space-y-4">
               <div className="px-4 py-3 text-blue-300 border border-blue-500 bg-blue-500/20 rounded-xl">
@@ -491,14 +399,14 @@ const Login = () => {
               <button
                 onClick={handleVerification}
                 disabled={isLoading || verificationCode.join('').length !== 6}
-                className="w-full py-2 font-semibold text-white transition bg-blue-600 hover:bg-blue-700 disabled:bg-gray-600 rounded-xl"
+                className="w-full py-3 font-semibold text-white transition bg-blue-600 hover:bg-blue-700 disabled:bg-gray-600 rounded-xl"
               >
                 {isLoading ? 'Verifying...' : 'VERIFY EMAIL'}
               </button>
 
               <div className="space-y-2 text-center">
                 <button
-                  // onClick={handleResend}
+                  onClick={handleResend}
                   disabled={!canResend || isLoading}
                   className="text-sm text-blue-400 hover:underline disabled:text-gray-500 disabled:no-underline"
                 >
@@ -513,6 +421,7 @@ const Login = () => {
                       setShowVerificationForm(false);
                       setShowSignupForm(false);
                       setShowResetForm(false);
+                      setVerificationCode(defaultCodeSet);
                     }}
                   >
                     ← Back to login
@@ -521,110 +430,25 @@ const Login = () => {
               </div>
             </div>
           ) : showSignupForm ? (
-            /* Sign Up Form */
-            <form
-              onSubmit={handleSignupSubmit(onSignupSubmit)}
-              className="space-y-4"
-            >
-              {signupErrors.root && (
-                <div className="px-4 py-2 text-sm text-red-300 border border-red-500 bg-red-500/20 rounded-xl">
-                  {signupErrors.root.message}
-                </div>
-              )}
-
-              <div>
-                <label className="block mb-1 font-medium text-gray-300">
-                  Full Name
-                </label>
-                <input
-                  type="text"
-                  {...signupRegister('name')}
-                  className="w-full px-4 py-2 text-black bg-white border border-gray-500 outline-none rounded-xl focus:ring-2 focus:ring-blue-500"
-                  placeholder="Enter your full name"
-                />
-                {signupErrors.name && (
-                  <p className="mt-1 text-sm text-red-400">
-                    {signupErrors.name.message}
-                  </p>
-                )}
-              </div>
-
-              <div>
-                <label className="block mb-1 font-medium text-gray-300">
-                  Email
-                </label>
-                <input
-                  type="email"
-                  {...signupRegister('email')}
-                  className="w-full px-4 py-2 text-black bg-white border border-gray-500 outline-none rounded-xl focus:ring-2 focus:ring-blue-500"
-                  placeholder="Enter your email"
-                />
-                {signupErrors.email && (
-                  <p className="mt-1 text-sm text-red-400">
-                    {signupErrors.email.message}
-                  </p>
-                )}
-              </div>
-
-              <div>
-                <label className="block mb-1 font-medium text-gray-300">
-                  Password
-                </label>
-                <input
-                  type="password"
-                  {...signupRegister('password')}
-                  className="w-full px-4 py-2 text-black bg-white border border-gray-500 outline-none rounded-xl focus:ring-2 focus:ring-blue-500"
-                  placeholder="Create a password"
-                />
-                {signupErrors.password && (
-                  <p className="mt-1 text-sm text-red-400">
-                    {signupErrors.password.message}
-                  </p>
-                )}
-              </div>
-
-              <div>
-                <label className="block mb-1 font-medium text-gray-300">
-                  Confirm Password
-                </label>
-                <input
-                  type="password"
-                  {...signupRegister('confirmPassword')}
-                  className="w-full px-4 py-2 text-black bg-white border border-gray-500 outline-none rounded-xl focus:ring-2 focus:ring-blue-500"
-                  placeholder="Confirm your password"
-                />
-                {signupErrors.confirmPassword && (
-                  <p className="mt-1 text-sm text-red-400">
-                    {signupErrors.confirmPassword.message}
-                  </p>
-                )}
-              </div>
-
-              <button
-                type="submit"
-                disabled={isLoading}
-                className="w-full py-2 font-semibold text-white transition bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 rounded-xl"
-              >
-                {isLoading ? 'Creating Account...' : 'CREATE ACCOUNT'}
-              </button>
-
-              <p className="mt-4 text-sm text-center text-gray-400">
-                Already have an account?{' '}
-                <button
-                  type="button"
-                  className="text-blue-400 hover:underline"
-                  onClick={() => setShowSignupForm(false)}
-                >
-                  Login
-                </button>
-              </p>
-            </form>
+            <SignupForm
+              onSubmit={onSignupSubmit}
+              switchToLogin={() => {
+                setShowVerificationForm(false);
+                setShowSignupForm(false);
+                setShowResetForm(false);
+                setVerificationCode(defaultCodeSet);
+              }}
+            />
           ) : showResetForm ? (
-            /* Reset Password Form */
             <div className="space-y-4">
               {showResetStep === 1 ? (
-                /* Step 1: Enter Email */
                 <>
+                  {resetErrors.email && (
+                    <div className="px-4 py-2 text-sm text-red-300 border border-red-500 bg-red-500/20 rounded-xl">
+                      {resetErrors.email.message}
+                    </div>
+                  )}
+
                   <div>
                     <label className="block mb-1 font-medium text-gray-300">
                       Email
@@ -632,14 +456,9 @@ const Login = () => {
                     <input
                       type="email"
                       {...resetRegister('email')}
-                      className="w-full px-4 py-2 text-black bg-white border border-gray-500 outline-none rounded-xl focus:ring-2 focus:ring-blue-500"
+                      className="w-full px-4 py-3 text-black bg-white border border-gray-500 outline-none rounded-xl focus:ring-2 focus:ring-blue-500"
                       placeholder="Enter your email"
                     />
-                    {resetErrors.email && (
-                      <p className="mt-1 text-sm text-red-400">
-                        {resetErrors.email.message}
-                      </p>
-                    )}
                   </div>
 
                   <button
@@ -647,21 +466,20 @@ const Login = () => {
                     onClick={() => {
                       const email = watchReset('email');
                       if (email) {
-                        // handleResetRequest(email);
+                        handleResetRequest(email);
                       } else {
-                        alert('Please enter your email address');
+                        toast.error('Please enter your email address');
                       }
                     }}
                     disabled={isLoading}
-                    className="w-full py-2 font-semibold text-white transition bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 rounded-xl"
+                    className="w-full py-3 font-semibold text-white transition bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 rounded-xl"
                   >
                     {isLoading ? 'Sending...' : 'Send Reset Code'}
                   </button>
                 </>
               ) : (
-                /* Step 2: Enter Code & New Password */
                 <form
-                  // onSubmit={handleResetSubmit(onResetSubmit)}
+                  onSubmit={handleResetSubmit(onResetSubmit)}
                   className="space-y-4"
                 >
                   {resetErrors.root && (
@@ -696,6 +514,13 @@ const Login = () => {
                         />
                       ))}
                     </div>
+
+                    <div className="mb-4 text-sm text-gray-400">
+                      Time remaining:{' '}
+                      <span className="font-mono text-blue-400">
+                        {formatTime(timer)}
+                      </span>
+                    </div>
                   </div>
 
                   <div>
@@ -705,7 +530,7 @@ const Login = () => {
                     <input
                       type="password"
                       {...resetRegister('newPassword')}
-                      className="w-full px-4 py-2 text-black bg-white border border-gray-500 outline-none rounded-xl focus:ring-2 focus:ring-blue-500"
+                      className="w-full px-4 py-3 text-black bg-white border border-gray-500 outline-none rounded-xl focus:ring-2 focus:ring-blue-500"
                       placeholder="Enter new password"
                     />
                     {resetErrors.newPassword && (
@@ -718,10 +543,26 @@ const Login = () => {
                   <button
                     type="submit"
                     disabled={isLoading || resetCode.join('').length !== 6}
-                    className="w-full py-2 font-semibold text-white transition bg-blue-600 hover:bg-blue-700 disabled:bg-gray-600 rounded-xl"
+                    className="w-full py-3 font-semibold text-white transition bg-blue-600 hover:bg-blue-700 disabled:bg-gray-600 rounded-xl"
                   >
                     {isLoading ? 'Resetting...' : 'Reset Password'}
                   </button>
+
+                  <div className="text-center">
+                    <button
+                      onClick={async () => {
+                        if (canResend) {
+                          handleResetRequest(currentEmail);
+                        }
+                      }}
+                      disabled={!canResend || isLoading}
+                      className="text-sm text-blue-400 hover:underline disabled:text-gray-500 disabled:no-underline"
+                    >
+                      {canResend
+                        ? 'Resend reset code'
+                        : `Resend in ${formatTime(timer)}`}
+                    </button>
+                  </div>
                 </form>
               )}
 
@@ -733,7 +574,9 @@ const Login = () => {
                   onClick={() => {
                     setShowResetForm(false);
                     setShowResetStep(1);
-                    setResetCode(['', '', '', '', '', '']);
+                    setResetCode(defaultCodeSet);
+                    setTimer(300);
+                    setCanResend(false);
                   }}
                 >
                   Login
@@ -741,87 +584,15 @@ const Login = () => {
               </p>
             </div>
           ) : (
-            /* Login Form */
-            <form
-              onSubmit={handleLoginSubmit(onLoginSubmit)}
-              className="space-y-4"
-            >
-              {loginErrors.root && (
-                <div className="px-4 py-2 text-sm text-red-300 border border-red-500 bg-red-500/20 rounded-xl">
-                  {loginErrors.root.message}
-                </div>
-              )}
-
-              <div>
-                <label className="block mb-1 font-medium text-gray-300">
-                  Email
-                </label>
-                <input
-                  type="email"
-                  {...loginRegister('email')}
-                  className="w-full px-4 py-2 text-black bg-white border border-gray-500 outline-none rounded-xl focus:ring-2 focus:ring-blue-500"
-                  placeholder="Enter your email"
-                />
-                {loginErrors.email && (
-                  <p className="mt-1 text-sm text-red-400">
-                    {loginErrors.email.message}
-                  </p>
-                )}
-              </div>
-
-              <div>
-                <label className="block mb-1 font-medium text-gray-300">
-                  Password
-                </label>
-                <input
-                  type="password"
-                  {...loginRegister('password')}
-                  className="w-full px-4 py-2 text-black bg-white border border-gray-500 outline-none rounded-xl focus:ring-2 focus:ring-blue-500"
-                  placeholder="Enter your password"
-                />
-                {loginErrors.password && (
-                  <p className="mt-1 text-sm text-red-400">
-                    {loginErrors.password.message}
-                  </p>
-                )}
-              </div>
-
-              <button
-                type="submit"
-                disabled={isLoading}
-                className="w-full py-2 font-semibold text-white transition bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 rounded-xl"
-              >
-                {isLoading ? 'Logging in...' : 'LOGIN'}
-              </button>
-
-              <div className="mt-4 space-y-2 text-sm text-center text-gray-400">
-                <p>
-                  Don't have an account?{' '}
-                  <button
-                    type="button"
-                    className="text-blue-400 hover:underline"
-                    onClick={() => setShowSignupForm(true)}
-                  >
-                    Sign up
-                  </button>
-                </p>
-                <p>
-                  Forgot your password?{' '}
-                  <button
-                    type="button"
-                    className="text-blue-400 hover:underline"
-                    onClick={() => setShowResetForm(true)}
-                  >
-                    Reset
-                  </button>
-                </p>
-              </div>
-            </form>
+            <LoginForm
+              onSubmit={onLoginSubmit}
+              switchToSignup={() => setShowSignupForm(true)}
+              isLoading={isLoading}
+              switchToReset={() => setShowResetForm(true)}
+            />
           )}
         </div>
       </div>
     </div>
   );
-};
-
-export default Login;
+}

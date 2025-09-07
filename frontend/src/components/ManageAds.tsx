@@ -37,36 +37,36 @@ const ManageAds = () => {
     {
       id: 1,
       title: 'Health Supplement Campaign',
-      type: 'Video',
+      ad_type: 'Video',
       status: 'active',
-      views: 2000,
+      actual_views: 2000,
       budget: 10000,
-      spent: 8000,
-      ctr: '2.5%',
-      createdAt: '2024-02-11',
+      spent_amount: 8000,
+      click_through_rate: '2.5',
+      created_at: '2024-02-11',
       facility: 'HealthCare Plus',
     },
     {
       id: 2,
       title: 'Add Clinic Promo',
-      type: 'Image',
+      ad_type: 'Image',
       status: 'paused',
-      views: 800,
+      actual_views: 800,
       budget: 5000,
-      spent: 3200,
-      ctr: '1.8%',
+      spent_amount: 3200,
+      click_through_rate: '1.8',
       createdAt: '2024-03-25',
       facility: 'City Medical Center',
     },
     {
       id: 3,
       title: 'Dental Care Special',
-      type: 'Video',
+      ad_type: 'Video',
       status: 'completed',
-      views: 1500,
+      actual_views: 1500,
       budget: 7500,
-      spent: 7500,
-      ctr: '3.2%',
+      spent_amount: 7500,
+      click_through_rate: '3.2',
       createdAt: '2024-01-15',
       facility: 'Smile Dental Clinic',
     },
@@ -121,13 +121,13 @@ const ManageAds = () => {
     const newAd = {
       id: ads.length + 1,
       title: newAdData.title,
-      type: selectedAdType,
+      ad_type: selectedAdType,
       status: 'active',
-      views: 0,
+      actual_views: 0,
       budget: parseInt(newAdData.budget),
-      spent: 0,
-      ctr: '0%',
-      createdAt: new Date().toISOString().split('T')[0],
+      spent_amount: 0,
+      click_through_rate: '0%',
+      created_at: new Date().toISOString().split('T')[0],
       facility: newAdData.facility,
     };
 
@@ -287,17 +287,19 @@ const ManageAds = () => {
               <div>
                 <span className="text-gray-500 dark:text-gray-400">Type:</span>
                 <div className="flex items-center mt-1 space-x-1">
-                  {ad.type === 'Video' ? (
+                  {ad.ad_type === 'Video' ? (
                     <Video className="w-4 h-4 text-blue-600" />
                   ) : (
                     <Image className="w-4 h-4 text-green-600" />
                   )}
-                  <span>{ad.type}</span>
+                  <span>{ad.ad_type}</span>
                 </div>
               </div>
               <div>
                 <span className="text-gray-500 dark:text-gray-400">Views:</span>
-                <p className="font-medium">{ad.views.toLocaleString()}</p>
+                <p className="font-medium">
+                  {ad.actual_views.toLocaleString()}
+                </p>
               </div>
               <div>
                 <span className="text-gray-500 dark:text-gray-400">
@@ -307,7 +309,7 @@ const ManageAds = () => {
               </div>
               <div>
                 <span className="text-gray-500 dark:text-gray-400">CTR:</span>
-                <p className="font-medium">{ad.ctr}</p>
+                <p className="font-medium">{ad.click_through_rate}</p>
               </div>
             </div>
 
@@ -337,7 +339,7 @@ const ManageAds = () => {
                 </button>
               </div>
               <span className="text-sm text-gray-500 dark:text-gray-400">
-                Spent: Rs{ad.spent.toLocaleString()}
+                Spent: Rs{ad.spent_amount.toLocaleString()}
               </span>
             </div>
           </div>
@@ -387,13 +389,13 @@ const ManageAds = () => {
                   </td>
                   <td className="px-6 py-4">
                     <div className="flex items-center space-x-2">
-                      {ad.type === 'Video' ? (
+                      {ad.ad_type === 'Video' ? (
                         <Video className="w-4 h-4 text-blue-600" />
                       ) : (
                         <Image className="w-4 h-4 text-green-600" />
                       )}
                       <span className="text-sm text-gray-900 dark:text-gray-100">
-                        {ad.type}
+                        {ad.ad_type}
                       </span>
                     </div>
                   </td>
@@ -407,16 +409,16 @@ const ManageAds = () => {
                     </span>
                   </td>
                   <td className="px-6 py-4 text-gray-900 dark:text-gray-100">
-                    {ad.views.toLocaleString()}
+                    {ad.actual_views.toLocaleString()}
                   </td>
                   <td className="px-6 py-4 text-gray-900 dark:text-gray-100">
                     Rs{ad.budget.toLocaleString()}
                   </td>
                   <td className="px-6 py-4 text-gray-900 dark:text-gray-100">
-                    Rs{ad.spent.toLocaleString()}
+                    Rs{ad.spent_amount.toLocaleString()}
                   </td>
                   <td className="px-6 py-4 text-gray-900 dark:text-gray-100">
-                    {ad.ctr}
+                    {ad.click_through_rate}
                   </td>
                   <td className="px-6 py-4">
                     <div className="flex items-center space-x-2">

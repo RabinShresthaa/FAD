@@ -1,0 +1,28 @@
+export interface User {
+  id: number;
+  name: string;
+  email: string;
+  phone: string | null;
+  password_hash: string;
+  is_verified: number;
+  is_email_verified: number;
+  verification_code: string | null;
+  verification_expires_at: string | null;
+  reset_token: string | null;
+  reset_token_expires_at: string | null;
+  status: 'active' | 'pending' | 'suspended';
+  current_balance: string;
+  total_earned: string;
+  ads_watched_count: number;
+  last_active_at: string | null;
+  ip_address: string | null;
+  device_fingerprint: string | null;
+  profile_picture: string | null;
+  bio: string | null;
+  date_of_birth: string | null;
+  gender: string | null;
+  location: string | null;
+  created_at: string;
+  updated_at: string;
+  role: 'user' | 'admin';
+}

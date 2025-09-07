@@ -1,5 +1,4 @@
 import bcrypt from "bcryptjs";
-import crypto from "crypto";
 import { Request, Response } from "express";
 import jwt from "jsonwebtoken";
 import { Database } from "../config/db";
@@ -16,7 +15,7 @@ export async function register(req: Request, res: Response) {
   const { name, email, password } = req.body;
 
   if (!name || !email || !password)
-    return res.status(400).json({
+    return res.json({
       success: false,
       message: "Name, email, and password are required",
     });
@@ -24,9 +23,7 @@ export async function register(req: Request, res: Response) {
   try {
     const isExistingUser = await Database.getUserByEmail(email);
     if (isExistingUser) {
-      return res
-        .status(400)
-        .json({ success: false, message: "User already exists" });
+      return res.json({ success: false, message: "User already exists" });
     }
 
     const hashedPassword = await bcrypt.hash(password, 10);
@@ -53,22 +50,15 @@ export async function register(req: Request, res: Response) {
 export async function verifyEmail(req: Request, res: Response) {
   const { email, code } = req.body;
   if (!email || !code)
-    return res
-      .status(400)
-      .json({ success: false, message: "Email and code required" });
+    return res.json({ success: false, message: "Email and code required" });
 
   try {
     const user = await Database.getUserByEmail(email);
-    if (!user)
-      return res
-        .status(400)
-        .json({ success: false, message: "User not found" });
+    if (!user) return res.json({ success: false, message: "User not found" });
 
     const isValid = await Database.verifyCode(user.id, code);
     if (!isValid)
-      return res
-        .status(400)
-        .json({ success: false, message: "Invalid or expired code" });
+      return res.json({ success: false, message: "Invalid or expired code" });
 
     await Database.verifyUser(email);
 
@@ -117,7 +107,7 @@ export async function login(req: Request, res: Response) {
       success: true,
       message: "Login successful",
       token,
-      user: { email: user.email, verified: user.is_verified },
+      user,
     });
   } catch (error: any) {
     console.error("Login error:", error);
@@ -127,19 +117,16 @@ export async function login(req: Request, res: Response) {
 
 export async function requestReset(req: Request, res: Response) {
   const { email } = req.body;
-  if (!email)
-    return res.status(400).json({ success: false, message: "Email required" });
+  if (!email) return res.json({ success: false, message: "Email required" });
 
   try {
     const user = await Database.getUserByEmail(email);
     if (user) {
-      const token = crypto.randomBytes(32).toString("hex");
+      const token = generateVerificationCode();
 
       await Database.saveResetCode(user.id, token);
 
-      const resetLink = `${process.env.FE_URL}/reset-password?token=${token}`;
-
-      await sendPasswordResetEmail(email, resetLink);
+      await sendPasswordResetEmail(email, token);
     }
 
     res.json({
@@ -155,29 +142,27 @@ export async function requestReset(req: Request, res: Response) {
 export async function resetPassword(req: Request, res: Response) {
   const { email, token, newPassword } = req.body;
   if (!email || !token || !newPassword)
-    return res.status(400).json({
+    return res.json({
       success: false,
       message: "Email, code, and new password required",
     });
 
   if (newPassword.length < 6)
-    return res.status(400).json({
+    return res.json({
       success: false,
       message: "Password must be at least 6 characters",
     });
 
   try {
     const user = await Database.getUserByEmail(email);
-    if (!user)
-      return res
-        .status(400)
-        .json({ success: false, message: "User not found" });
+    if (!user) return res.json({ success: false, message: "User not found" });
 
     const isValid = await Database.verifyResetCode(user.id, token);
     if (!isValid)
-      return res
-        .status(400)
-        .json({ success: false, message: "Invalid or expired reset code" });
+      return res.json({
+        success: false,
+        message: "Invalid or expired reset code",
+      });
 
     const hashedPassword = await bcrypt.hash(newPassword, 10);
     await Database.updateUserPassword(email, hashedPassword);
@@ -191,15 +176,11 @@ export async function resetPassword(req: Request, res: Response) {
 
 export async function resendVerification(req: Request, res: Response) {
   const { email } = req.body;
-  if (!email)
-    return res.status(400).json({ success: false, message: "Email required" });
+  if (!email) return res.json({ success: false, message: "Email required" });
 
   try {
     const user = await Database.getUserByEmail(email);
-    if (!user)
-      return res
-        .status(400)
-        .json({ success: false, message: "User not found" });
+    if (!user) return res.json({ success: false, message: "User not found" });
 
     const code = generateVerificationCode();
     await Database.saveVerificationCode(user.id, code);

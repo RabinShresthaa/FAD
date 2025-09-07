@@ -4,23 +4,30 @@ import cors from "cors";
 import { testEmailConfig } from "./utils/mailer";
 import { testConnection } from "./config/db";
 const authRoutes = require("./routes/auth.route");
+const userRoutes = require("./routes/user.route");
 const emailRoutes = require("./routes/mail.route");
+const adRoutes = require("./routes/ad_campaigns.route");
 
 const app = express();
 
 app.use(cors());
 app.use(express.json());
+app.use("/uploads", express.static("uploads"));
 
 testConnection();
 
 // Routes
 app.use("/api/mail", emailRoutes);
 app.use("/api/auth", authRoutes);
+app.use("/api/user", userRoutes);
+app.use("/api/ads", adRoutes);
 
 // Health check
 app.get("/api/health-check", (req, res) => {
   res.json({ message: "Server working!" });
 });
+
+// Serve uploaded files statically
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, async () => {

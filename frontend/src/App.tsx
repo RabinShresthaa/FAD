@@ -1,6 +1,7 @@
 import AppRoutes from './routes/AppRoutes';
 import './index.css';
 import { useDarkMode } from './contexts/ThemeContext';
+import { Toaster } from 'react-hot-toast';
 
 function App() {
   const { darkMode } = useDarkMode();
@@ -12,6 +13,7 @@ function App() {
       }`}
     >
       <AppRoutes />
+      <Toaster position="bottom-right" />
     </div>
   );
 }

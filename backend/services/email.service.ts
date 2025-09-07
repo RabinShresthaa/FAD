@@ -90,13 +90,13 @@ The FAD Platform Team`;
 
 export const sendPasswordResetEmail = async (
   userEmail: string,
-  resetUrl: string
+  code: string
 ) => {
   const subject = "Password Reset Request - FAD Platform";
   const text = `You requested a password reset for your FAD Platform account.
 
 Click the link below to reset your password:
-${resetUrl}
+${code}
 
 
 This link will expire in 1 hour.
@@ -126,9 +126,7 @@ The FAD Platform Team`;
             </div>
             <div class="content">
                 <p>You requested a password reset for your FAD Platform account.</p>
-                <p><a href="${resetUrl}" class="button">Reset Password</a></p>
-                <p>Or copy this link: <br>${resetUrl}</p>
-                <p><em>This link will expire in 1 hour.</em></p>
+                <p>Code: ${code}</p>
                 <p>If you didn't request this reset, please ignore this email.</p>
             </div>
             <div class="footer">
