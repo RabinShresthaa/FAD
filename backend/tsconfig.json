@@ -9,5 +9,5 @@
     "skipLibCheck": true,
     "outDir": "./dist"
   },
-  "include": ["**/*.ts", "services/email.service.js"]
+  "include": ["**/*.ts"]
 }

@@ -4,8 +4,7 @@ import { sendVerificationEmail } from "../services/email.service";
 
 const router = Router();
 
-// Test Gmail connection
-router.get("/test-gmail", async (req: Request, res: Response) => {
+router.get("/verify-config", async (req: Request, res: Response) => {
   try {
     console.log("🧪 Testing Gmail connection...");
     await testEmailConfig();
@@ -25,8 +24,7 @@ router.get("/test-gmail", async (req: Request, res: Response) => {
   }
 });
 
-// Test sending email
-router.post("/test-email", async (req: Request, res: Response) => {
+router.post("/test-mail", async (req: Request, res: Response) => {
   try {
     const { email } = req.body;
     if (!email) {

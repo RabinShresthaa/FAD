@@ -2,6 +2,7 @@ import express from "express";
 import "dotenv/config";
 import cors from "cors";
 import { testEmailConfig } from "./utils/mailer";
+import { testConnection } from "./config/db";
 const authRoutes = require("./routes/auth.route");
 const emailRoutes = require("./routes/mail.route");
 
@@ -10,8 +11,10 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
+testConnection();
+
 // Routes
-app.use("/api", emailRoutes);
+app.use("/api/mail", emailRoutes);
 app.use("/api/auth", authRoutes);
 
 // Health check

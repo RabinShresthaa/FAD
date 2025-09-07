@@ -1,9 +1,6 @@
 import { transporter } from "../utils/mailer";
 
-const nodemailer = require("nodemailer");
 require("dotenv").config();
-
-// Generic send email function
 
 export const sendEmail = async (
   to: string,
@@ -44,8 +41,7 @@ export const sendEmail = async (
   }
 };
 
-// Welcome email for new users
-const sendWelcomeEmail = async (userEmail: string, userName: string) => {
+export const sendWelcomeEmail = async (userEmail: string, userName: string) => {
   const subject = "Welcome to FAD Platform! 🎉";
   const text = `Hello ${userName},
 
@@ -92,10 +88,8 @@ The FAD Platform Team`;
   return await sendEmail(userEmail, subject, text, html);
 };
 
-// Password reset email
-const sendPasswordResetEmail = async (
+export const sendPasswordResetEmail = async (
   userEmail: string,
-  resetToken: string,
   resetUrl: string
 ) => {
   const subject = "Password Reset Request - FAD Platform";
@@ -104,7 +98,6 @@ const sendPasswordResetEmail = async (
 Click the link below to reset your password:
 ${resetUrl}
 
-Or use this token: ${resetToken}
 
 This link will expire in 1 hour.
 
@@ -135,7 +128,6 @@ The FAD Platform Team`;
                 <p>You requested a password reset for your FAD Platform account.</p>
                 <p><a href="${resetUrl}" class="button">Reset Password</a></p>
                 <p>Or copy this link: <br>${resetUrl}</p>
-                <p><strong>Reset Token:</strong> ${resetToken}</p>
                 <p><em>This link will expire in 1 hour.</em></p>
                 <p>If you didn't request this reset, please ignore this email.</p>
             </div>
@@ -151,7 +143,7 @@ The FAD Platform Team`;
 };
 
 // Contact form email
-const sendContactFormEmail = async (
+export const sendContactFormEmail = async (
   name: string,
   email: string,
   message: string,
@@ -181,7 +173,7 @@ Reply to: ${email}`;
 };
 
 // Email verification email
-const sendEmailVerificationEmail = async (
+export const sendEmailVerificationEmail = async (
   userEmail: string,
   userName: string,
   verificationToken: string,
