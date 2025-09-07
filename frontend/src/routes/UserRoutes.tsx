@@ -1,8 +1,8 @@
 import { Routes, Route, Navigate } from 'react-router-dom';
-import UserLogin from '../components/UserLogin';
 import { isUserLoggedIn } from '../utils/auth.util';
 import UserDashboard from '../components/UserDashboard';
 import ProtectedRoute from './ProtectedRoute';
+import UserLogin from '../components/UserLogin';
 
 const UserRoutes = () => {
   return (

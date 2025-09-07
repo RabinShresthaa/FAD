@@ -1,17 +1,17 @@
-import React from 'react';
 import {
-  LayoutDashboard,
-  Users,
-  PlayCircle,
   BarChart3,
   CreditCard,
+  FileText,
+  LayoutDashboard,
+  LogOut,
+  PlayCircle,
   Settings,
   Shield,
-  FileText,
-  LogOut,
+  Users,
 } from 'lucide-react';
+import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useDarkMode } from './DashboardLayout';
+import { useDarkMode } from '../contexts/ThemeContext';
 
 interface SidebarProps {
   activeTab: string;

@@ -1,17 +1,16 @@
-import React, { useState } from 'react';
 import {
-  Search,
-  Filter,
-  Download,
-  CreditCard,
-  Wallet,
-  ArrowUpRight,
   ArrowDownLeft,
-  CheckCircle,
+  ArrowUpRight,
   Clock,
-  XCircle,
+  CreditCard,
+  Download,
   Eye,
+  Filter,
+  Search,
+  Wallet,
+  XCircle,
 } from 'lucide-react';
+import { useState } from 'react';
 
 const Payments = () => {
   const [searchTerm, setSearchTerm] = useState('');
@@ -89,9 +88,10 @@ const Payments = () => {
     const matchesSearch =
       transaction.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
       (transaction.user &&
-        transaction.user.toLowerCase().includes(searchTerm.toLowerCase())) ||
-      (transaction.facility &&
-        transaction.facility.toLowerCase().includes(searchTerm.toLowerCase()));
+        transaction.user.toLowerCase().includes(searchTerm.toLowerCase()));
+    //   ||
+    // (transaction.facility &&
+    //   transaction.facility.toLowerCase().includes(searchTerm.toLowerCase()));
     const matchesType = filterType === 'all' || transaction.type === filterType;
     const matchesStatus =
       filterStatus === 'all' || transaction.status === filterStatus;
@@ -116,27 +116,27 @@ const Payments = () => {
       {/* Header */}
       <div className="flex items-center justify-between mb-8">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100 mb-2">
+          <h1 className="mb-2 text-3xl font-bold text-gray-900 dark:text-gray-100">
             Payment Management
           </h1>
           <p className="text-gray-600 dark:text-gray-400">
             Monitor transactions, payouts, and revenue streams
           </p>
         </div>
-        <button className="flex items-center space-x-2 bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors">
+        <button className="flex items-center px-4 py-2 space-x-2 text-white transition-colors bg-blue-600 rounded-lg hover:bg-blue-700">
           <Download className="w-4 h-4" />
           <span>Export Report</span>
         </button>
       </div>
 
       {/* Payment Stats */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+      <div className="grid grid-cols-1 gap-6 mb-8 md:grid-cols-2 lg:grid-cols-4">
         {paymentStats.map((stat, index) => {
           const Icon = stat.icon;
           return (
             <div
               key={index}
-              className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 p-6"
+              className="p-6 bg-white border border-gray-100 shadow-sm dark:bg-gray-800 rounded-xl dark:border-gray-700"
             >
               <div className="flex items-center justify-between mb-4">
                 <div
@@ -156,10 +156,10 @@ const Payments = () => {
                   {stat.change}
                 </div>
               </div>
-              <h3 className="text-2xl font-bold text-gray-900 dark:text-gray-100 mb-1">
+              <h3 className="mb-1 text-2xl font-bold text-gray-900 dark:text-gray-100">
                 {stat.value}
               </h3>
-              <p className="text-gray-600 dark:text-gray-400 text-sm">
+              <p className="text-sm text-gray-600 dark:text-gray-400">
                 {stat.title}
               </p>
             </div>
@@ -168,7 +168,7 @@ const Payments = () => {
       </div>
 
       {/* Payment Methods Overview */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+      <div className="grid grid-cols-1 gap-6 mb-8 lg:grid-cols-3">
         {[
           {
             icon: <Wallet className="w-5 h-5 text-blue-600" />,
@@ -200,9 +200,9 @@ const Payments = () => {
         ].map((item, i) => (
           <div
             key={i}
-            className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 p-6"
+            className="p-6 bg-white border border-gray-100 shadow-sm dark:bg-gray-800 rounded-xl dark:border-gray-700"
           >
-            <div className="flex items-center space-x-3 mb-4">
+            <div className="flex items-center mb-4 space-x-3">
               <div className={`p-2 rounded-lg ${item.iconBg}`}>{item.icon}</div>
               <h3 className="font-semibold text-gray-900 dark:text-gray-100">
                 {item.title}
@@ -233,17 +233,17 @@ const Payments = () => {
       </div>
 
       {/* Filters and Search */}
-      <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 p-6 mb-8">
-        <div className="flex flex-col md:flex-row md:items-center md:justify-between space-y-4 md:space-y-0">
+      <div className="p-6 mb-8 bg-white border border-gray-100 shadow-sm dark:bg-gray-800 rounded-xl dark:border-gray-700">
+        <div className="flex flex-col space-y-4 md:flex-row md:items-center md:justify-between md:space-y-0">
           <div className="flex items-center space-x-4">
             <div className="relative">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 dark:text-gray-500 w-5 h-5" />
+              <Search className="absolute w-5 h-5 text-gray-400 transform -translate-y-1/2 left-3 top-1/2 dark:text-gray-500" />
               <input
                 type="text"
                 placeholder="Search transactions..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent w-80"
+                className="py-2 pl-10 pr-4 text-gray-900 bg-white border border-gray-300 rounded-lg dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 focus:ring-2 focus:ring-blue-500 focus:border-transparent w-80"
               />
             </div>
             <div className="flex items-center space-x-2">
@@ -251,7 +251,7 @@ const Payments = () => {
               <select
                 value={filterType}
                 onChange={(e) => setFilterType(e.target.value)}
-                className="border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                className="px-3 py-2 text-gray-900 bg-white border border-gray-300 rounded-lg dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
               >
                 <option value="all">All Types</option>
                 <option value="payout">Payouts</option>
@@ -260,7 +260,7 @@ const Payments = () => {
               <select
                 value={filterStatus}
                 onChange={(e) => setFilterStatus(e.target.value)}
-                className="border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                className="px-3 py-2 text-gray-900 bg-white border border-gray-300 rounded-lg dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
               >
                 <option value="all">All Status</option>
                 <option value="completed">Completed</option>
@@ -273,33 +273,33 @@ const Payments = () => {
       </div>
 
       {/* Transactions Table */}
-      <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden">
+      <div className="overflow-hidden bg-white border border-gray-100 shadow-sm dark:bg-gray-800 rounded-xl dark:border-gray-700">
         <div className="overflow-x-auto">
           <table className="w-full">
-            <thead className="bg-gray-50 dark:bg-gray-700 border-b border-gray-200 dark:border-gray-600">
+            <thead className="border-b border-gray-200 bg-gray-50 dark:bg-gray-700 dark:border-gray-600">
               <tr>
-                <th className="text-left py-4 px-6 font-semibold text-gray-900 dark:text-gray-100">
+                <th className="px-6 py-4 font-semibold text-left text-gray-900 dark:text-gray-100">
                   Transaction ID
                 </th>
-                <th className="text-left py-4 px-6 font-semibold text-gray-900 dark:text-gray-100">
+                <th className="px-6 py-4 font-semibold text-left text-gray-900 dark:text-gray-100">
                   Type
                 </th>
-                <th className="text-left py-4 px-6 font-semibold text-gray-900 dark:text-gray-100">
+                <th className="px-6 py-4 font-semibold text-left text-gray-900 dark:text-gray-100">
                   Recipient/Source
                 </th>
-                <th className="text-left py-4 px-6 font-semibold text-gray-900 dark:text-gray-100">
+                <th className="px-6 py-4 font-semibold text-left text-gray-900 dark:text-gray-100">
                   Amount
                 </th>
-                <th className="text-left py-4 px-6 font-semibold text-gray-900 dark:text-gray-100">
+                <th className="px-6 py-4 font-semibold text-left text-gray-900 dark:text-gray-100">
                   Method
                 </th>
-                <th className="text-left py-4 px-6 font-semibold text-gray-900 dark:text-gray-100">
+                <th className="px-6 py-4 font-semibold text-left text-gray-900 dark:text-gray-100">
                   Status
                 </th>
-                <th className="text-left py-4 px-6 font-semibold text-gray-900 dark:text-gray-100">
+                <th className="px-6 py-4 font-semibold text-left text-gray-900 dark:text-gray-100">
                   Date & Time
                 </th>
-                <th className="text-left py-4 px-6 font-semibold text-gray-900 dark:text-gray-100">
+                <th className="px-6 py-4 font-semibold text-left text-gray-900 dark:text-gray-100">
                   Actions
                 </th>
               </tr>
@@ -308,31 +308,32 @@ const Payments = () => {
               {filteredTransactions.map((transaction) => (
                 <tr
                   key={transaction.id}
-                  className="hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
+                  className="transition-colors hover:bg-gray-50 dark:hover:bg-gray-700"
                 >
-                  <td className="py-4 px-6">
+                  <td className="px-6 py-4">
                     <span className="font-mono text-sm text-gray-900 dark:text-gray-100">
                       {transaction.id}
                     </span>
                   </td>
-                  <td className="py-4 px-6">
+                  <td className="px-6 py-4">
                     <div className="flex items-center space-x-2">
                       {transaction.type === 'payout' ? (
                         <ArrowDownLeft className="w-4 h-4 text-red-500" />
                       ) : (
                         <ArrowUpRight className="w-4 h-4 text-green-500" />
                       )}
-                      <span className="capitalize text-sm text-gray-900 dark:text-gray-100">
+                      <span className="text-sm text-gray-900 capitalize dark:text-gray-100">
                         {transaction.type}
                       </span>
                     </div>
                   </td>
-                  <td className="py-4 px-6">
+                  <td className="px-6 py-4">
                     <span className="text-gray-900 dark:text-gray-100">
-                      {transaction.user || transaction.facility}
+                      {/* {transaction.user || transaction.facility} */}
+                      {transaction.user}
                     </span>
                   </td>
-                  <td className="py-4 px-6">
+                  <td className="px-6 py-4">
                     <span
                       className={`font-medium ${
                         transaction.type === 'payout'
@@ -344,12 +345,12 @@ const Payments = () => {
                       {transaction.amount.toLocaleString()}
                     </span>
                   </td>
-                  <td className="py-4 px-6">
+                  <td className="px-6 py-4">
                     <span className="text-gray-900 dark:text-gray-100">
                       {transaction.method}
                     </span>
                   </td>
-                  <td className="py-4 px-6">
+                  <td className="px-6 py-4">
                     <div className="flex items-center space-x-2">
                       <span
                         className={`px-2 py-1 rounded-full text-xs font-medium ${getStatusColor(
@@ -361,7 +362,7 @@ const Payments = () => {
                       </span>
                     </div>
                   </td>
-                  <td className="py-4 px-6">
+                  <td className="px-6 py-4">
                     <div className="text-sm text-gray-900 dark:text-gray-100">
                       <div>{transaction.date}</div>
                       <div className="text-gray-500 dark:text-gray-400">
@@ -369,8 +370,8 @@ const Payments = () => {
                       </div>
                     </div>
                   </td>
-                  <td className="py-4 px-6">
-                    <button className="p-2 text-gray-400 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-800 rounded-lg transition-colors">
+                  <td className="px-6 py-4">
+                    <button className="p-2 text-gray-400 transition-colors rounded-lg hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-800">
                       <Eye className="w-4 h-4" />
                     </button>
                   </td>

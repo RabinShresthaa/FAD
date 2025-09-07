@@ -1,18 +1,17 @@
-import React, { useState } from 'react';
 import {
-  Shield,
+  Activity,
   AlertTriangle,
   CheckCircle,
-  XCircle,
-  Eye,
   Clock,
-  Users,
-  Activity,
-  Lock,
-  Smartphone,
+  Eye,
   Globe,
+  Lock,
+  Shield,
+  Smartphone,
   UserX,
+  XCircle,
 } from 'lucide-react';
+import { useState } from 'react';
 
 const Security = () => {
   const [activeTab, setActiveTab] = useState('overview');
@@ -132,7 +131,7 @@ const Security = () => {
     <div className="p-8 bg-white dark:bg-gray-900">
       {/* Header */}
       <div className="mb-8">
-        <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100 mb-2">
+        <h1 className="mb-2 text-3xl font-bold text-gray-900 dark:text-gray-100">
           Security & Anti-Fraud
         </h1>
         <p className="text-gray-600 dark:text-gray-300">
@@ -141,13 +140,13 @@ const Security = () => {
       </div>
 
       {/* Security Status Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+      <div className="grid grid-cols-1 gap-6 mb-8 md:grid-cols-2 lg:grid-cols-4">
         {securityMetrics.map((metric, index) => {
           const Icon = metric.icon;
           return (
             <div
               key={index}
-              className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 p-6"
+              className="p-6 bg-white border border-gray-100 shadow-sm dark:bg-gray-800 rounded-xl dark:border-gray-700"
             >
               <div className="flex items-center justify-between mb-4">
                 <div
@@ -159,18 +158,18 @@ const Security = () => {
                 </div>
                 <div className="flex items-center space-x-1">
                   <div className="w-2 h-2 bg-green-500 rounded-full"></div>
-                  <span className="text-xs text-green-600 dark:text-green-400 font-medium">
+                  <span className="text-xs font-medium text-green-600 dark:text-green-400">
                     Active
                   </span>
                 </div>
               </div>
-              <h3 className="text-lg font-bold text-gray-900 dark:text-gray-100 mb-1">
+              <h3 className="mb-1 text-lg font-bold text-gray-900 dark:text-gray-100">
                 {metric.value}
               </h3>
-              <p className="text-gray-600 dark:text-gray-300 text-sm mb-1">
+              <p className="mb-1 text-sm text-gray-600 dark:text-gray-300">
                 {metric.title}
               </p>
-              <p className="text-gray-500 dark:text-gray-400 text-xs">
+              <p className="text-xs text-gray-500 dark:text-gray-400">
                 {metric.description}
               </p>
             </div>
@@ -179,9 +178,9 @@ const Security = () => {
       </div>
 
       {/* Tabs */}
-      <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 mb-8">
+      <div className="mb-8 bg-white border border-gray-100 shadow-sm dark:bg-gray-800 rounded-xl dark:border-gray-700">
         <div className="border-b border-gray-200 dark:border-gray-700">
-          <nav className="flex space-x-8 px-6">
+          <nav className="flex px-6 space-x-8">
             {[
               { id: 'overview', name: 'Security Overview', icon: Shield },
               { id: 'alerts', name: 'Security Alerts', icon: AlertTriangle },
@@ -210,42 +209,42 @@ const Security = () => {
         <div className="p-6">
           {activeTab === 'overview' && (
             <div className="space-y-6">
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
                 <div className="space-y-4">
                   <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
                     System Health
                   </h3>
                   <div className="space-y-3">
-                    <div className="flex items-center justify-between p-3 bg-green-50 dark:bg-green-900 rounded-lg">
+                    <div className="flex items-center justify-between p-3 rounded-lg bg-green-50 dark:bg-green-900">
                       <div className="flex items-center space-x-3">
                         <CheckCircle className="w-5 h-5 text-green-500 dark:text-green-400" />
                         <span className="font-medium text-gray-900 dark:text-gray-100">
                           Anti-Fraud System
                         </span>
                       </div>
-                      <span className="text-green-600 dark:text-green-400 text-sm font-medium">
+                      <span className="text-sm font-medium text-green-600 dark:text-green-400">
                         Operational
                       </span>
                     </div>
-                    <div className="flex items-center justify-between p-3 bg-green-50 dark:bg-green-900 rounded-lg">
+                    <div className="flex items-center justify-between p-3 rounded-lg bg-green-50 dark:bg-green-900">
                       <div className="flex items-center space-x-3">
                         <CheckCircle className="w-5 h-5 text-green-500 dark:text-green-400" />
                         <span className="font-medium text-gray-900 dark:text-gray-100">
                           Rate Limiting
                         </span>
                       </div>
-                      <span className="text-green-600 dark:text-green-400 text-sm font-medium">
+                      <span className="text-sm font-medium text-green-600 dark:text-green-400">
                         Active
                       </span>
                     </div>
-                    <div className="flex items-center justify-between p-3 bg-green-50 dark:bg-green-900 rounded-lg">
+                    <div className="flex items-center justify-between p-3 rounded-lg bg-green-50 dark:bg-green-900">
                       <div className="flex items-center space-x-3">
                         <CheckCircle className="w-5 h-5 text-green-500 dark:text-green-400" />
                         <span className="font-medium text-gray-900 dark:text-gray-100">
                           IP Monitoring
                         </span>
                       </div>
-                      <span className="text-green-600 dark:text-green-400 text-sm font-medium">
+                      <span className="text-sm font-medium text-green-600 dark:text-green-400">
                         Enabled
                       </span>
                     </div>
@@ -257,7 +256,7 @@ const Security = () => {
                     Recent Activity
                   </h3>
                   <div className="space-y-3">
-                    <div className="flex items-center space-x-3 p-3 border border-gray-200 dark:border-gray-700 rounded-lg">
+                    <div className="flex items-center p-3 space-x-3 border border-gray-200 rounded-lg dark:border-gray-700">
                       <Activity className="w-5 h-5 text-blue-500 dark:text-blue-400" />
                       <div>
                         <div className="font-medium text-gray-900 dark:text-gray-100">
@@ -268,7 +267,7 @@ const Security = () => {
                         </div>
                       </div>
                     </div>
-                    <div className="flex items-center space-x-3 p-3 border border-gray-200 dark:border-gray-700 rounded-lg">
+                    <div className="flex items-center p-3 space-x-3 border border-gray-200 rounded-lg dark:border-gray-700">
                       <Activity className="w-5 h-5 text-green-500 dark:text-green-400" />
                       <div>
                         <div className="font-medium text-gray-900 dark:text-gray-100">
@@ -279,7 +278,7 @@ const Security = () => {
                         </div>
                       </div>
                     </div>
-                    <div className="flex items-center space-x-3 p-3 border border-gray-200 dark:border-gray-700 rounded-lg">
+                    <div className="flex items-center p-3 space-x-3 border border-gray-200 rounded-lg dark:border-gray-700">
                       <Activity className="w-5 h-5 text-orange-500 dark:text-orange-400" />
                       <div>
                         <div className="font-medium text-gray-900 dark:text-gray-100">
@@ -302,7 +301,7 @@ const Security = () => {
                 <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
                   Security Alerts
                 </h3>
-                <button className="text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-500 text-sm font-medium">
+                <button className="text-sm font-medium text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-500">
                   Mark All as Read
                 </button>
               </div>
@@ -310,7 +309,7 @@ const Security = () => {
                 {recentAlerts.map((alert) => (
                   <div
                     key={alert.id}
-                    className="flex items-start space-x-4 p-4 border border-gray-200 dark:border-gray-700 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
+                    className="flex items-start p-4 space-x-4 transition-colors border border-gray-200 rounded-lg dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700"
                   >
                     {getAlertIcon(alert.type)}
                     <div className="flex-1">
@@ -326,7 +325,7 @@ const Security = () => {
                           {alert.status}
                         </span>
                       </div>
-                      <p className="text-gray-600 dark:text-gray-300 text-sm mb-2">
+                      <p className="mb-2 text-sm text-gray-600 dark:text-gray-300">
                         {alert.description}
                       </p>
                       <div className="flex items-center justify-between">
@@ -334,11 +333,11 @@ const Security = () => {
                           {alert.timestamp}
                         </span>
                         <div className="flex space-x-2">
-                          <button className="text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-500 text-xs font-medium">
+                          <button className="text-xs font-medium text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-500">
                             View Details
                           </button>
                           {alert.status === 'pending' && (
-                            <button className="text-green-600 dark:text-green-400 hover:text-green-700 dark:hover:text-green-500 text-xs font-medium">
+                            <button className="text-xs font-medium text-green-600 dark:text-green-400 hover:text-green-700 dark:hover:text-green-500">
                               Resolve
                             </button>
                           )}
@@ -363,24 +362,24 @@ const Security = () => {
               </div>
               <div className="overflow-x-auto">
                 <table className="w-full">
-                  <thead className="bg-gray-50 dark:bg-gray-700 border-b border-gray-200 dark:border-gray-600">
+                  <thead className="border-b border-gray-200 bg-gray-50 dark:bg-gray-700 dark:border-gray-600">
                     <tr>
-                      <th className="text-left py-3 px-4 font-semibold text-gray-900 dark:text-gray-100">
+                      <th className="px-4 py-3 font-semibold text-left text-gray-900 dark:text-gray-100">
                         User
                       </th>
-                      <th className="text-left py-3 px-4 font-semibold text-gray-900 dark:text-gray-100">
+                      <th className="px-4 py-3 font-semibold text-left text-gray-900 dark:text-gray-100">
                         Phone
                       </th>
-                      <th className="text-left py-3 px-4 font-semibold text-gray-900 dark:text-gray-100">
+                      <th className="px-4 py-3 font-semibold text-left text-gray-900 dark:text-gray-100">
                         Reason
                       </th>
-                      <th className="text-left py-3 px-4 font-semibold text-gray-900 dark:text-gray-100">
+                      <th className="px-4 py-3 font-semibold text-left text-gray-900 dark:text-gray-100">
                         Ads Watched
                       </th>
-                      <th className="text-left py-3 px-4 font-semibold text-gray-900 dark:text-gray-100">
+                      <th className="px-4 py-3 font-semibold text-left text-gray-900 dark:text-gray-100">
                         Blocked Date
                       </th>
-                      <th className="text-left py-3 px-4 font-semibold text-gray-900 dark:text-gray-100">
+                      <th className="px-4 py-3 font-semibold text-left text-gray-900 dark:text-gray-100">
                         Actions
                       </th>
                     </tr>
@@ -391,9 +390,9 @@ const Security = () => {
                         key={user.id}
                         className="hover:bg-gray-50 dark:hover:bg-gray-700"
                       >
-                        <td className="py-3 px-4">
+                        <td className="px-4 py-3">
                           <div className="flex items-center space-x-3">
-                            <div className="w-8 h-8 bg-red-100 dark:bg-red-900 rounded-full flex items-center justify-center">
+                            <div className="flex items-center justify-center w-8 h-8 bg-red-100 rounded-full dark:bg-red-900">
                               <UserX className="w-4 h-4 text-red-600 dark:text-red-400" />
                             </div>
                             <span className="font-medium text-gray-900 dark:text-gray-100">
@@ -401,24 +400,24 @@ const Security = () => {
                             </span>
                           </div>
                         </td>
-                        <td className="py-3 px-4 text-gray-900 dark:text-gray-100">
+                        <td className="px-4 py-3 text-gray-900 dark:text-gray-100">
                           {user.phone}
                         </td>
-                        <td className="py-3 px-4 text-gray-600 dark:text-gray-300">
+                        <td className="px-4 py-3 text-gray-600 dark:text-gray-300">
                           {user.reason}
                         </td>
-                        <td className="py-3 px-4 text-gray-900 dark:text-gray-100">
+                        <td className="px-4 py-3 text-gray-900 dark:text-gray-100">
                           {user.adsWatched}
                         </td>
-                        <td className="py-3 px-4 text-gray-600 dark:text-gray-300">
+                        <td className="px-4 py-3 text-gray-600 dark:text-gray-300">
                           {user.blockedAt}
                         </td>
-                        <td className="py-3 px-4">
+                        <td className="px-4 py-3">
                           <div className="flex space-x-2">
-                            <button className="text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-500 text-sm font-medium">
+                            <button className="text-sm font-medium text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-500">
                               Review
                             </button>
-                            <button className="text-green-600 dark:text-green-400 hover:text-green-700 dark:hover:text-green-500 text-sm font-medium">
+                            <button className="text-sm font-medium text-green-600 dark:text-green-400 hover:text-green-700 dark:hover:text-green-500">
                               Unblock
                             </button>
                           </div>
@@ -437,13 +436,13 @@ const Security = () => {
                 Security Configuration
               </h3>
 
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
                 <div className="space-y-4">
                   <h4 className="font-medium text-gray-900 dark:text-gray-100">
                     View Limits
                   </h4>
                   <div className="space-y-3">
-                    <div className="flex items-center justify-between p-3 border border-gray-200 dark:border-gray-700 rounded-lg">
+                    <div className="flex items-center justify-between p-3 border border-gray-200 rounded-lg dark:border-gray-700">
                       <div>
                         <div className="font-medium text-gray-900 dark:text-gray-100">
                           Daily Ad Limit
@@ -455,10 +454,10 @@ const Security = () => {
                       <input
                         type="number"
                         defaultValue={20}
-                        className="w-20 px-2 py-1 border border-gray-300 dark:border-gray-600 rounded text-center bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100"
+                        className="w-20 px-2 py-1 text-center text-gray-900 bg-white border border-gray-300 rounded dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100"
                       />
                     </div>
-                    <div className="flex items-center justify-between p-3 border border-gray-200 dark:border-gray-700 rounded-lg">
+                    <div className="flex items-center justify-between p-3 border border-gray-200 rounded-lg dark:border-gray-700">
                       <div>
                         <div className="font-medium text-gray-900 dark:text-gray-100">
                           Minimum View Duration
@@ -470,7 +469,7 @@ const Security = () => {
                       <input
                         type="number"
                         defaultValue={15}
-                        className="w-20 px-2 py-1 border border-gray-300 dark:border-gray-600 rounded text-center bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100"
+                        className="w-20 px-2 py-1 text-center text-gray-900 bg-white border border-gray-300 rounded dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100"
                       />
                     </div>
                   </div>
@@ -481,7 +480,7 @@ const Security = () => {
                     Security Features
                   </h4>
                   <div className="space-y-3">
-                    <div className="flex items-center justify-between p-3 border border-gray-200 dark:border-gray-700 rounded-lg">
+                    <div className="flex items-center justify-between p-3 border border-gray-200 rounded-lg dark:border-gray-700">
                       <div>
                         <div className="font-medium text-gray-900 dark:text-gray-100">
                           IP Tracking
@@ -499,7 +498,7 @@ const Security = () => {
                         <div className="w-11 h-6 bg-gray-200 dark:bg-gray-700 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 dark:after:border-gray-600 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
                       </label>
                     </div>
-                    <div className="flex items-center justify-between p-3 border border-gray-200 dark:border-gray-700 rounded-lg">
+                    <div className="flex items-center justify-between p-3 border border-gray-200 rounded-lg dark:border-gray-700">
                       <div>
                         <div className="font-medium text-gray-900 dark:text-gray-100">
                           Multiple Account Detection
@@ -521,11 +520,11 @@ const Security = () => {
                 </div>
               </div>
 
-              <div className="flex justify-end space-x-4 pt-6 border-t border-gray-200 dark:border-gray-700">
-                <button className="px-4 py-2 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors">
+              <div className="flex justify-end pt-6 space-x-4 border-t border-gray-200 dark:border-gray-700">
+                <button className="px-4 py-2 text-gray-700 transition-colors border border-gray-300 rounded-lg dark:border-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700">
                   Reset to Default
                 </button>
-                <button className="px-4 py-2 bg-blue-600 hover:bg-blue-700 dark:bg-blue-700 dark:hover:bg-blue-800 text-white rounded-lg transition-colors">
+                <button className="px-4 py-2 text-white transition-colors bg-blue-600 rounded-lg hover:bg-blue-700 dark:bg-blue-700 dark:hover:bg-blue-800">
                   Save Changes
                 </button>
               </div>

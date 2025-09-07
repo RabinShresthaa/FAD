@@ -1,24 +1,25 @@
-import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import {
-  Moon,
-  Sun,
-  Wallet,
-  Share2,
-  LogOut,
-  Play,
-  Facebook,
-  Instagram,
   CreditCard,
+  Facebook,
   Image,
+  Instagram,
+  LogOut,
+  Moon,
+  Play,
+  Share2,
+  Sun,
   Video,
+  Wallet,
 } from 'lucide-react';
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 
 export default function UserDashboard() {
   const navigate = useNavigate();
   const [darkMode, setDarkMode] = useState(true);
   const [currentVideoIndex, setCurrentVideoIndex] = useState(0);
-  const [selectedQuality, setSelectedQuality] = useState('1080p');
+  type VideoQuality = '360p' | '720p' | '1080p' | '4K';
+  const [selectedQuality, setSelectedQuality] = useState<VideoQuality>('1080p');
 
   const [showReferIcons, setShowReferIcons] = useState(false);
   const [showWalletIcons, setShowWalletIcons] = useState(false);
@@ -76,8 +77,8 @@ export default function UserDashboard() {
     setSelectedQuality('1080p');
   };
 
-  const handleQualityChange = (e) => {
-    setSelectedQuality(e.target.value);
+  const handleQualityChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    setSelectedQuality(e.target.value as VideoQuality);
   };
 
   const toggleReferIcons = () => {
@@ -102,7 +103,7 @@ export default function UserDashboard() {
       }
     >
       {/* Enhanced Floating FAD Logo - Top Right */}
-      <div className="fixed top-6 right-6 z-40">
+      <div className="fixed z-40 top-6 right-6">
         <div
           className={`absolute inset-0 rounded-full animate-ping opacity-20 ${
             darkMode ? 'bg-green-400' : 'bg-green-500'
@@ -118,13 +119,13 @@ export default function UserDashboard() {
         <img
           src="/logo.jpeg"
           alt="FAD Logo"
-          className="relative w-32 h-32 rounded-full object-cover animate-floatUpEnhanced shadow-2xl border-4 border-white dark:border-gray-700"
+          className="relative object-cover w-32 h-32 border-4 border-white rounded-full shadow-2xl animate-floatUpEnhanced dark:border-gray-700"
           style={{ pointerEvents: 'none' }}
         />
       </div>
 
       {/* Enhanced Floating FAD Logo - Top Left */}
-      <div className="fixed top-6 left-6 z-40">
+      <div className="fixed z-40 top-6 left-6">
         <div
           className={`absolute inset-0 rounded-full animate-ping opacity-20 ${
             darkMode ? 'bg-green-400' : 'bg-green-500'
@@ -140,32 +141,32 @@ export default function UserDashboard() {
         <img
           src="/FAD Logo.png"
           alt="FAD Logo"
-          className="relative w-32 h-32 rounded-full object-cover animate-floatUpEnhanced shadow-2xl border-4 border-white dark:border-gray-700"
+          className="relative object-cover w-32 h-32 border-4 border-white rounded-full shadow-2xl animate-floatUpEnhanced dark:border-gray-700"
           style={{ pointerEvents: 'none' }}
         />
       </div>
 
       {/* Header */}
-      <div className="w-full flex justify-between items-center mb-6 max-w-4xl">
+      <div className="flex items-center justify-between w-full max-w-4xl mb-6">
         <h1 className="text-3xl font-bold text-green-400">
           User Dashboard - FAD
         </h1>
         <div className="flex items-center gap-3">
           <button
             onClick={toggleReferIcons}
-            className="flex items-center gap-2 bg-green-600 hover:bg-green-700 text-white font-semibold py-2 px-4 rounded-xl shadow transition"
+            className="flex items-center gap-2 px-4 py-2 font-semibold text-white transition bg-green-600 shadow hover:bg-green-700 rounded-xl"
           >
             <Share2 size={18} /> Refer & Earn
           </button>
           <button
             onClick={toggleWalletIcons}
-            className="flex items-center gap-2 bg-yellow-600 hover:bg-yellow-700 text-white font-semibold py-2 px-4 rounded-xl shadow transition"
+            className="flex items-center gap-2 px-4 py-2 font-semibold text-white transition bg-yellow-600 shadow hover:bg-yellow-700 rounded-xl"
           >
             <Wallet size={18} /> Claim Wallet
           </button>
           <button
             onClick={() => setDarkMode(!darkMode)}
-            className="p-2 rounded-full hover:bg-gray-200 dark:hover:bg-gray-700 transition"
+            className="p-2 transition rounded-full hover:bg-gray-200 dark:hover:bg-gray-700"
           >
             {darkMode ? (
               <Sun className="text-yellow-400" />
@@ -175,7 +176,7 @@ export default function UserDashboard() {
           </button>
           <button
             onClick={handleLogout}
-            className="bg-red-600 hover:bg-red-700 text-white font-semibold py-2 px-4 rounded-xl transition flex items-center gap-2"
+            className="flex items-center gap-2 px-4 py-2 font-semibold text-white transition bg-red-600 hover:bg-red-700 rounded-xl"
           >
             <LogOut size={18} />
             Logout
@@ -184,7 +185,7 @@ export default function UserDashboard() {
       </div>
 
       {/* Image Ad and Video Ad Buttons */}
-      <div className="w-full max-w-4xl flex gap-4 mb-6">
+      <div className="flex w-full max-w-4xl gap-4 mb-6">
         <button
           onClick={() => alert('🎨 Image Ad feature coming soon!')}
           className={`flex-1 flex items-center justify-center gap-3 py-4 px-6 rounded-2xl border-2 border-dashed transition-all duration-300 ${
@@ -212,16 +213,16 @@ export default function UserDashboard() {
 
       {/* Social Icons */}
       {showReferIcons && (
-        <div className="mb-6 flex gap-8 text-white">
-          <div className="flex flex-col items-center cursor-pointer hover:text-blue-600 transition-colors">
+        <div className="flex gap-8 mb-6 text-white">
+          <div className="flex flex-col items-center transition-colors cursor-pointer hover:text-blue-600">
             <Facebook size={36} />
             <span className="mt-1 text-sm">Facebook</span>
           </div>
-          <div className="flex flex-col items-center cursor-pointer hover:text-pink-500 transition-colors">
+          <div className="flex flex-col items-center transition-colors cursor-pointer hover:text-pink-500">
             <Instagram size={36} />
             <span className="mt-1 text-sm">Instagram</span>
           </div>
-          <div className="flex flex-col items-center cursor-pointer hover:text-teal-400 transition-colors">
+          <div className="flex flex-col items-center transition-colors cursor-pointer hover:text-teal-400">
             <Video size={36} />
             <span className="mt-1 text-sm">TikTok</span>
           </div>
@@ -229,16 +230,16 @@ export default function UserDashboard() {
       )}
 
       {showWalletIcons && (
-        <div className="mb-6 flex gap-8 text-white">
-          <div className="flex flex-col items-center cursor-pointer hover:text-red-600 transition-colors">
+        <div className="flex gap-8 mb-6 text-white">
+          <div className="flex flex-col items-center transition-colors cursor-pointer hover:text-red-600">
             <CreditCard size={36} />
             <span className="mt-1 text-sm">eSewa</span>
           </div>
-          <div className="flex flex-col items-center cursor-pointer hover:text-purple-600 transition-colors">
+          <div className="flex flex-col items-center transition-colors cursor-pointer hover:text-purple-600">
             <CreditCard size={36} />
             <span className="mt-1 text-sm">Khalti</span>
           </div>
-          <div className="flex flex-col items-center cursor-pointer hover:text-green-600 transition-colors">
+          <div className="flex flex-col items-center transition-colors cursor-pointer hover:text-green-600">
             <CreditCard size={36} />
             <span className="mt-1 text-sm">Bank</span>
           </div>
@@ -247,22 +248,22 @@ export default function UserDashboard() {
 
       {/* Video Card */}
       <div className="w-full max-w-2xl bg-gradient-to-br from-green-500 via-teal-600 to-blue-600 rounded-2xl p-6 shadow-lg flex flex-col justify-between min-h-[450px]">
-        <h2 className="text-2xl font-semibold mb-2 text-white">
+        <h2 className="mb-2 text-2xl font-semibold text-white">
           {currentVideo.title}
         </h2>
-        <p className="text-sm mb-4 text-green-100">
+        <p className="mb-4 text-sm text-green-100">
           You currently have{' '}
           <span className="font-bold text-yellow-300">
             {currentVideo.ades} ADES
           </span>
           .
         </p>
-        <div className="mb-3 self-end">
+        <div className="self-end mb-3">
           <label className="mr-2 font-semibold text-white">Quality:</label>
           <select
             value={selectedQuality}
             onChange={handleQualityChange}
-            className="text-black px-3 py-2 rounded-md font-semibold"
+            className="px-3 py-2 font-semibold text-black rounded-md"
           >
             {Object.keys(currentVideo.sources).map((quality) => (
               <option key={quality} value={quality}>
@@ -280,7 +281,7 @@ export default function UserDashboard() {
         />
         <button
           onClick={handleNextVideo}
-          className="mt-6 bg-white text-green-600 font-semibold py-2 px-4 rounded-xl hover:bg-gray-100 transition self-center flex items-center gap-2"
+          className="flex items-center self-center gap-2 px-4 py-2 mt-6 font-semibold text-green-600 transition bg-white rounded-xl hover:bg-gray-100"
         >
           <Play size={18} /> Play Next
         </button>
@@ -288,7 +289,7 @@ export default function UserDashboard() {
 
       {/* User Info Footer */}
       <div className="mt-8 text-center">
-        <p className="text-green-400 font-medium">
+        <p className="font-medium text-green-400">
           🎉 Welcome to your User Dashboard! Start earning ADES by watching ads.
         </p>
       </div>

@@ -1,33 +1,17 @@
-import React, { useState, useEffect } from 'react';
 import {
-  TrendingUp,
-  TrendingDown,
-  Eye,
-  Users,
-  DollarSign,
-  PlayCircle,
   Calendar,
+  DollarSign,
   Download,
+  Eye,
+  PlayCircle,
+  TrendingDown,
+  TrendingUp,
+  Users,
 } from 'lucide-react';
+import { useState } from 'react';
 
 const Analytics = () => {
   const [timeRange, setTimeRange] = useState('7d');
-  const [darkMode, setDarkMode] = useState(() => {
-    if (typeof window !== 'undefined') {
-      return localStorage.getItem('darkMode') === 'true';
-    }
-    return false;
-  });
-
-  // Sync dark mode class on root html element
-  useEffect(() => {
-    if (darkMode) {
-      document.documentElement.classList.add('dark');
-    } else {
-      document.documentElement.classList.remove('dark');
-    }
-    localStorage.setItem('darkMode', darkMode.toString());
-  }, [darkMode]);
 
   const metrics = [
     {
@@ -93,7 +77,7 @@ const Analytics = () => {
       {/* Header */}
       <div className="flex items-center justify-between mb-8">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100 mb-2">
+          <h1 className="mb-2 text-3xl font-bold text-gray-900 dark:text-gray-100">
             Analytics Dashboard
           </h1>
           <p className="text-gray-600 dark:text-gray-300">
@@ -104,16 +88,14 @@ const Analytics = () => {
           <select
             value={timeRange}
             onChange={(e) => setTimeRange(e.target.value)}
-            className="border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2
-              focus:ring-2 focus:ring-blue-500 focus:border-transparent
-              bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
+            className="px-3 py-2 text-gray-900 bg-white border border-gray-300 rounded-lg dark:border-gray-600 focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-700 dark:text-gray-100"
           >
             <option value="7d">Last 7 days</option>
             <option value="30d">Last 30 days</option>
             <option value="90d">Last 90 days</option>
             <option value="1y">Last year</option>
           </select>
-          <button className="flex items-center space-x-2 bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors">
+          <button className="flex items-center px-4 py-2 space-x-2 text-white transition-colors bg-blue-600 rounded-lg hover:bg-blue-700">
             <Download className="w-4 h-4" />
             <span>Export</span>
           </button>
@@ -121,13 +103,13 @@ const Analytics = () => {
       </div>
 
       {/* Key Metrics */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+      <div className="grid grid-cols-1 gap-6 mb-8 md:grid-cols-2 lg:grid-cols-4">
         {metrics.map((metric, index) => {
           const Icon = metric.icon;
           return (
             <div
               key={index}
-              className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 p-6"
+              className="p-6 bg-white border border-gray-100 shadow-sm dark:bg-gray-800 rounded-xl dark:border-gray-700"
             >
               <div className="flex items-center justify-between mb-4">
                 <div
@@ -152,10 +134,10 @@ const Analytics = () => {
                   {metric.change}
                 </div>
               </div>
-              <h3 className="text-2xl font-bold text-gray-900 dark:text-gray-100 mb-1">
+              <h3 className="mb-1 text-2xl font-bold text-gray-900 dark:text-gray-100">
                 {metric.value}
               </h3>
-              <p className="text-gray-600 dark:text-gray-300 text-sm">
+              <p className="text-sm text-gray-600 dark:text-gray-300">
                 {metric.title}
               </p>
             </div>
@@ -164,28 +146,28 @@ const Analytics = () => {
       </div>
 
       {/* User Engagement Chart */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
-        <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 p-6">
-          <h2 className="text-xl font-semibold text-gray-900 dark:text-gray-100 mb-6">
+      <div className="grid grid-cols-1 gap-8 mb-8 lg:grid-cols-2">
+        <div className="p-6 bg-white border border-gray-100 shadow-sm dark:bg-gray-800 rounded-xl dark:border-gray-700">
+          <h2 className="mb-6 text-xl font-semibold text-gray-900 dark:text-gray-100">
             Weekly Engagement
           </h2>
           <div className="space-y-4">
             {userEngagement.map((data, index) => (
               <div key={index} className="flex items-center justify-between">
-                <div className="flex items-center space-x-4 w-20">
+                <div className="flex items-center w-20 space-x-4">
                   <span className="text-sm font-medium text-gray-600 dark:text-gray-300">
                     {data.day}
                   </span>
                 </div>
                 <div className="flex-1 mx-4">
                   <div className="flex items-center space-x-2">
-                    <div className="flex-1 bg-gray-200 dark:bg-gray-700 rounded-full h-2">
+                    <div className="flex-1 h-2 bg-gray-200 rounded-full dark:bg-gray-700">
                       <div
-                        className="bg-blue-600 h-2 rounded-full"
+                        className="h-2 bg-blue-600 rounded-full"
                         style={{ width: `${(data.views / 5200) * 100}%` }}
                       ></div>
                     </div>
-                    <span className="text-sm text-gray-600 dark:text-gray-300 w-16">
+                    <span className="w-16 text-sm text-gray-600 dark:text-gray-300">
                       {data.views}
                     </span>
                   </div>
@@ -200,21 +182,21 @@ const Analytics = () => {
         </div>
 
         {/* Top Performing Ads */}
-        <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 p-6">
-          <h2 className="text-xl font-semibold text-gray-900 dark:text-gray-100 mb-6">
+        <div className="p-6 bg-white border border-gray-100 shadow-sm dark:bg-gray-800 rounded-xl dark:border-gray-700">
+          <h2 className="mb-6 text-xl font-semibold text-gray-900 dark:text-gray-100">
             Top Performing Ads
           </h2>
           <div className="space-y-4">
             {topPerformingAds.map((ad, index) => (
               <div
                 key={index}
-                className="flex items-center justify-between p-3 hover:bg-gray-50 dark:hover:bg-gray-700 rounded-lg transition-colors"
+                className="flex items-center justify-between p-3 transition-colors rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700"
               >
                 <div className="flex-1">
-                  <h3 className="font-medium text-gray-900 dark:text-gray-100 text-sm">
+                  <h3 className="text-sm font-medium text-gray-900 dark:text-gray-100">
                     {ad.name}
                   </h3>
-                  <div className="flex items-center space-x-4 mt-1 text-xs text-gray-500 dark:text-gray-400">
+                  <div className="flex items-center mt-1 space-x-4 text-xs text-gray-500 dark:text-gray-400">
                     <span>{ad.views.toLocaleString()} views</span>
                     <span>CTR: {ad.ctr}</span>
                   </div>
@@ -231,7 +213,7 @@ const Analytics = () => {
       </div>
 
       {/* Revenue Analytics */}
-      <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 p-6">
+      <div className="p-6 bg-white border border-gray-100 shadow-sm dark:bg-gray-800 rounded-xl dark:border-gray-700">
         <div className="flex items-center justify-between mb-6">
           <h2 className="text-xl font-semibold text-gray-900 dark:text-gray-100">
             Revenue Breakdown
@@ -242,37 +224,37 @@ const Analytics = () => {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div className="text-center p-6 bg-blue-50 dark:bg-blue-900 rounded-lg">
-            <div className="text-2xl font-bold text-blue-600 dark:text-blue-400 mb-2">
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
+          <div className="p-6 text-center rounded-lg bg-blue-50 dark:bg-blue-900">
+            <div className="mb-2 text-2xl font-bold text-blue-600 dark:text-blue-400">
               Rs 1,85,420
             </div>
             <div className="text-sm text-gray-600 dark:text-gray-300">
               Revenue from Facilities
             </div>
-            <div className="text-xs text-green-600 dark:text-green-400 mt-1">
+            <div className="mt-1 text-xs text-green-600 dark:text-green-400">
               +18.5% from last month
             </div>
           </div>
-          <div className="text-center p-6 bg-green-50 dark:bg-green-900 rounded-lg">
-            <div className="text-2xl font-bold text-green-600 dark:text-green-400 mb-2">
+          <div className="p-6 text-center rounded-lg bg-green-50 dark:bg-green-900">
+            <div className="mb-2 text-2xl font-bold text-green-600 dark:text-green-400">
               Rs 45,680
             </div>
             <div className="text-sm text-gray-600 dark:text-gray-300">
               Paid to Users
             </div>
-            <div className="text-xs text-blue-600 dark:text-blue-400 mt-1">
+            <div className="mt-1 text-xs text-blue-600 dark:text-blue-400">
               +12.3% from last month
             </div>
           </div>
-          <div className="text-center p-6 bg-purple-50 dark:bg-purple-900 rounded-lg">
-            <div className="text-2xl font-bold text-purple-600 dark:text-purple-400 mb-2">
+          <div className="p-6 text-center rounded-lg bg-purple-50 dark:bg-purple-900">
+            <div className="mb-2 text-2xl font-bold text-purple-600 dark:text-purple-400">
               Rs 1,39,740
             </div>
             <div className="text-sm text-gray-600 dark:text-gray-300">
               Net Profit
             </div>
-            <div className="text-xs text-green-600 dark:text-green-400 mt-1">
+            <div className="mt-1 text-xs text-green-600 dark:text-green-400">
               +22.1% from last month
             </div>
           </div>
