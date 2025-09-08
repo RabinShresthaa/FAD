@@ -65,3 +65,11 @@ export interface ViewAdType {
   ip_address: string;
   is_completed: boolean;
 }
+
+export interface DashboardData {
+  totalUsers: number;
+  activeAds: number;
+  totalRevenue: string;
+  adViewsToday: number;
+  recentAds: Ad[];
+}

@@ -356,18 +356,17 @@ export class Database {
 
   static async getAdViewsToday() {
     const [result] = await pool.execute(
-      "SELECT SUM(actual_views) as adViewsToday FROM ad_campaigns WHERE DATE(created_at) = CURDATE()"
+      "SELECT COUNT(*) as adViewsToday FROM user_ad_views WHERE view_date = CURDATE()"
     );
     return (result as any)[0].adViewsToday || 0;
   }
 
   static async getRecentAds() {
     const [result] = await pool.execute(
-      `SELECT id, title, actual_views as views, budget as revenue, 
-              spent_amount as paidToUsers, (budget - spent_amount) as profit, status 
+      `SELECT * 
        FROM ad_campaigns
        ORDER BY created_at DESC
-       LIMIT 5`
+       LIMIT 2`
     );
     return result as any[];
   }

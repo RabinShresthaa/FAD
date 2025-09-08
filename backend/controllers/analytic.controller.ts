@@ -9,20 +9,12 @@ export const getAnalytics = async (req: Request, res: Response) => {
     const adViewsToday = await Database.getAdViewsToday();
     const recentAds = await Database.getRecentAds();
 
-    const systemStatus = {
-      mobileApp: "Online",
-      backendAPI: "Not Made",
-      paymentSystem: "Online",
-      database: "Maintenance",
-    };
-
     res.json({
       totalUsers,
       activeAds,
       totalRevenue,
       adViewsToday,
       recentAds,
-      systemStatus,
     });
   } catch (error) {
     console.error(error);

@@ -10,14 +10,18 @@ import {
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useDarkMode } from '../contexts/ThemeContext';
+import { getAnalytics } from '../actions/analytics';
+import { DashboardData } from '../types';
+import { set } from 'zod';
+import Loader from './Loader';
 
 const rotatingWords = ['happening', 'growing', 'advancing', 'exciting'];
 
 const Dashboard = () => {
-  // Rotating word state
   const [currentWordIndex, setCurrentWordIndex] = useState(0);
+  const [analytics, setAnalytics] = useState<DashboardData | null>(null);
+  const [loading, setLoading] = useState(false);
 
-  // Use shared dark mode context instead of local state
   const { darkMode, toggleDarkMode } = useDarkMode();
 
   useEffect(() => {
@@ -28,68 +32,56 @@ const Dashboard = () => {
     return () => clearInterval(interval);
   }, []);
 
-  // Fixed stats with proper color classes
+  useEffect(() => {
+    const fetchAnalytics = async () => {
+      try {
+        setLoading(true);
+        const response = (await getAnalytics()) as DashboardData;
+        setLoading(false);
+        if (!response) return;
+        console.log(response);
+        setAnalytics(response);
+      } catch (error) {
+        console.error('Error fetching users:', error);
+      }
+    };
+    fetchAnalytics();
+  }, []);
+
   const stats = [
     {
       title: 'Total Users',
-      value: '12,847',
-      change: '+12.5%',
-      trend: 'up',
+      value: analytics ? analytics.totalUsers.toLocaleString() : '-',
       icon: Users,
       bgColor: 'bg-blue-50 dark:bg-blue-900',
       iconColor: 'text-blue-600 dark:text-blue-400',
     },
     {
       title: 'Active Ads',
-      value: '234',
-      change: '+8.2%',
-      trend: 'up',
+      value: analytics ? analytics.activeAds.toLocaleString() : '-',
       icon: PlayCircle,
       bgColor: 'bg-green-50 dark:bg-green-900',
       iconColor: 'text-green-600 dark:text-green-400',
     },
     {
       title: 'Total Revenue',
-      value: 'Rs 2,45,680',
-      change: '+15.3%',
-      trend: 'up',
+      value: analytics ? `Rs ${analytics.totalRevenue}` : '-',
       icon: DollarSign,
       bgColor: 'bg-purple-50 dark:bg-purple-900',
       iconColor: 'text-purple-600 dark:text-purple-400',
     },
     {
       title: 'Ad Views Today',
-      value: '45,892',
-      change: '-2.1%',
-      trend: 'down',
+      value: analytics ? analytics.adViewsToday.toLocaleString() : '-',
       icon: Eye,
       bgColor: 'bg-orange-50 dark:bg-orange-900',
       iconColor: 'text-orange-600 dark:text-orange-400',
     },
   ];
 
-  const recentAds = [
-    {
-      id: 1,
-      title: 'Health Supplement Campaign',
-      views: 2000,
-      paidToUsers: 2000,
-      revenue: 10000,
-      profit: 8000,
-      date: '2024/02/11',
-      status: 'active',
-    },
-    {
-      id: 2,
-      title: 'Add Clinic Promo',
-      views: 800,
-      paidToUsers: 800,
-      revenue: 4000,
-      profit: 3200,
-      date: '2024/03/25',
-      status: 'completed',
-    },
-  ];
+  if (loading) {
+    return <Loader />;
+  }
 
   return (
     <div className="relative min-h-screen p-8 transition-colors duration-300 bg-gray-50 dark:bg-gray-900">
@@ -178,33 +170,21 @@ const Dashboard = () => {
           return (
             <div
               key={index}
-              className="p-6 transition-all duration-200 bg-white border border-gray-100 shadow-sm dark:bg-gray-800 rounded-xl dark:border-gray-700 hover:shadow-lg hover:transform hover:scale-105"
+              className="flex items-center p-6 space-x-4 transition-all duration-200 bg-white border border-gray-100 shadow-sm dark:bg-gray-800 rounded-xl dark:border-gray-700 hover:shadow-lg hover:transform hover:scale-105"
             >
               <div className="flex items-center justify-between mb-4">
                 <div className={`p-3 rounded-lg ${stat.bgColor}`}>
                   <Icon className={`w-6 h-6 ${stat.iconColor}`} />
                 </div>
-                <div
-                  className={`flex items-center text-sm font-medium ${
-                    stat.trend === 'up'
-                      ? 'text-green-600 dark:text-green-400'
-                      : 'text-red-600 dark:text-red-400'
-                  }`}
-                >
-                  {stat.trend === 'up' ? (
-                    <ArrowUpRight className="w-4 h-4" />
-                  ) : (
-                    <ArrowDownRight className="w-4 h-4" />
-                  )}
-                  {stat.change}
-                </div>
               </div>
-              <h3 className="mb-1 text-2xl font-bold text-gray-900 transition-colors dark:text-white">
-                {stat.value}
-              </h3>
-              <p className="text-sm text-gray-600 transition-colors dark:text-gray-400">
-                {stat.title}
-              </p>
+              <div>
+                <p className="text-sm text-gray-600 transition-colors dark:text-gray-400">
+                  {stat.title}
+                </p>
+                <h3 className="mb-1 text-2xl font-bold text-gray-900 transition-colors dark:text-white">
+                  {stat.value}
+                </h3>
+              </div>
             </div>
           );
         })}
@@ -223,7 +203,7 @@ const Dashboard = () => {
             </button>
           </div>
           <div className="space-y-4">
-            {recentAds.map((ad) => (
+            {analytics?.recentAds.map((ad) => (
               <div
                 key={ad.id}
                 className="p-4 transition-colors border border-gray-100 rounded-lg dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700"
@@ -246,25 +226,25 @@ const Dashboard = () => {
                   <div>
                     Views:{' '}
                     <span className="font-medium text-gray-900 dark:text-white">
-                      {ad.views.toLocaleString()}
+                      {ad.actual_views || 0}
                     </span>
                   </div>
                   <div>
                     Revenue:{' '}
                     <span className="font-medium text-gray-900 dark:text-white">
-                      Rs {ad.revenue.toLocaleString()}
+                      Rs {ad.budget || 0}
                     </span>
                   </div>
                   <div>
                     Paid to Users:{' '}
                     <span className="font-medium text-gray-900 dark:text-white">
-                      Rs {ad.paidToUsers.toLocaleString()}
+                      Rs {ad.spent_amount || 0}
                     </span>
                   </div>
                   <div>
                     Profit:{' '}
                     <span className="font-medium text-green-600 dark:text-green-400">
-                      Rs {ad.profit.toLocaleString()}
+                      Rs {parseInt(ad.budget) - parseInt(ad.spent_amount) || 0}
                     </span>
                   </div>
                 </div>
