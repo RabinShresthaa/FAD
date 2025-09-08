@@ -73,7 +73,6 @@ export class Database {
        AND verification_code = ?`,
       [userId, code]
     );
-    console.log(rows);
 
     if ((rows as any[]).length > 0) {
       await pool.execute(
@@ -268,6 +267,9 @@ export class Database {
     full_duration: number;
     device_type?: string;
     ip_address?: string;
+    completion_percentage: number;
+    quality_watched?: string | null;
+    is_completed: boolean;
   }) {
     const {
       user_id,
@@ -276,6 +278,9 @@ export class Database {
       full_duration,
       device_type,
       ip_address,
+      completion_percentage,
+      quality_watched = "1080P",
+      is_completed,
     } = data;
 
     const [campaignRows] = await pool.execute(
@@ -287,26 +292,12 @@ export class Database {
       throw new Error("Campaign not found");
     const campaign = (campaignRows as any)[0];
 
-    let completion_percentage = 0;
-    let is_completed = 0;
-
-    if (campaign.ad_type === "video") {
-      completion_percentage = Math.min(
-        (view_duration / full_duration) * 100,
-        100
-      );
-      is_completed = completion_percentage === 100 ? 1 : 0;
-    } else {
-      completion_percentage = 100;
-      is_completed = 1;
-    }
-
     const earnings = (campaign.cost_per_view * completion_percentage) / 100;
 
     await pool.execute(
       `INSERT INTO user_ad_views 
-       (user_id, campaign_id, view_duration, full_duration, completion_percentage, device_type, ip_address, is_completed, earnings, view_date)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, CURDATE())`,
+       (user_id, campaign_id, view_duration, full_duration, completion_percentage, device_type, ip_address, is_completed, earnings, view_date,quality_watched)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, CURDATE(),?)`,
       [
         user_id,
         campaign_id,
@@ -317,6 +308,7 @@ export class Database {
         ip_address || null,
         is_completed,
         earnings,
+        quality_watched,
       ]
     );
 
@@ -338,5 +330,45 @@ export class Database {
     );
 
     return { earnings, completion_percentage, is_completed };
+  }
+
+  static async getTotalUsers() {
+    const [result] = await pool.execute(
+      "SELECT COUNT(*) as totalUsers FROM users"
+    );
+    return (result as any)[0].totalUsers;
+  }
+
+  static async getActiveAds() {
+    const [result] = await pool.execute(
+      "SELECT COUNT(*) as activeAds FROM ad_campaigns WHERE status = ?",
+      ["active"]
+    );
+    return (result as any)[0].activeAds;
+  }
+
+  static async getTotalRevenue() {
+    const [result] = await pool.execute(
+      "SELECT SUM(budget) as totalRevenue FROM ad_campaigns"
+    );
+    return (result as any)[0].totalRevenue || 0;
+  }
+
+  static async getAdViewsToday() {
+    const [result] = await pool.execute(
+      "SELECT SUM(actual_views) as adViewsToday FROM ad_campaigns WHERE DATE(created_at) = CURDATE()"
+    );
+    return (result as any)[0].adViewsToday || 0;
+  }
+
+  static async getRecentAds() {
+    const [result] = await pool.execute(
+      `SELECT id, title, actual_views as views, budget as revenue, 
+              spent_amount as paidToUsers, (budget - spent_amount) as profit, status 
+       FROM ad_campaigns
+       ORDER BY created_at DESC
+       LIMIT 5`
+    );
+    return result as any[];
   }
 }

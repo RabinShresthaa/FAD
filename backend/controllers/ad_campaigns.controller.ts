@@ -25,7 +25,6 @@ export const createAd = async (req: Request, res: Response) => {
       content_url = path.join(req.file.destination, req.file.filename);
       file_size = req.file.size;
     }
-    console.log(facilityId, title, ad_type, budget, target_views);
 
     const adId = await Database.createAdCampaign({
       facility_id: facilityId,
@@ -57,6 +56,9 @@ export const createAdViewRecord = async (req: Request, res: Response) => {
     full_duration,
     device_type,
     ip_address,
+    completion_percentage,
+    quality_watched,
+    is_completed,
   } = req.body;
 
   if (
@@ -75,11 +77,14 @@ export const createAdViewRecord = async (req: Request, res: Response) => {
       full_duration,
       device_type,
       ip_address,
+      completion_percentage,
+      quality_watched,
+      is_completed,
     });
-    res.json({ message: "Ad view recorded", ...result });
+    res.json({ success: true, message: "Ad view recorded", ...result });
   } catch (err: any) {
     console.error(err);
-    res.status(500).json({ message: "Server error", error: err.message });
+    res.json({ success: false, message: "Server error", error: err.message });
   }
 };
 
