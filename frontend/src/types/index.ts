@@ -53,3 +53,15 @@ export interface Ad {
   updated_at: string;
   facility_name: string;
 }
+
+export interface ViewAdType {
+  user_id: number;
+  campaign_id?: number;
+  view_duration: number;
+  full_duration: number;
+  completion_percentage: number;
+  quality_watched: string | null;
+  device_type: 'mobile' | 'desktop';
+  ip_address: string;
+  is_completed: boolean;
+}

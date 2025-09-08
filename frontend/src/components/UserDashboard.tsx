@@ -16,12 +16,14 @@ import { useNavigate } from 'react-router-dom';
 import { useDarkMode } from '../contexts/ThemeContext';
 import toast from 'react-hot-toast';
 import { useAuth } from '../contexts/AuthContext';
+import { createViewAd, getAds } from '../actions/ads';
+import { Ad, ViewAdType } from '../types';
 
 export default function UserDashboard() {
   const navigate = useNavigate();
   const { darkMode, toggleDarkMode } = useDarkMode();
   const { logout, user } = useAuth();
-  const [currentVideoIndex, setCurrentVideoIndex] = useState(0);
+  const [currentMediaIndex, setCurrentMediaIndex] = useState(0);
   type VideoQuality = '360p' | '720p' | '1080p' | '4K';
   const [selectedQuality, setSelectedQuality] = useState<VideoQuality>('1080p');
 
@@ -31,47 +33,35 @@ export default function UserDashboard() {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [viewDuration, setViewDuration] = useState(0);
   const [ipAddress, setIpAddress] = useState('');
+  const [mediaList, setMediaList] = useState<Ad[] | null>(null);
 
-  // Mock logged-in user info (replace with your login logic)
+  // Mock media array (video or image)
+  // const mediaList = [
+  //   {
+  //     id: 1,
+  //     title: 'ADES Video 1',
+  //     ades: 1240,
+  //     type: 'video',
+  //     url: 'https://www.w3schools.com/html/mov_bbb.mp4',
+  //   },
+  //   {
+  //     id: 2,
+  //     title: 'ADES Image 1',
+  //     ades: 800,
+  //     type: 'image',
+  //     url: 'https://www.w3schools.com/html/pic_trulli.jpg',
+  //   },
+  //   {
+  //     id: 3,
+  //     title: 'ADES Video 2',
+  //     ades: 1320,
+  //     type: 'video',
+  //     url: 'https://www.w3schools.com/html/movie.mp4',
+  //   },
+  // ];
 
-  const videos = [
-    {
-      id: 1,
-      title: 'ADES Video 1',
-      ades: 1240,
-      sources: {
-        '360p': 'https://www.w3schools.com/html/mov_bbb.mp4',
-        '720p': 'https://www.w3schools.com/html/movie.mp4',
-        '1080p': 'https://www.w3schools.com/html/mov_bbb.mp4',
-        '4K': 'https://www.w3schools.com/html/movie.mp4',
-      },
-    },
-    {
-      id: 2,
-      title: 'ADES Video 2',
-      ades: 1320,
-      sources: {
-        '360p': 'https://www.w3schools.com/html/movie.mp4',
-        '720p': 'https://www.w3schools.com/html/mov_bbb.mp4',
-        '1080p': 'https://www.w3schools.com/html/movie.mp4',
-        '4K': 'https://www.w3schools.com/html/mov_bbb.mp4',
-      },
-    },
-    {
-      id: 3,
-      title: 'ADES Video 3',
-      ades: 980,
-      sources: {
-        '360p': 'https://www.w3schools.com/html/mov_bbb.mp4',
-        '720p': 'https://www.w3schools.com/html/movie.mp4',
-        '1080p': 'https://www.w3schools.com/html/mov_bbb.mp4',
-        '4K': 'https://www.w3schools.com/html/movie.mp4',
-      },
-    },
-  ];
-
-  const currentVideo = videos[currentVideoIndex];
-  const currentSrc = currentVideo.sources[selectedQuality];
+  const currentMedia = mediaList && mediaList[currentMediaIndex];
+  const isVideo = currentMedia && currentMedia.ad_type === 'video';
 
   // Detect IP Address
   useEffect(() => {
@@ -81,8 +71,9 @@ export default function UserDashboard() {
       .catch(() => setIpAddress(''));
   }, []);
 
-  // Track video view duration in seconds
+  // Track video view duration
   useEffect(() => {
+    if (!isVideo) return;
     const video = videoRef.current;
     if (!video) return;
 
@@ -93,10 +84,7 @@ export default function UserDashboard() {
         setViewDuration(video.currentTime);
       }, 1000);
     };
-
-    const stopTracking = () => {
-      clearInterval(interval);
-    };
+    const stopTracking = () => clearInterval(interval);
 
     video.addEventListener('play', startTracking);
     video.addEventListener('pause', stopTracking);
@@ -108,53 +96,73 @@ export default function UserDashboard() {
       video.removeEventListener('ended', stopTracking);
       clearInterval(interval);
     };
-  }, [currentVideoIndex]);
+  }, [currentMediaIndex, isVideo]);
 
-  // Send ad view data to backend
   const handleSendAdView = async () => {
+    if (!user) return;
+
+    let fullDuration = 0;
+    let durationWatched = 0;
+    let completionPercentage = 0;
+
+    if (isVideo && videoRef.current) {
+      fullDuration = Math.floor(videoRef.current.duration || 0);
+      durationWatched = Math.floor(viewDuration);
+      completionPercentage = fullDuration
+        ? parseFloat(((durationWatched / fullDuration) * 100).toFixed(2))
+        : 0;
+    } else if (!isVideo) {
+      // For images, mark full duration as 1 second and completion 100%
+      fullDuration = 1;
+      durationWatched = 1;
+      completionPercentage = 100;
+    }
+
+    const payload = {
+      user_id: user.id,
+      campaign_id: currentMedia?.id,
+      view_duration: durationWatched,
+      full_duration: fullDuration,
+      completion_percentage: completionPercentage,
+      quality_watched: isVideo ? selectedQuality : null,
+      device_type: /Mobi|Android/i.test(navigator.userAgent)
+        ? 'mobile'
+        : 'desktop',
+      ip_address: ipAddress,
+      is_completed: completionPercentage >= 90 ? true : false,
+    };
+
     try {
-      const payload = {
-        user_id: user?.id,
-        campaign_id: currentVideo.id,
-        view_duration: Math.floor(viewDuration),
-        full_duration: Math.floor(videoRef.current?.duration || 0),
-        device_type: /Mobi|Android/i.test(navigator.userAgent)
-          ? 'mobile'
-          : 'desktop',
-        ip_address: ipAddress,
+      const res = (await createViewAd(payload as ViewAdType)) as {
+        success: boolean;
+        message: string;
       };
-      console.log(payload);
-
-      const res = await fetch('http://localhost:5000/ad/view', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
-
-      const data = await res.json();
-      console.log('Ad view recorded:', data);
+      if (res?.success) {
+        console.log('ADES earned successfully!');
+      } else {
+        console.error(res?.message || 'Failed to record ad view.');
+      }
     } catch (err) {
-      console.error(err);
+      console.error('Failed to send ad view:', err);
     }
   };
 
   const handleLogout = () => {
     logout();
-
     toast.success('Logged out successfully!');
     navigate('/');
   };
 
-  const handleNextVideo = () => {
-    handleSendAdView(); // send data for current video
-    setCurrentVideoIndex((prevIndex) => (prevIndex + 1) % videos.length);
+  const handleNextMedia = () => {
+    handleSendAdView();
+    setCurrentMediaIndex((prev) => (prev + 1) % mediaList?.length!);
     setSelectedQuality('1080p');
     setViewDuration(0);
   };
 
-  const handleQualityChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    setSelectedQuality(e.target.value as VideoQuality);
-  };
+  // const handleQualityChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+  //   setSelectedQuality(e.target.value as VideoQuality);
+  // };
 
   const toggleReferIcons = () => {
     setShowReferIcons((prev) => !prev);
@@ -166,6 +174,18 @@ export default function UserDashboard() {
     if (!showWalletIcons) setShowReferIcons(false);
   };
 
+  useEffect(() => {
+    const fetchAds = async () => {
+      const res = (await getAds()) as Ad[];
+      if (!res) {
+        toast.error('Something went wrong. Please try again.');
+        return;
+      }
+      setMediaList(res);
+    };
+    fetchAds();
+  }, []);
+
   return (
     <div
       className={
@@ -174,7 +194,7 @@ export default function UserDashboard() {
           : 'bg-white text-gray-900 min-h-screen flex flex-col items-center p-6 relative'
       }
     >
-      {/* Enhanced Floating FAD Logo - Top Right */}
+      {/* Floating Logos */}
       <div className="fixed z-40 top-6 right-6">
         <div
           className={`absolute inset-0 rounded-full animate-ping opacity-20 ${
@@ -195,8 +215,6 @@ export default function UserDashboard() {
           style={{ pointerEvents: 'none' }}
         />
       </div>
-
-      {/* Enhanced Floating FAD Logo - Top Left */}
       <div className="fixed z-40 top-6 left-6">
         <div
           className={`absolute inset-0 rounded-full animate-ping opacity-20 ${
@@ -217,7 +235,6 @@ export default function UserDashboard() {
           style={{ pointerEvents: 'none' }}
         />
       </div>
-
       {/* Header */}
       <div className="flex items-center justify-between w-full max-w-4xl mb-6">
         <h1 className="text-3xl font-bold text-green-400">
@@ -255,8 +272,6 @@ export default function UserDashboard() {
           </button>
         </div>
       </div>
-
-      {/* Image Ad and Video Ad Buttons */}
       <div className="flex w-full max-w-4xl gap-4 mb-6">
         <button
           onClick={() => toast.success('🎨 Image Ad feature coming soon!')}
@@ -269,7 +284,6 @@ export default function UserDashboard() {
           <Image size={24} className="text-green-500" />
           <span className="text-lg font-semibold">Image Ad</span>
         </button>
-
         <button
           onClick={() => toast.success('🎬 Video Ad feature coming soon!')}
           className={`flex-1 flex items-center justify-center gap-3 py-4 px-6 rounded-2xl border-2 border-dashed transition-all duration-300 ${
@@ -282,8 +296,6 @@ export default function UserDashboard() {
           <span className="text-lg font-semibold">Video Ad</span>
         </button>
       </div>
-
-      {/* Social Icons */}
       {showReferIcons && (
         <div
           className={`flex gap-8 mb-6 ${
@@ -299,12 +311,10 @@ export default function UserDashboard() {
             <span className="mt-1 text-sm">Instagram</span>
           </div>
           <div className="flex flex-col items-center transition-colors cursor-pointer hover:text-teal-400">
-            <Video size={36} />
-            <span className="mt-1 text-sm">TikTok</span>
+            <Video size={36} /> <span className="mt-1 text-sm">TikTok</span>
           </div>
         </div>
       )}
-
       {showWalletIcons && (
         <div
           className={`flex gap-8 mb-6 ${
@@ -312,69 +322,79 @@ export default function UserDashboard() {
           }`}
         >
           <div className="flex flex-col items-center transition-colors cursor-pointer hover:text-red-600">
-            <CreditCard size={36} />
-            <span className="mt-1 text-sm">eSewa</span>
+            <CreditCard size={36} /> <span className="mt-1 text-sm">eSewa</span>
           </div>
           <div className="flex flex-col items-center transition-colors cursor-pointer hover:text-purple-600">
             <CreditCard size={36} />
             <span className="mt-1 text-sm">Khalti</span>
           </div>
           <div className="flex flex-col items-center transition-colors cursor-pointer hover:text-green-600">
-            <CreditCard size={36} />
-            <span className="mt-1 text-sm">Bank</span>
+            <CreditCard size={36} /> <span className="mt-1 text-sm">Bank</span>
           </div>
         </div>
       )}
-
-      {/* Video Card */}
+      {/* Media Card */}
       <div className="w-full max-w-2xl bg-gradient-to-br from-green-500 via-teal-600 to-blue-600 rounded-2xl p-6 shadow-lg flex flex-col justify-between min-h-[450px]">
         <h2 className="mb-2 text-2xl font-semibold text-white">
-          {currentVideo.title}
+          {currentMedia?.title}
         </h2>
         <p className="mb-4 text-sm text-green-100">
-          You currently have{' '}
-          <span className="font-bold text-yellow-300">
-            {currentVideo.ades} ADES
-          </span>
-          .
+          You currently have
+          <span className="font-bold text-yellow-300">{0} ADES</span>.
         </p>
-        <div className="self-end mb-3">
-          <label className="mr-2 font-semibold text-white">Quality:</label>
-          <select
-            value={selectedQuality}
-            onChange={handleQualityChange}
-            className="px-3 py-2 font-semibold text-black rounded-md"
-          >
-            {Object.keys(currentVideo.sources).map((quality) => (
-              <option key={quality} value={quality}>
-                {quality === '4K' ? '4K Ultra HD' : quality + ' HD'}
-              </option>
-            ))}
-          </select>
-        </div>
-        <video
-          ref={videoRef}
-          className="rounded-lg w-full h-[400px] object-cover"
-          key={currentSrc}
-          src={currentSrc}
-          controls
-          autoPlay
-          onEnded={handleSendAdView} // send data when video ends
-        />
+
+        {/* Video Quality Selector
+        {isVideo && (
+          <div className="self-end mb-3">
+            <label className="mr-2 font-semibold text-white">Quality:</label>
+            <select
+              value={selectedQuality}
+              onChange={handleQualityChange}
+              className="px-3 py-2 font-semibold text-black rounded-md"
+            >
+              {['360p', '720p', '1080p', '4K'].map((q) => (
+                <option key={q} value={q}>
+                  {q === '4K' ? '4K Ultra HD' : q + ' HD'}
+                </option>
+              ))}
+            </select>
+          </div>
+        )} */}
+
+        {/* Media Display */}
+
+        {isVideo && currentMedia ? (
+          <video
+            ref={videoRef}
+            className="rounded-lg w-full h-[400px] object-cover"
+            src={import.meta.env.VITE_BACKEND_URL + currentMedia.content_url}
+            controls
+            autoPlay
+            onEnded={handleSendAdView}
+          />
+        ) : (
+          <img
+            src={import.meta.env.VITE_BACKEND_URL + currentMedia?.content_url}
+            alt={currentMedia?.title}
+            className="rounded-lg w-full h-[400px] object-cover"
+            onLoad={handleSendAdView}
+          />
+        )}
+
         <button
-          onClick={handleNextVideo}
+          onClick={handleNextMedia}
           className="flex items-center self-center gap-2 px-4 py-2 mt-6 font-semibold text-green-600 transition bg-white rounded-xl hover:bg-gray-100"
         >
           <Play size={18} /> Play Next
         </button>
       </div>
-      {/* User Info Footer */}
+      {/* Footer */}
       <div className="mt-8 text-center">
         <p className="font-medium text-green-400">
-          🎉 Welcome to your User Dashboard! Start earning ADES by watching ads.
+          🎉 Welcome to your User Dashboard! Start earning ADES by viewing
+          media.
         </p>
       </div>
-
       {/* Floating Animations */}
       <style>{`
         @keyframes floatUpEnhanced {
@@ -386,16 +406,6 @@ export default function UserDashboard() {
         }
         .animate-floatUpEnhanced {
           animation: floatUpEnhanced 4s ease-in-out infinite;
-        }
-        @keyframes floatUpEnhancedDelay {
-          0% { transform: translateY(-10px) rotate(-1deg) scale(1.02); }
-          25% { transform: translateY(-2px) rotate(1deg) scale(1); }
-          50% { transform: translateY(-20px) rotate(-2deg) scale(1.05); }
-          75% { transform: translateY(-12px) rotate(2deg) scale(1.03); }
-          100% { transform: translateY(-10px) rotate(-1deg) scale(1.02); }
-        }
-        .animate-floatUpEnhancedDelay {
-          animation: floatUpEnhancedDelay 4.5s ease-in-out infinite;
         }
       `}</style>
     </div>

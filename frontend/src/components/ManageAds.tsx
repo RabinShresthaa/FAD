@@ -344,7 +344,6 @@ const ManageAds = () => {
 
   const handleUpdateAd = async (adData: Partial<Ad>, uploadedFile?: File) => {
     if (!ads) return;
-    console.log(adData);
 
     const formData = new FormData();
     formData.append('title', adData.title!);

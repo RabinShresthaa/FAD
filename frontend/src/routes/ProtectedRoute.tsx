@@ -11,7 +11,6 @@ const ProtectedRoute = ({
   checkAuth,
   redirectPath,
 }: ProtectedRouteProps) => {
-  console.log(checkAuth());
   return checkAuth() ? children : <Navigate to={redirectPath} replace />;
 };
 

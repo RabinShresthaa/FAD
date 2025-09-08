@@ -1,3 +1,4 @@
+import { ViewAdType } from '../../types';
 import axiosInstance from '../../utils/axios.util';
 
 export const getAds = async () => {
@@ -16,6 +17,15 @@ export const createAds = async (formData: FormData) => {
         'Content-Type': 'multipart/form-data',
       },
     });
+    return response.data;
+  } catch (error) {
+    throw error;
+  }
+};
+
+export const createViewAd = async (viewAd: ViewAdType) => {
+  try {
+    const response = await axiosInstance.post(`/ads/view`, viewAd);
     return response.data;
   } catch (error) {
     throw error;

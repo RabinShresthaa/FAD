@@ -9,6 +9,7 @@ import DashboardLayout from '../components/DashboardLayout';
 import UserDashboard from '../components/UserDashboard';
 import ProtectedRoute from './ProtectedRoute';
 import { useRoleCheck } from '../utils/auth.util';
+import PublicRoute from './PublicRoute';
 
 const AppRoutes = () => {
   const { isAdminLoggedIn, isUserLoggedIn } = useRoleCheck();
@@ -33,7 +34,14 @@ const AppRoutes = () => {
           }
         />
 
-        <Route path="/" element={<Login />} />
+        <Route
+          path="/"
+          element={
+            <PublicRoute>
+              <Login />
+            </PublicRoute>
+          }
+        />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </Router>

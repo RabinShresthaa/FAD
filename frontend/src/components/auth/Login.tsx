@@ -79,7 +79,7 @@ const RotatingWords = () => {
   );
 };
 
-const defaultCodeSet = ['', '', '', '', '', ''];
+const defaultCodeSet = Array(6).fill('');
 export default function Login() {
   const navigate = useNavigate();
   const [isLoading, setIsLoading] = useState(false);
