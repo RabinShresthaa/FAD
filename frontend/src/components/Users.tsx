@@ -15,9 +15,11 @@ import {
   X,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { User } from '../types';
+import { User, UserStats } from '../types';
 import { getUsers } from '../actions/users';
 import { formatDate, formatTime } from '../utils';
+import { getUserAnalytics } from '../actions/analytics';
+import Loader from './Loader';
 
 const UserView = ({
   isOpen,
@@ -183,6 +185,8 @@ const Users = () => {
   const [users, setUsers] = useState<User[] | null>(null);
   const [showViewModal, setShowViewModal] = useState(false);
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [analytics, setAnalytics] = useState<UserStats | null>(null);
 
   const filteredUsers = users?.filter((user) => {
     const matchesSearch =
@@ -225,6 +229,22 @@ const Users = () => {
     fetchUsers();
   }, []);
 
+  useEffect(() => {
+    const fetchAnalytics = async () => {
+      try {
+        setLoading(true);
+        const response = (await getUserAnalytics()) as UserStats;
+        setLoading(false);
+        if (!response) return;
+        setAnalytics(response);
+      } catch (error) {
+        console.error('Error fetching users:', error);
+      }
+    };
+    fetchAnalytics();
+  }, []);
+
+  if (loading) return <Loader />;
   return (
     <div className="p-8 text-gray-900 dark:text-gray-100">
       {/* Header */}
@@ -242,25 +262,25 @@ const Users = () => {
         {[
           {
             label: 'Total Users',
-            value: '12,847',
+            value: analytics ? analytics.totalUsers : '-',
             icon: <UserCheck className="w-6 h-6 text-blue-600" />,
             bg: 'bg-blue-50 dark:bg-blue-900',
           },
           {
             label: 'Active Users',
-            value: '11,234',
+            value: analytics ? analytics.activeUsers : '-',
             icon: <UserCheck className="w-6 h-6 text-green-600" />,
             bg: 'bg-green-50 dark:bg-green-900',
           },
           {
             label: 'Suspended',
-            value: '156',
+            value: analytics ? analytics.suspendedUsers : '-',
             icon: <UserX className="w-6 h-6 text-red-600" />,
             bg: 'bg-red-50 dark:bg-red-900',
           },
           {
             label: 'Total Payouts',
-            value: 'Rs 4,56,780',
+            value: analytics ? analytics.totalPayouts : '-',
             icon: <Wallet className="w-6 h-6 text-purple-600" />,
             bg: 'bg-purple-50 dark:bg-purple-900',
           },

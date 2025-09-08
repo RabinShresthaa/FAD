@@ -21,3 +21,14 @@ export const getAnalytics = async (req: Request, res: Response) => {
     res.status(500).json({ message: "Server Error", error });
   }
 };
+
+export const getUserAnalytics = async (req: Request, res: Response) => {
+  try {
+    const userStats = await Database.getUserStats();
+
+    res.json(userStats);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: "Server Error", error });
+  }
+};

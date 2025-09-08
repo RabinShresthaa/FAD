@@ -370,4 +370,28 @@ export class Database {
     );
     return result as any[];
   }
+
+  static async getUserStats() {
+    const [rows] = await pool.execute(
+      `SELECT 
+       COUNT(*) AS totalUsers,
+       SUM(CASE WHEN status = 'active' THEN 1 ELSE 0 END) AS activeUsers,
+       SUM(CASE WHEN status = 'suspended' THEN 1 ELSE 0 END) AS suspendedUsers,
+       (
+         SELECT COALESCE(SUM(earnings), 0) 
+         FROM user_ad_views 
+         WHERE is_paid = 1
+       ) AS totalPayouts
+     FROM users`
+    );
+
+    const result = (rows as any)[0];
+
+    return {
+      totalUsers: Number(result.totalUsers),
+      activeUsers: Number(result.activeUsers),
+      suspendedUsers: Number(result.suspendedUsers),
+      totalPayouts: Number(result.totalPayouts),
+    };
+  }
 }

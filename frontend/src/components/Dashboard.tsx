@@ -1,18 +1,8 @@
-import {
-  ArrowDownRight,
-  ArrowUpRight,
-  DollarSign,
-  Eye,
-  Moon,
-  PlayCircle,
-  Sun,
-  Users,
-} from 'lucide-react';
+import { DollarSign, Eye, Moon, PlayCircle, Sun, Users } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { useDarkMode } from '../contexts/ThemeContext';
 import { getAnalytics } from '../actions/analytics';
+import { useDarkMode } from '../contexts/ThemeContext';
 import { DashboardData } from '../types';
-import { set } from 'zod';
 import Loader from './Loader';
 
 const rotatingWords = ['happening', 'growing', 'advancing', 'exciting'];
@@ -39,7 +29,6 @@ const Dashboard = () => {
         const response = (await getAnalytics()) as DashboardData;
         setLoading(false);
         if (!response) return;
-        console.log(response);
         setAnalytics(response);
       } catch (error) {
         console.error('Error fetching users:', error);

@@ -73,3 +73,10 @@ export interface DashboardData {
   adViewsToday: number;
   recentAds: Ad[];
 }
+
+export interface UserStats {
+  totalUsers: number;
+  activeUsers: number;
+  suspendedUsers: number;
+  totalPayouts: number;
+}

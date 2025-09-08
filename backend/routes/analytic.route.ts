@@ -1,7 +1,11 @@
 const express = require("express");
 const router = express.Router();
-import { getAnalytics } from "../controllers/analytic.controller";
+import {
+  getAnalytics,
+  getUserAnalytics,
+} from "../controllers/analytic.controller";
 
 router.get("/", getAnalytics);
+router.get("/user", getUserAnalytics);
 
 module.exports = router;
