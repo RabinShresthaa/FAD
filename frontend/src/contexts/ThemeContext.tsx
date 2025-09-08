@@ -1,9 +1,9 @@
 import {
   createContext,
+  ReactNode,
   useContext,
   useEffect,
   useState,
-  ReactNode,
 } from 'react';
 
 interface DarkModeContextType {

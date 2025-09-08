@@ -16,6 +16,7 @@ import { formatTime } from '../../utils';
 import SignupForm from '../forms/SignupForm';
 import LoginForm from '../forms/LoginForm';
 import { User } from '../../types';
+import { useAuth } from '../../contexts/AuthContext';
 
 const resetSchema = z.object({
   email: z.string().email({ message: 'Please enter a valid email address' }),
@@ -92,6 +93,8 @@ export default function Login() {
   const [timer, setTimer] = useState(300);
   const [canResend, setCanResend] = useState(false);
 
+  const { login } = useAuth();
+
   const {
     register: resetRegister,
     handleSubmit: handleResetSubmit,
@@ -123,13 +126,21 @@ export default function Login() {
         message?: string;
         needsVerification?: boolean;
         user: User;
+        token?: string;
       };
 
       if (result.success) {
+        login(result.token!, {
+          id: result.user.id,
+          name: result.user.name,
+          is_verified: result.user.is_verified === 1,
+          role: result.user.role,
+          email: result.user.email,
+        });
         toast.success('Login successful! Redirecting...');
         if (result.user.role === 'admin') {
-          navigate('/admin-dashboard');
-        } else navigate('/dashboard');
+          navigate('/dashboard');
+        } else navigate('/user-dashboard');
       } else if (result.needsVerification) {
         setCurrentEmail(data.email);
         setShowVerificationForm(true);

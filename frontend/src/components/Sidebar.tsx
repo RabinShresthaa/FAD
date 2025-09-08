@@ -11,7 +11,7 @@ import {
 } from 'lucide-react';
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useDarkMode } from '../contexts/ThemeContext';
+import { useAuth } from '../contexts/AuthContext';
 
 interface SidebarProps {
   activeTab: string;
@@ -20,7 +20,7 @@ interface SidebarProps {
 
 const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab }) => {
   const navigate = useNavigate();
-  const { darkMode } = useDarkMode();
+  const { logout } = useAuth();
 
   const menuItems = [
     { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -34,9 +34,8 @@ const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab }) => {
   ];
 
   const handleLogout = () => {
-    // Add confirmation dialog for better UX
     if (window.confirm('Are you sure you want to logout?')) {
-      localStorage.removeItem('loggedIn');
+      logout();
       navigate('/');
     }
   };

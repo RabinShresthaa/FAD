@@ -49,12 +49,45 @@ export const createAd = async (req: Request, res: Response) => {
   }
 };
 
+export const createAdViewRecord = async (req: Request, res: Response) => {
+  const {
+    user_id,
+    campaign_id,
+    view_duration,
+    full_duration,
+    device_type,
+    ip_address,
+  } = req.body;
+
+  if (
+    !user_id ||
+    !campaign_id ||
+    view_duration == null ||
+    full_duration == null
+  ) {
+    return res.status(400).json({ message: "Missing required fields" });
+  }
+  try {
+    const result = await Database.recordAdView({
+      user_id,
+      campaign_id,
+      view_duration,
+      full_duration,
+      device_type,
+      ip_address,
+    });
+    res.json({ message: "Ad view recorded", ...result });
+  } catch (err: any) {
+    console.error(err);
+    res.status(500).json({ message: "Server error", error: err.message });
+  }
+};
+
 export const updateAd = async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
     const { title, ad_type, budget, target_views, status } = req.body;
 
-    // Get existing ad
     const ad = await Database.getAdById(parseInt(id));
     if (!ad) {
       return res.status(404).json({ message: "Ad not found" });
@@ -63,9 +96,7 @@ export const updateAd = async (req: Request, res: Response) => {
     let content_url = ad.content_url;
     let file_size = ad.file_size;
 
-    // ✅ If new file uploaded → delete old file + replace
     if (req.file) {
-      // Delete old file if exists
       if (ad.content_url && fs.existsSync(ad.content_url)) {
         fs.unlinkSync(ad.content_url);
       }
@@ -74,7 +105,6 @@ export const updateAd = async (req: Request, res: Response) => {
       file_size = req.file.size;
     }
 
-    // ✅ Update in DB
     const updated = await Database.updateAd(parseInt(id), {
       title,
       ad_type,

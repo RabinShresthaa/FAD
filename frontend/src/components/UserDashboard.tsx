@@ -11,12 +11,16 @@ import {
   Video,
   Wallet,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useDarkMode } from '../contexts/ThemeContext';
+import toast from 'react-hot-toast';
+import { useAuth } from '../contexts/AuthContext';
 
 export default function UserDashboard() {
   const navigate = useNavigate();
-  const [darkMode, setDarkMode] = useState(true);
+  const { darkMode, toggleDarkMode } = useDarkMode();
+  const { logout, user } = useAuth();
   const [currentVideoIndex, setCurrentVideoIndex] = useState(0);
   type VideoQuality = '360p' | '720p' | '1080p' | '4K';
   const [selectedQuality, setSelectedQuality] = useState<VideoQuality>('1080p');
@@ -24,8 +28,15 @@ export default function UserDashboard() {
   const [showReferIcons, setShowReferIcons] = useState(false);
   const [showWalletIcons, setShowWalletIcons] = useState(false);
 
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const [viewDuration, setViewDuration] = useState(0);
+  const [ipAddress, setIpAddress] = useState('');
+
+  // Mock logged-in user info (replace with your login logic)
+
   const videos = [
     {
+      id: 1,
       title: 'ADES Video 1',
       ades: 1240,
       sources: {
@@ -36,6 +47,7 @@ export default function UserDashboard() {
       },
     },
     {
+      id: 2,
       title: 'ADES Video 2',
       ades: 1320,
       sources: {
@@ -46,6 +58,7 @@ export default function UserDashboard() {
       },
     },
     {
+      id: 3,
       title: 'ADES Video 3',
       ades: 980,
       sources: {
@@ -57,24 +70,86 @@ export default function UserDashboard() {
     },
   ];
 
-  // ✅ FIXED: Complete logout function with proper cleanup
+  const currentVideo = videos[currentVideoIndex];
+  const currentSrc = currentVideo.sources[selectedQuality];
+
+  // Detect IP Address
+  useEffect(() => {
+    fetch('https://api.ipify.org?format=json')
+      .then((res) => res.json())
+      .then((data) => setIpAddress(data.ip))
+      .catch(() => setIpAddress(''));
+  }, []);
+
+  // Track video view duration in seconds
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+
+    let interval: ReturnType<typeof setInterval>;
+
+    const startTracking = () => {
+      interval = setInterval(() => {
+        setViewDuration(video.currentTime);
+      }, 1000);
+    };
+
+    const stopTracking = () => {
+      clearInterval(interval);
+    };
+
+    video.addEventListener('play', startTracking);
+    video.addEventListener('pause', stopTracking);
+    video.addEventListener('ended', stopTracking);
+
+    return () => {
+      video.removeEventListener('play', startTracking);
+      video.removeEventListener('pause', stopTracking);
+      video.removeEventListener('ended', stopTracking);
+      clearInterval(interval);
+    };
+  }, [currentVideoIndex]);
+
+  // Send ad view data to backend
+  const handleSendAdView = async () => {
+    try {
+      const payload = {
+        user_id: user?.id,
+        campaign_id: currentVideo.id,
+        view_duration: Math.floor(viewDuration),
+        full_duration: Math.floor(videoRef.current?.duration || 0),
+        device_type: /Mobi|Android/i.test(navigator.userAgent)
+          ? 'mobile'
+          : 'desktop',
+        ip_address: ipAddress,
+      };
+      console.log(payload);
+
+      const res = await fetch('http://localhost:5000/ad/view', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+
+      const data = await res.json();
+      console.log('Ad view recorded:', data);
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
   const handleLogout = () => {
-    // Clear all user-related data from localStorage
-    localStorage.removeItem('userLoggedIn');
-    localStorage.removeItem('authToken');
-    localStorage.removeItem('user');
-    localStorage.removeItem('loggedIn'); // Clear admin login too (just in case)
+    logout();
 
-    // Show success message
-    alert('✅ Logged out successfully!');
-
-    // Navigate to user login page
-    navigate('/userlogin');
+    toast.success('Logged out successfully!');
+    navigate('/');
   };
 
   const handleNextVideo = () => {
+    handleSendAdView(); // send data for current video
     setCurrentVideoIndex((prevIndex) => (prevIndex + 1) % videos.length);
     setSelectedQuality('1080p');
+    setViewDuration(0);
   };
 
   const handleQualityChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
@@ -90,9 +165,6 @@ export default function UserDashboard() {
     setShowWalletIcons((prev) => !prev);
     if (!showWalletIcons) setShowReferIcons(false);
   };
-
-  const currentVideo = videos[currentVideoIndex];
-  const currentSrc = currentVideo.sources[selectedQuality];
 
   return (
     <div
@@ -165,7 +237,7 @@ export default function UserDashboard() {
             <Wallet size={18} /> Claim Wallet
           </button>
           <button
-            onClick={() => setDarkMode(!darkMode)}
+            onClick={() => toggleDarkMode()}
             className="p-2 transition rounded-full hover:bg-gray-200 dark:hover:bg-gray-700"
           >
             {darkMode ? (
@@ -187,7 +259,7 @@ export default function UserDashboard() {
       {/* Image Ad and Video Ad Buttons */}
       <div className="flex w-full max-w-4xl gap-4 mb-6">
         <button
-          onClick={() => alert('🎨 Image Ad feature coming soon!')}
+          onClick={() => toast.success('🎨 Image Ad feature coming soon!')}
           className={`flex-1 flex items-center justify-center gap-3 py-4 px-6 rounded-2xl border-2 border-dashed transition-all duration-300 ${
             darkMode
               ? 'border-gray-600 bg-gray-800 hover:border-green-400 hover:bg-gray-700'
@@ -199,7 +271,7 @@ export default function UserDashboard() {
         </button>
 
         <button
-          onClick={() => alert('🎬 Video Ad feature coming soon!')}
+          onClick={() => toast.success('🎬 Video Ad feature coming soon!')}
           className={`flex-1 flex items-center justify-center gap-3 py-4 px-6 rounded-2xl border-2 border-dashed transition-all duration-300 ${
             darkMode
               ? 'border-gray-600 bg-gray-800 hover:border-purple-400 hover:bg-gray-700'
@@ -213,7 +285,11 @@ export default function UserDashboard() {
 
       {/* Social Icons */}
       {showReferIcons && (
-        <div className="flex gap-8 mb-6 text-white">
+        <div
+          className={`flex gap-8 mb-6 ${
+            darkMode ? 'text-white' : 'text-black'
+          }`}
+        >
           <div className="flex flex-col items-center transition-colors cursor-pointer hover:text-blue-600">
             <Facebook size={36} />
             <span className="mt-1 text-sm">Facebook</span>
@@ -230,7 +306,11 @@ export default function UserDashboard() {
       )}
 
       {showWalletIcons && (
-        <div className="flex gap-8 mb-6 text-white">
+        <div
+          className={`flex gap-8 mb-6 ${
+            darkMode ? 'text-white' : 'text-black'
+          }`}
+        >
           <div className="flex flex-col items-center transition-colors cursor-pointer hover:text-red-600">
             <CreditCard size={36} />
             <span className="mt-1 text-sm">eSewa</span>
@@ -273,11 +353,13 @@ export default function UserDashboard() {
           </select>
         </div>
         <video
+          ref={videoRef}
           className="rounded-lg w-full h-[400px] object-cover"
           key={currentSrc}
           src={currentSrc}
           controls
           autoPlay
+          onEnded={handleSendAdView} // send data when video ends
         />
         <button
           onClick={handleNextVideo}
@@ -286,7 +368,6 @@ export default function UserDashboard() {
           <Play size={18} /> Play Next
         </button>
       </div>
-
       {/* User Info Footer */}
       <div className="mt-8 text-center">
         <p className="font-medium text-green-400">

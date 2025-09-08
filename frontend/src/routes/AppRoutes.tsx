@@ -7,28 +7,29 @@ import {
 import Login from '../components/auth/Login';
 import DashboardLayout from '../components/DashboardLayout';
 import UserDashboard from '../components/UserDashboard';
-import { isAdminLoggedIn, isUserLoggedIn } from '../utils/auth.util';
 import ProtectedRoute from './ProtectedRoute';
+import { useRoleCheck } from '../utils/auth.util';
 
 const AppRoutes = () => {
+  const { isAdminLoggedIn, isUserLoggedIn } = useRoleCheck();
   return (
     <Router>
       <Routes>
         <Route
           path="/dashboard"
           element={
-            // <ProtectedRoute checkAuth={isAdminLoggedIn} redirectPath="/">
-            <DashboardLayout />
-            // </ProtectedRoute>
+            <ProtectedRoute checkAuth={isAdminLoggedIn} redirectPath="/">
+              <DashboardLayout />
+            </ProtectedRoute>
           }
         />
 
         <Route
           path="/user-dashboard"
           element={
-            // <ProtectedRoute checkAuth={isUserLoggedIn} redirectPath="/">
-            <UserDashboard />
-            // </ProtectedRoute>
+            <ProtectedRoute checkAuth={isUserLoggedIn} redirectPath="/">
+              <UserDashboard />
+            </ProtectedRoute>
           }
         />
 

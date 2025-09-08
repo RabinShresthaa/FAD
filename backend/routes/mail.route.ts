@@ -42,7 +42,7 @@ router.post("/test-mail", async (req: Request, res: Response) => {
       res.json({
         success: true,
         message: `✅ Test email sent successfully to ${email}!`,
-        code: testCode, // Only for testing
+        code: testCode,
       });
     } else {
       res.status(500).json({

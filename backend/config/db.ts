@@ -21,7 +21,7 @@ export const testConnection = async (): Promise<void> => {
     connection.release();
   } catch (error: any) {
     console.error("❌ Database connection failed:", error.message);
-    process.exit(1); // Stop server if DB is not reachable
+    process.exit(1);
   }
 };
 
@@ -259,5 +259,84 @@ export class Database {
       [id]
     );
     return (result as any).affectedRows > 0;
+  }
+
+  static async recordAdView(data: {
+    user_id: number;
+    campaign_id: number;
+    view_duration: number;
+    full_duration: number;
+    device_type?: string;
+    ip_address?: string;
+  }) {
+    const {
+      user_id,
+      campaign_id,
+      view_duration,
+      full_duration,
+      device_type,
+      ip_address,
+    } = data;
+
+    const [campaignRows] = await pool.execute(
+      "SELECT cost_per_view, ad_type FROM ad_campaigns WHERE id = ?",
+      [campaign_id]
+    );
+
+    if ((campaignRows as any[]).length === 0)
+      throw new Error("Campaign not found");
+    const campaign = (campaignRows as any)[0];
+
+    let completion_percentage = 0;
+    let is_completed = 0;
+
+    if (campaign.ad_type === "video") {
+      completion_percentage = Math.min(
+        (view_duration / full_duration) * 100,
+        100
+      );
+      is_completed = completion_percentage === 100 ? 1 : 0;
+    } else {
+      completion_percentage = 100;
+      is_completed = 1;
+    }
+
+    const earnings = (campaign.cost_per_view * completion_percentage) / 100;
+
+    await pool.execute(
+      `INSERT INTO user_ad_views 
+       (user_id, campaign_id, view_duration, full_duration, completion_percentage, device_type, ip_address, is_completed, earnings, view_date)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, CURDATE())`,
+      [
+        user_id,
+        campaign_id,
+        view_duration,
+        full_duration,
+        completion_percentage,
+        device_type || null,
+        ip_address || null,
+        is_completed,
+        earnings,
+      ]
+    );
+
+    await pool.execute(
+      `UPDATE users 
+       SET total_earned = total_earned + ?, 
+           current_balance = current_balance + ?, 
+           ads_watched_count = ads_watched_count + 1
+       WHERE id = ?`,
+      [earnings, earnings, user_id]
+    );
+
+    await pool.execute(
+      `UPDATE ad_campaigns
+       SET spent_amount = spent_amount + ?, 
+           actual_views = actual_views + 1
+       WHERE id = ?`,
+      [earnings, campaign_id]
+    );
+
+    return { earnings, completion_percentage, is_completed };
   }
 }

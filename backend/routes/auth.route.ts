@@ -6,7 +6,6 @@ import {
   login,
   resendVerification,
   resetPassword,
-  // sendVerification,
   verifyEmail,
 } from "../controllers/auth.controller";
 
