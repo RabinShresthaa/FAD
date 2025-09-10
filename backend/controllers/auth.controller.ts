@@ -139,34 +139,6 @@ export async function requestReset(req: Request, res: Response) {
   }
 }
 
-export async function changePassword(req: Request, res: Response) {
-  const { newPassword } = req.body;
-  if (!newPassword)
-    return res.json({
-      success: false,
-      message: "New password required",
-    });
-
-  if (newPassword.length < 6)
-    return res.json({
-      success: false,
-      message: "Password must be at least 6 characters",
-    });
-
-  try {
-    const user = await Database.getUserById(req.user!.id);
-    if (!user) return res.json({ success: false, message: "User not found" });
-
-    const hashedPassword = await bcrypt.hash(newPassword, 10);
-    await Database.updateUserPassword(user.id, hashedPassword);
-
-    res.json({ success: true, message: "Password reset successful" });
-  } catch (error: any) {
-    console.error("Reset password error:", error);
-    res.status(500).json({ success: false, message: "Server error" });
-  }
-}
-
 export async function resetPassword(req: Request, res: Response) {
   const { email, token, newPassword } = req.body;
   if (!email || !token || !newPassword)

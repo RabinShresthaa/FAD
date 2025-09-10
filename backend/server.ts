@@ -3,6 +3,7 @@ import "dotenv/config";
 import cors from "cors";
 import { testEmailConfig } from "./utils/mailer";
 import { testConnection } from "./config/db";
+const path = require("path");
 const authRoutes = require("./routes/auth.route");
 const userRoutes = require("./routes/user.route");
 const emailRoutes = require("./routes/mail.route");
@@ -15,9 +16,13 @@ const app = express();
 
 app.use(cors());
 app.use(express.json());
-app.use("/uploads", express.static("uploads"));
+// app.use("/uploads", express.static("uploads"));
 
 testConnection();
+app.use(
+  "/uploads",
+  express.static(path.join(path.dirname(__filename), "uploads"))
+);
 
 // Routes
 app.use("/api/mail", emailRoutes);

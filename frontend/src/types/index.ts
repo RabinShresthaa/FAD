@@ -1,6 +1,7 @@
 export interface User {
   id: number;
   name: string;
+  username: string;
   email: string;
   phone: string | null;
   password_hash: string;
@@ -141,6 +142,69 @@ export interface Payment {
   processed_at: string | null;
   failure_reason: string | null;
   metadata: Record<string, any> | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface SystemSettings {
+  platform_name: string;
+  platform_description: string;
+  default_currency: string;
+  timezone: string;
+  daily_ad_limit: string;
+  min_view_duration: string;
+  cost_per_view: string;
+  ip_tracking_enabled: string;
+  multiple_account_detection: string;
+  api_rate_limit: string;
+  session_timeout: string;
+  backup_frequency: string;
+  platform_logo: string;
+  database_type: string;
+  maintenance_mode: string;
+  debug_mode: string;
+  two_factor_auth: string;
+  login_notification: string;
+}
+
+export interface SecuritySettingsState {
+  daily_ad_limit: string;
+  min_view_duration: string;
+  ip_tracking_enabled: boolean;
+  multiple_account_detection: boolean;
+}
+
+export interface NotificationState {
+  email_notifications: boolean;
+  security_alerts: boolean;
+  payment_notifications: boolean;
+  system_updates: boolean;
+}
+
+export interface SystemState {
+  database_type: string;
+  backup_frequency: string;
+  api_rate_limit: number;
+  session_timeout: number;
+  maintenance_mode: boolean;
+  debug_mode: boolean;
+}
+
+export interface SettingSecurityState {
+  currentPassword: string;
+  confirmPassword: string;
+  newPassword: string;
+  two_factor_auth: boolean;
+  login_notification: boolean;
+}
+
+export interface Notification {
+  id: number;
+  admin_id: number;
+  email_notifications: 0 | 1;
+  security_alerts: 0 | 1;
+  payment_notifications: 0 | 1;
+  system_updates: 0 | 1;
   created_at: string;
   updated_at: string;
 }

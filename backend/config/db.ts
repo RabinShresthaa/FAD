@@ -675,9 +675,28 @@ export class Database {
 
   static async getSettings() {
     const [rows] = await pool.execute(
-      "SELECT setting_key, setting_value FROM system_settings WHERE category='general'"
+      "SELECT setting_key, setting_value FROM system_settings"
     );
-    return rows as { setting_key: string; setting_value: string }[];
+
+    const settingsArray = rows as {
+      setting_key: string;
+      setting_value: string;
+    }[];
+
+    const settingsObj = settingsArray.reduce((acc, curr) => {
+      acc[curr.setting_key] = curr.setting_value;
+      return acc;
+    }, {} as Record<string, string>);
+
+    return settingsObj;
+  }
+
+  static async getNotificationPreferences(adminId: number) {
+    const [rows] = await pool.execute(
+      "SELECT * FROM notification_preferences WHERE admin_id = ?",
+      [adminId]
+    );
+    return (rows as any)[0];
   }
 
   static async updateNotificationPreferences(

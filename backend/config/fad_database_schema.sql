@@ -363,7 +363,9 @@ INSERT INTO system_settings (setting_key, setting_value, setting_type, descripti
 ('platform_logo', '', 'string', 'Logo of the platform', 'general'),
 ('database_type', 'mysql', 'string', 'Type of database used', 'system'),
 ('maintenance_mode', '0', 'boolean', 'Enable or disable maintenance mode', 'system'),
-('debug_mode', '0', 'boolean', 'Enable or disable debug mode', 'system');
+('debug_mode', '0', 'boolean', 'Enable or disable debug mode', 'system'),
+('two_factor_auth', '0', 'boolean', 'Enable or disable two factor', 'security'),
+('login_notification', '0', 'boolean', 'Enable or disable login notification', 'security');
 
 -- Insert sample facility
 INSERT INTO facilities (name, description, business_type, contact_person, email, phone, address) VALUES 

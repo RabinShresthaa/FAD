@@ -1,5 +1,7 @@
-import { changePassword } from "../controllers/auth.controller";
 import {
+  changePassword,
+  getNotification,
+  getSettings,
   updateGeneral,
   updateNotification,
   updateProfile,
@@ -12,6 +14,8 @@ import { createUploader } from "../middlewares/upload.middleware";
 const express = require("express");
 const router = express.Router();
 
+router.get("/", isAuth, isAdmin, getSettings);
+router.get("/notification", isAuth, isAdmin, getNotification);
 router.patch(
   "/general",
   isAuth,

@@ -11,15 +11,58 @@ import {
   UserX,
   XCircle,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { SecuritySettingsState, SystemSettings } from '../types';
+import { useAuth } from '../contexts/AuthContext';
+import { getSettings, updateSecurity } from '../actions/settings';
+import toast from 'react-hot-toast';
 
 const Security = () => {
   const [activeTab, setActiveTab] = useState('overview');
 
+  const { accessToken } = useAuth();
+
+  const [settings, setSettings] = useState<SecuritySettingsState>({
+    daily_ad_limit: '20',
+    min_view_duration: '15',
+    ip_tracking_enabled: true,
+    multiple_account_detection: true,
+  });
+
+  const handleNumberChange = (
+    field: keyof SecuritySettingsState,
+    value: number
+  ) => {
+    setSettings((prev) => ({ ...prev, [field]: value }));
+  };
+
+  const handleCheckboxChange = (
+    field: keyof SecuritySettingsState,
+    checked: boolean
+  ) => {
+    setSettings((prev) => ({ ...prev, [field]: checked }));
+  };
+
+  const handleSave = async () => {
+    try {
+      const res = (await updateSecurity(settings, accessToken!)) as {
+        success: boolean;
+        message?: string;
+      };
+      if (!res.success) {
+        console.error('Error saving settings:', res.message);
+        return;
+      }
+      toast.success(res?.message || 'Settings saved successfully!');
+    } catch (error) {
+      console.error('Error fetching users:', error);
+    }
+  };
+
   const securityMetrics = [
     {
       title: 'Daily View Limit',
-      value: '20 ads/day',
+      value: settings ? settings.daily_ad_limit + ' ads / day' : '-',
       status: 'active',
       description: 'Maximum ads per user per day',
       icon: Eye,
@@ -27,7 +70,7 @@ const Security = () => {
     },
     {
       title: 'Min View Duration',
-      value: '15 seconds',
+      value: settings ? settings.min_view_duration + ' seconds' : '-',
       status: 'active',
       description: 'Minimum viewing time required',
       icon: Clock,
@@ -35,7 +78,7 @@ const Security = () => {
     },
     {
       title: 'IP Tracking',
-      value: 'Enabled',
+      value: settings.ip_tracking_enabled ? 'Enabled' : 'Disabled',
       status: 'active',
       description: 'Prevents fake users',
       icon: Globe,
@@ -126,6 +169,26 @@ const Security = () => {
         return 'bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-400';
     }
   };
+
+  useEffect(() => {
+    const fetchSettings = async () => {
+      try {
+        const response = (await getSettings(accessToken!)) as SystemSettings;
+        if (!response) return;
+        setSettings({
+          daily_ad_limit: response.daily_ad_limit,
+          min_view_duration: response.min_view_duration,
+          ip_tracking_enabled:
+            response.ip_tracking_enabled === '1' ? true : false,
+          multiple_account_detection:
+            response.multiple_account_detection === '1' ? true : false,
+        });
+      } catch (error) {
+        console.error('Error fetching users:', error);
+      }
+    };
+    fetchSettings();
+  }, []);
 
   return (
     <div className="p-8 bg-white dark:bg-gray-900">
@@ -453,7 +516,13 @@ const Security = () => {
                       </div>
                       <input
                         type="number"
-                        defaultValue={20}
+                        value={settings.daily_ad_limit}
+                        onChange={(e) =>
+                          handleNumberChange(
+                            'daily_ad_limit',
+                            parseInt(e.target.value)
+                          )
+                        }
                         className="w-20 px-2 py-1 text-center text-gray-900 bg-white border border-gray-300 rounded dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100"
                       />
                     </div>
@@ -468,7 +537,13 @@ const Security = () => {
                       </div>
                       <input
                         type="number"
-                        defaultValue={15}
+                        value={settings.min_view_duration}
+                        onChange={(e) =>
+                          handleNumberChange(
+                            'min_view_duration',
+                            parseInt(e.target.value)
+                          )
+                        }
                         className="w-20 px-2 py-1 text-center text-gray-900 bg-white border border-gray-300 rounded dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100"
                       />
                     </div>
@@ -492,7 +567,13 @@ const Security = () => {
                       <label className="relative inline-flex items-center cursor-pointer">
                         <input
                           type="checkbox"
-                          defaultChecked
+                          checked={settings.ip_tracking_enabled}
+                          onChange={(e) =>
+                            handleCheckboxChange(
+                              'ip_tracking_enabled',
+                              e.target.checked
+                            )
+                          }
                           className="sr-only peer"
                         />
                         <div className="w-11 h-6 bg-gray-200 dark:bg-gray-700 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 dark:after:border-gray-600 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
@@ -510,7 +591,13 @@ const Security = () => {
                       <label className="relative inline-flex items-center cursor-pointer">
                         <input
                           type="checkbox"
-                          defaultChecked
+                          checked={settings.multiple_account_detection}
+                          onChange={(e) =>
+                            handleCheckboxChange(
+                              'multiple_account_detection',
+                              e.target.checked
+                            )
+                          }
                           className="sr-only peer"
                         />
                         <div className="w-11 h-6 bg-gray-200 dark:bg-gray-700 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 dark:after:border-gray-600 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
@@ -524,7 +611,10 @@ const Security = () => {
                 <button className="px-4 py-2 text-gray-700 transition-colors border border-gray-300 rounded-lg dark:border-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700">
                   Reset to Default
                 </button>
-                <button className="px-4 py-2 text-white transition-colors bg-blue-600 rounded-lg hover:bg-blue-700 dark:bg-blue-700 dark:hover:bg-blue-800">
+                <button
+                  onClick={handleSave}
+                  className="px-4 py-2 text-white transition-colors bg-blue-600 rounded-lg hover:bg-blue-700 dark:bg-blue-700 dark:hover:bg-blue-800"
+                >
                   Save Changes
                 </button>
               </div>

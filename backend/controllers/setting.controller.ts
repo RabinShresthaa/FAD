@@ -1,7 +1,17 @@
 import { Request, Response } from "express";
+import bcrypt from "bcryptjs";
 import path from "path";
 import fs from "fs";
 import { Database } from "../config/db";
+
+export const getSettings = async (req: Request, res: Response) => {
+  try {
+    const settings = await Database.getSettings();
+    res.json(settings);
+  } catch (error) {
+    res.status(500).json({ message: "Server error", error });
+  }
+};
 
 export const updateGeneral = async (req: Request, res: Response) => {
   try {
@@ -14,7 +24,7 @@ export const updateGeneral = async (req: Request, res: Response) => {
       !default_currency ||
       !timezone
     ) {
-      return res.status(400).json({
+      return res.json({
         success: false,
         message:
           "All fields (platform_name, platform_description, default_currency, timezone) are required",
@@ -29,18 +39,11 @@ export const updateGeneral = async (req: Request, res: Response) => {
     };
 
     if (req.file) {
-      const oldLogoRow = (await Database.getSettings()).find(
-        (s) => s.setting_key === "platform_logo"
-      );
+      const currentSettings = await Database.getSettings();
+      const oldLogoPath = currentSettings.platform_logo;
 
-      if (oldLogoRow?.setting_value) {
-        const oldFilePath = path.join(
-          __dirname,
-          "..",
-          "uploads",
-          oldLogoRow.setting_value
-        );
-        if (fs.existsSync(oldFilePath)) fs.unlinkSync(oldFilePath);
+      if (oldLogoPath && fs.existsSync(oldLogoPath)) {
+        fs.unlinkSync(oldLogoPath);
       }
 
       settings.platform_logo = path.join("uploads", req.file.filename);
@@ -85,8 +88,6 @@ export const updateProfile = async (req: Request, res: Response) => {
       profile_picture = path.join(req.file.destination, req.file.filename);
     }
 
-    console.log(name, username, email, phone, bio, profile_picture);
-
     const updated = await Database.updateUser(req.user!.id, {
       name,
       username,
@@ -100,7 +101,7 @@ export const updateProfile = async (req: Request, res: Response) => {
       return res.status(400).json({ message: "Failed to update user" });
     }
 
-    res.json({ message: "User updated successfully" });
+    res.json({ success: true, message: "User updated successfully" });
   } catch (error: any) {
     console.error(error);
     res
@@ -109,6 +110,16 @@ export const updateProfile = async (req: Request, res: Response) => {
   }
 };
 
+export const getNotification = async (req: Request, res: Response) => {
+  try {
+    const notification = await Database.getNotificationPreferences(
+      req.user!.id
+    );
+    res.json(notification);
+  } catch (error: any) {
+    res.status(500).json({ message: "Server error", error: error.message });
+  }
+};
 export const updateNotification = async (req: Request, res: Response) => {
   try {
     const {
@@ -210,3 +221,33 @@ export const updateSecurity = async (req: Request, res: Response) => {
     res.status(500).json({ message: "Server error", error: error.message });
   }
 };
+
+export async function changePassword(req: Request, res: Response) {
+  const { newPassword, two_factor_auth, login_notification } = req.body;
+  try {
+    if (newPassword) {
+      if (newPassword.length < 6) {
+        return res.json({
+          success: false,
+          message: "Password must be at least 6 characters",
+        });
+      }
+      const user = await Database.getUserById(req.user!.id);
+      if (!user) return res.json({ success: false, message: "User not found" });
+      const hashedPassword = await bcrypt.hash(newPassword, 10);
+      await Database.updateUserPassword(user.id, hashedPassword);
+    }
+
+    const settings: Record<string, string> = {
+      two_factor_auth,
+      login_notification,
+    };
+
+    await Database.updateSettings(settings, "security", req.user!.id);
+
+    res.json({ success: true, message: "Security Updated successful" });
+  } catch (error: any) {
+    console.error("Reset password error:", error);
+    res.status(500).json({ success: false, message: "Server error" });
+  }
+}
