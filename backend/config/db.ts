@@ -34,6 +34,11 @@ export class Database {
     return (rows as any[])[0] || null;
   }
 
+  static async getUserById(id: string) {
+    const [rows] = await pool.execute("SELECT * FROM users WHERE id = ?", [id]);
+    return (rows as any[])[0] || null;
+  }
+
   static async getUserByEmail(email: string) {
     const [rows] = await pool.execute("SELECT * FROM users WHERE email = ?", [
       email,

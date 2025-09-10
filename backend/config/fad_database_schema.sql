@@ -20,6 +20,7 @@ CREATE TABLE users (
     email VARCHAR(255) UNIQUE NOT NULL,
     phone VARCHAR(20) UNIQUE,
     password_hash VARCHAR(255) NOT NULL,
+    role ENUM('user', 'admin') DEFAULT 'user',
     is_verified BOOLEAN DEFAULT FALSE,
     is_email_verified BOOLEAN DEFAULT FALSE,
     verification_code VARCHAR(6),
@@ -358,6 +359,10 @@ INSERT INTO system_settings (setting_key, setting_value, setting_type, descripti
 ('api_rate_limit', '1000', 'integer', 'API requests per hour', 'system'),
 ('session_timeout', '30', 'integer', 'Session timeout in minutes', 'system'),
 ('backup_frequency', 'daily', 'string', 'Database backup frequency', 'system');
+('platform_logo', '', 'string', 'Logo of the platform', 'general'),
+('database_type', 'mysql', 'string', 'Type of database used', 'system'),
+('maintenance_mode', '0', 'boolean', 'Enable or disable maintenance mode', 'system'),
+('debug_mode', '0', 'boolean', 'Enable or disable debug mode', 'system');
 
 -- Insert sample facility
 INSERT INTO facilities (name, description, business_type, contact_person, email, phone, address) VALUES 
