@@ -542,52 +542,84 @@ export class Database {
   }
 
   static async getTransactionStats() {
+    try {
+      const [rows] = await pool.execute(`
+      SELECT
+        SUM(CASE WHEN type = 'revenue' AND status = 'completed' THEN amount ELSE 0 END) AS total_revenue,
+        SUM(CASE WHEN type = 'payout' AND status = 'completed' THEN amount ELSE 0 END) AS total_payouts,
+        SUM(CASE WHEN type = 'payout' AND status = 'pending' THEN amount ELSE 0 END) AS pending_payouts,
+        COUNT(CASE WHEN status = 'failed' THEN 1 END) AS failed_transactions
+      FROM transactions;
+    `);
+
+      const [methods] = await pool.execute(`
+      SELECT 
+        pm.method AS payment_method,
+        COUNT(t.id) AS total_transactions,
+        SUM(CASE WHEN t.status = 'completed' THEN 1 ELSE 0 END) AS success_count,
+        COALESCE(SUM(CASE WHEN t.status = 'completed' THEN t.amount ELSE 0 END), 0) AS volume
+      FROM (
+        SELECT 'esewa' AS method
+        UNION ALL SELECT 'khalti'
+        UNION ALL SELECT 'bank_transfer'
+        UNION ALL SELECT 'digital_wallet'
+      ) pm
+      LEFT JOIN transactions t ON t.payment_method = pm.method
+      GROUP BY pm.method;
+    `);
+
+      const methodStats = (methods as any[]).reduce((acc, m) => {
+        acc[m.payment_method] = {
+          total_transactions: Number(m.total_transactions) || 0,
+          success_rate:
+            Number(m.total_transactions) > 0
+              ? (
+                  (Number(m.success_count) / Number(m.total_transactions)) *
+                  100
+                ).toFixed(1) + "%"
+              : "0%",
+          volume: Number(m.volume || 0).toFixed(2),
+        };
+        return acc;
+      }, {} as Record<string, { total_transactions: number; success_rate: string; volume: string }>);
+
+      return {
+        total_revenue: Number((rows as any)[0].total_revenue || 0).toFixed(2),
+        total_payouts: Number((rows as any)[0].total_payouts || 0).toFixed(2),
+        pending_payouts: Number((rows as any)[0].pending_payouts || 0).toFixed(
+          2
+        ),
+        failed_transactions: Number((rows as any)[0].failed_transactions) || 0,
+        payment_methods: methodStats,
+      };
+    } catch (err) {
+      console.error("TransactionStats error:", err);
+      throw new Error("Failed to fetch transaction stats");
+    }
+  }
+  static async getAllPayments() {
     const [rows] = await pool.execute(`
-    SELECT
-      -- Total Revenue
-      SUM(CASE WHEN type = 'revenue' AND status = 'completed' THEN amount ELSE 0 END) AS total_revenue,
-
-      -- Total Payouts
-      SUM(CASE WHEN type = 'payout' AND status = 'completed' THEN amount ELSE 0 END) AS total_payouts,
-
-      -- Pending Payouts
-      SUM(CASE WHEN type = 'payout' AND status = 'pending' THEN amount ELSE 0 END) AS pending_payouts,
-
-      -- Failed Transactions
-      COUNT(CASE WHEN status = 'failed' THEN 1 END) AS failed_transactions
-    FROM transactions;
-  `);
-
-    // Force include all payment methods
-    const [methods] = await pool.execute(`
     SELECT 
-      pm.method AS payment_method,
-      COUNT(t.id) AS total_transactions,
-      SUM(CASE WHEN t.status = 'completed' THEN 1 ELSE 0 END) AS success_count,
-      COALESCE(SUM(CASE WHEN t.status = 'completed' THEN t.amount ELSE 0 END), 0) AS volume
-    FROM (
-      SELECT 'esewa' AS method
-      UNION ALL SELECT 'khalti'
-      UNION ALL SELECT 'bank_transfer'
-      UNION ALL SELECT 'digital_wallet'
-    ) pm
-    LEFT JOIN transactions t ON t.payment_method = pm.method
-    GROUP BY pm.method;
+      t.*,
+      u.id AS user_id,
+      u.name AS user_name,
+      u.email AS user_email,
+      u.role AS user_role
+    FROM transactions t
+    LEFT JOIN users u ON t.user_id = u.id
+    ORDER BY t.created_at DESC
   `);
 
-    const methodStats = (methods as any[]).map((m) => ({
-      payment_method: m.payment_method,
-      total_transactions: m.total_transactions || 0,
-      success_rate:
-        m.total_transactions > 0
-          ? ((m.success_count / m.total_transactions) * 100).toFixed(1) + "%"
-          : "0%",
-      volume: m.volume || 0,
+    const result = (rows as any[]).map((row) => ({
+      ...row,
+      user: {
+        id: row.user_id,
+        name: row.user_name,
+        email: row.user_email,
+        role: row.user_role,
+      },
     }));
 
-    return {
-      ...(rows as any)[0],
-      payment_methods: methodStats,
-    };
+    return result;
   }
 }

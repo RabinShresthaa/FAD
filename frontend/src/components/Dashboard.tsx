@@ -2,14 +2,14 @@ import { DollarSign, Eye, Moon, PlayCircle, Sun, Users } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { getDashboardAnalytics } from '../actions/analytics';
 import { useDarkMode } from '../contexts/ThemeContext';
-import { DashboardData } from '../types';
+import { DashboardStats } from '../types';
 import Loader from './Loader';
 
 const rotatingWords = ['happening', 'growing', 'advancing', 'exciting'];
 
 const Dashboard = () => {
   const [currentWordIndex, setCurrentWordIndex] = useState(0);
-  const [analytics, setAnalytics] = useState<DashboardData | null>(null);
+  const [analytics, setAnalytics] = useState<DashboardStats | null>(null);
   const [loading, setLoading] = useState(false);
 
   const { darkMode, toggleDarkMode } = useDarkMode();
@@ -57,7 +57,7 @@ const Dashboard = () => {
     const fetchAnalytics = async () => {
       try {
         setLoading(true);
-        const response = (await getDashboardAnalytics()) as DashboardData;
+        const response = (await getDashboardAnalytics()) as DashboardStats;
         setLoading(false);
         if (!response) return;
         setAnalytics(response);
@@ -67,7 +67,6 @@ const Dashboard = () => {
     };
     fetchAnalytics();
   }, []);
-  console.log(analytics);
 
   if (loading) {
     return <Loader />;

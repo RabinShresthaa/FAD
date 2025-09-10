@@ -6,92 +6,186 @@ import {
   Download,
   Eye,
   Filter,
+  Plane,
   Search,
   Wallet,
   XCircle,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { getTransactionAnalytics } from '../actions/analytics';
+import { getPayments } from '../actions/payments';
+import { Payment, PaymentStats } from '../types';
+import { formatDate } from '../utils';
+import ModalLayout from './layout/ModalLayout';
+import Loader from './Loader';
+
+interface TransactionViewProps {
+  isOpen: boolean;
+  onClose: () => void;
+  payment?: Payment | null;
+}
+
+const PaymentView = ({
+  isOpen,
+  onClose,
+  payment: transaction,
+}: TransactionViewProps) => {
+  if (!transaction) return null;
+
+  const user = transaction.user || {};
+
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case 'completed':
+        return 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300';
+      case 'pending':
+        return 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300';
+      case 'failed':
+      case 'cancelled':
+        return 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300';
+      default:
+        return 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-200';
+    }
+  };
+
+  return (
+    <ModalLayout isOpen={isOpen} onClose={onClose} title="Transaction Details">
+      <div className="space-y-2">
+        <p>
+          <span className="font-semibold">Transaction ID:</span>{' '}
+          {transaction.transaction_id}
+        </p>
+        <p>
+          <span className="font-semibold">Type:</span> {transaction.type}
+        </p>
+        <p>
+          <span className="font-semibold">Amount:</span> Rs {transaction.amount}
+        </p>
+        <p>
+          <span className="font-semibold">Currency:</span>{' '}
+          {transaction.currency}
+        </p>
+        <p>
+          <span className="font-semibold">Payment Method:</span>{' '}
+          {transaction.payment_method}
+        </p>
+        <p>
+          <span className="font-semibold">Status:</span>{' '}
+          <span
+            className={`px-2 py-1 rounded-full text-sm font-medium ${getStatusColor(
+              transaction.status
+            )}`}
+          >
+            {transaction.status.charAt(0).toUpperCase() +
+              transaction.status.slice(1)}
+          </span>
+        </p>
+      </div>
+
+      {user && (
+        <div className="space-y-2">
+          <h4 className="mb-2 text-lg font-semibold text-gray-900 dark:text-gray-100">
+            User Details
+          </h4>
+          <p>
+            <span className="font-semibold">Name:</span> {user.name || 'N/A'}
+          </p>
+          <p>
+            <span className="font-semibold">Email:</span> {user.email || 'N/A'}
+          </p>
+          <p>
+            <span className="font-semibold">Role:</span> {user.role || 'N/A'}
+          </p>
+        </div>
+      )}
+
+      <div className="space-y-2">
+        <h4 className="mb-2 text-lg font-semibold text-gray-900 dark:text-gray-100">
+          Additional Details
+        </h4>
+        <p>
+          <span className="font-semibold">Facility ID:</span>{' '}
+          {transaction.facility_id ?? 'N/A'}
+        </p>
+        <p>
+          <span className="font-semibold">Payment Reference:</span>{' '}
+          {transaction.payment_reference ?? 'N/A'}
+        </p>
+        <p>
+          <span className="font-semibold">Description:</span>{' '}
+          {transaction.description ?? 'N/A'}
+        </p>
+        <p>
+          <span className="font-semibold">Processed By:</span>{' '}
+          {transaction.processed_by ?? 'N/A'}
+        </p>
+        <p>
+          <span className="font-semibold">Processed At:</span>{' '}
+          {transaction.processed_at
+            ? formatDate(transaction.processed_at)
+            : 'N/A'}
+        </p>
+        <p>
+          <span className="font-semibold">Failure Reason:</span>{' '}
+          {transaction.failure_reason ?? 'N/A'}
+        </p>
+        <p>
+          <span className="font-semibold">Created At:</span>{' '}
+          {formatDate(transaction.created_at)}
+        </p>
+        <p>
+          <span className="font-semibold">Updated At:</span>{' '}
+          {formatDate(transaction.updated_at)}
+        </p>
+      </div>
+    </ModalLayout>
+  );
+};
 
 const Payments = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [filterType, setFilterType] = useState('all');
   const [filterStatus, setFilterStatus] = useState('all');
+  const [payments, setPayments] = useState<Payment[] | null>(null);
+  const [showViewModal, setShowViewModal] = useState(false);
+  const [selectedPayment, setSelectedPayment] = useState<Payment | null>(null);
 
-  const transactions = [
-    {
-      id: 'TXN001',
-      type: 'payout',
-      user: 'Sahil Joshi',
-      amount: 450,
-      method: 'Esewa',
-      status: 'completed',
-      date: '2024-03-15',
-      time: '14:30',
-      reference: 'Esewa 123456789',
-    },
-    {
-      id: 'TXN003',
-      type: 'payout',
-      user: 'Khagendra Joshi',
-      amount: 280,
-      method: 'Bank Transfer',
-      status: 'pending',
-      date: '2024-03-14',
-      time: '16:45',
-      reference: 'BT456789123',
-    },
-    {
-      id: 'TXN004',
-      type: 'payout',
-      user: 'Sonim Shrestha',
-      amount: 120,
-      method: 'Esewa',
-      status: 'failed',
-      date: '2024-03-14',
-      time: '11:20',
-      reference: 'Esewa 789123456',
-    },
-  ];
+  const [analytics, setAnalytics] = useState<PaymentStats | null>(null);
+  const [loading, setLoading] = useState(false);
 
   const paymentStats = [
     {
       title: 'Total Revenue',
-      value: 'Rs 2,45,680',
-      change: '+15.3%',
+      value: analytics ? 'Rs ' + analytics.total_revenue : '-',
       icon: ArrowUpRight,
       color: 'green',
     },
     {
       title: 'Total Payouts',
-      value: 'Rs 45,680',
-      change: '+12.1%',
+      value: analytics ? 'Rs ' + analytics.total_payouts : '-',
       icon: ArrowDownLeft,
       color: 'blue',
     },
     {
       title: 'Pending Payouts',
-      value: 'Rs 8,450',
-      change: '-5.2%',
+      value: analytics ? analytics.pending_payouts : '-',
       icon: Clock,
       color: 'yellow',
     },
     {
       title: 'Failed Transactions',
-      value: '12',
-      change: '-8.7%',
+      value: analytics ? analytics.failed_transactions : '-',
       icon: XCircle,
       color: 'red',
     },
   ];
 
-  const filteredTransactions = transactions.filter((transaction) => {
+  const filteredTransactions = payments?.filter((transaction) => {
     const matchesSearch =
-      transaction.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      transaction.id.toString().includes(searchTerm.toLowerCase()) ||
       (transaction.user &&
-        transaction.user.toLowerCase().includes(searchTerm.toLowerCase()));
-    //   ||
-    // (transaction.facility &&
-    //   transaction.facility.toLowerCase().includes(searchTerm.toLowerCase()));
+        transaction.user.name.toLowerCase().includes(searchTerm.toLowerCase()));
+
     const matchesType = filterType === 'all' || transaction.type === filterType;
     const matchesStatus =
       filterStatus === 'all' || transaction.status === filterStatus;
@@ -110,6 +204,33 @@ const Payments = () => {
         return 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-200';
     }
   };
+
+  const handleViewUser = (payment: Payment) => {
+    setSelectedPayment(payment);
+    setShowViewModal(true);
+  };
+
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        setLoading(true);
+        const analyticsResponse =
+          (await getTransactionAnalytics()) as PaymentStats;
+        const paymentResponse = (await getPayments()) as Payment[];
+        setLoading(false);
+        if (!analyticsResponse || !paymentResponse) return;
+        setPayments(paymentResponse);
+        setAnalytics(analyticsResponse);
+      } catch (error) {
+        console.error('Error fetching users:', error);
+      }
+    };
+    fetchData();
+  }, []);
+
+  if (loading) {
+    return <Loader />;
+  }
 
   return (
     <div className="p-8 text-gray-900 dark:text-gray-100">
@@ -138,7 +259,7 @@ const Payments = () => {
               key={index}
               className="p-6 bg-white border border-gray-100 shadow-sm dark:bg-gray-800 rounded-xl dark:border-gray-700"
             >
-              <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center space-x-8">
                 <div
                   className={`p-3 rounded-lg bg-${stat.color}-50 dark:bg-${stat.color}-900`}
                 >
@@ -146,90 +267,102 @@ const Payments = () => {
                     className={`w-6 h-6 text-${stat.color}-600 dark:text-${stat.color}-300`}
                   />
                 </div>
-                <div
-                  className={`text-sm font-medium ${
-                    stat.change.startsWith('+')
-                      ? 'text-green-600 dark:text-green-400'
-                      : 'text-red-600 dark:text-red-400'
-                  }`}
-                >
-                  {stat.change}
+                <div>
+                  <h3 className="mb-1 text-2xl font-bold text-gray-900 dark:text-gray-100">
+                    {stat.value}
+                  </h3>
+                  <p className="text-sm text-gray-600 dark:text-gray-400">
+                    {stat.title}
+                  </p>
                 </div>
               </div>
-              <h3 className="mb-1 text-2xl font-bold text-gray-900 dark:text-gray-100">
-                {stat.value}
-              </h3>
-              <p className="text-sm text-gray-600 dark:text-gray-400">
-                {stat.title}
-              </p>
             </div>
           );
         })}
       </div>
 
       {/* Payment Methods Overview */}
-      <div className="grid grid-cols-1 gap-6 mb-8 lg:grid-cols-3">
-        {[
-          {
-            icon: <Wallet className="w-5 h-5 text-blue-600" />,
-            iconBg: 'bg-blue-50 dark:bg-blue-900',
-            title: 'Esewa Payments',
-            totalTransactions: '1,234',
-            successRate: '98.5%',
-            volume: 'Rs 1,85,420',
-            successColor: 'text-green-600 dark:text-green-400',
-          },
-          {
-            icon: <CreditCard className="w-5 h-5 text-green-600" />,
-            iconBg: 'bg-green-50 dark:bg-green-900',
-            title: 'Bank Transfers',
-            totalTransactions: '456',
-            successRate: '96.2%',
-            volume: 'Rs 89,260',
-            successColor: 'text-green-600 dark:text-green-400',
-          },
-          {
-            icon: <Wallet className="w-5 h-5 text-purple-600" />,
-            iconBg: 'bg-purple-50 dark:bg-purple-900',
-            title: 'Digital Wallets',
-            totalTransactions: '789',
-            successRate: '99.1%',
-            volume: 'Rs 45,680',
-            successColor: 'text-green-600 dark:text-green-400',
-          },
-        ].map((item, i) => (
-          <div
-            key={i}
-            className="p-6 bg-white border border-gray-100 shadow-sm dark:bg-gray-800 rounded-xl dark:border-gray-700"
-          >
-            <div className="flex items-center mb-4 space-x-3">
-              <div className={`p-2 rounded-lg ${item.iconBg}`}>{item.icon}</div>
-              <h3 className="font-semibold text-gray-900 dark:text-gray-100">
-                {item.title}
-              </h3>
+      <div className="grid grid-cols-1 gap-6 mb-8 lg:grid-cols-4">
+        {analytics &&
+          [
+            {
+              icon: <Wallet className="w-5 h-5 text-blue-600" />,
+              iconBg: 'bg-blue-50 dark:bg-blue-900',
+              title: 'Esewa Payments',
+              totalTransactions:
+                analytics.payment_methods.esewa.total_transactions,
+              successRate: analytics.payment_methods.esewa.success_rate,
+              volume: 'Rs ' + analytics.payment_methods.esewa.volume,
+              successColor: 'text-green-600 dark:text-green-400',
+            },
+            {
+              icon: <Plane className="w-5 h-5 text-red-600" />,
+              iconBg: 'bg-red-50 dark:bg-red-900',
+              title: 'Khalti Payments',
+              totalTransactions:
+                analytics.payment_methods.khalti.total_transactions,
+              successRate: analytics.payment_methods.khalti.success_rate,
+              volume: 'Rs ' + analytics.payment_methods.khalti.volume,
+              successColor: 'text-green-600 dark:text-green-400',
+            },
+            {
+              icon: <CreditCard className="w-5 h-5 text-green-600" />,
+              iconBg: 'bg-green-50 dark:bg-green-900',
+              title: 'Bank Transfers',
+              totalTransactions:
+                analytics.payment_methods.bank_transfer.total_transactions,
+              successRate: analytics.payment_methods.bank_transfer.success_rate,
+              volume: 'Rs ' + analytics.payment_methods.bank_transfer.volume,
+              successColor: 'text-green-600 dark:text-green-400',
+            },
+            {
+              icon: <Wallet className="w-5 h-5 text-purple-600" />,
+              iconBg: 'bg-purple-50 dark:bg-purple-900',
+              title: 'Digital Wallets',
+              totalTransactions:
+                analytics.payment_methods.digital_wallet.total_transactions,
+              successRate:
+                analytics.payment_methods.digital_wallet.success_rate,
+              volume: 'Rs ' + analytics.payment_methods.digital_wallet.volume,
+              successColor: 'text-green-600 dark:text-green-400',
+            },
+          ].map((item, i) => (
+            <div
+              key={i}
+              className="p-6 bg-white border border-gray-100 shadow-sm dark:bg-gray-800 rounded-xl dark:border-gray-700"
+            >
+              <div className="flex items-center mb-4 space-x-3">
+                <div className={`p-2 rounded-lg ${item.iconBg}`}>
+                  {item.icon}
+                </div>
+                <h3 className="font-semibold text-gray-900 dark:text-gray-100">
+                  {item.title}
+                </h3>
+              </div>
+              <div className="space-y-2">
+                <div className="flex justify-between text-sm">
+                  <span className="text-gray-600 dark:text-gray-400">
+                    Total Transactions
+                  </span>
+                  <span className="font-medium">{item.totalTransactions}</span>
+                </div>
+                <div className="flex justify-between text-sm">
+                  <span className="text-gray-600 dark:text-gray-400">
+                    Success Rate
+                  </span>
+                  <span className={`font-medium ${item.successColor}`}>
+                    {item.successRate}
+                  </span>
+                </div>
+                <div className="flex justify-between text-sm">
+                  <span className="text-gray-600 dark:text-gray-400">
+                    Volume
+                  </span>
+                  <span className="font-medium">{item.volume}</span>
+                </div>
+              </div>
             </div>
-            <div className="space-y-2">
-              <div className="flex justify-between text-sm">
-                <span className="text-gray-600 dark:text-gray-400">
-                  Total Transactions
-                </span>
-                <span className="font-medium">{item.totalTransactions}</span>
-              </div>
-              <div className="flex justify-between text-sm">
-                <span className="text-gray-600 dark:text-gray-400">
-                  Success Rate
-                </span>
-                <span className={`font-medium ${item.successColor}`}>
-                  {item.successRate}
-                </span>
-              </div>
-              <div className="flex justify-between text-sm">
-                <span className="text-gray-600 dark:text-gray-400">Volume</span>
-                <span className="font-medium">{item.volume}</span>
-              </div>
-            </div>
-          </div>
-        ))}
+          ))}
       </div>
 
       {/* Filters and Search */}
@@ -304,83 +437,102 @@ const Payments = () => {
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
-              {filteredTransactions.map((transaction) => (
-                <tr
-                  key={transaction.id}
-                  className="transition-colors hover:bg-gray-50 dark:hover:bg-gray-700"
-                >
-                  <td className="px-6 py-4">
-                    <span className="font-mono text-sm text-gray-900 dark:text-gray-100">
-                      {transaction.id}
-                    </span>
-                  </td>
-                  <td className="px-6 py-4">
-                    <div className="flex items-center space-x-2">
-                      {transaction.type === 'payout' ? (
-                        <ArrowDownLeft className="w-4 h-4 text-red-500" />
-                      ) : (
-                        <ArrowUpRight className="w-4 h-4 text-green-500" />
-                      )}
-                      <span className="text-sm text-gray-900 capitalize dark:text-gray-100">
-                        {transaction.type}
+            {filteredTransactions?.length ? (
+              <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
+                {filteredTransactions.map((transaction) => (
+                  <tr
+                    key={transaction.id}
+                    className="transition-colors hover:bg-gray-50 dark:hover:bg-gray-700"
+                  >
+                    <td className="px-6 py-4">
+                      <span className="font-mono text-sm text-gray-900 dark:text-gray-100">
+                        {transaction.id}
                       </span>
-                    </div>
-                  </td>
-                  <td className="px-6 py-4">
-                    <span className="text-gray-900 dark:text-gray-100">
-                      {/* {transaction.user || transaction.facility} */}
-                      {transaction.user}
-                    </span>
-                  </td>
-                  <td className="px-6 py-4">
-                    <span
-                      className={`font-medium ${
-                        transaction.type === 'payout'
-                          ? 'text-red-600 dark:text-red-400'
-                          : 'text-green-600 dark:text-green-400'
-                      }`}
-                    >
-                      {transaction.type === 'payout' ? '-' : '+'}Rs{' '}
-                      {transaction.amount.toLocaleString()}
-                    </span>
-                  </td>
-                  <td className="px-6 py-4">
-                    <span className="text-gray-900 dark:text-gray-100">
-                      {transaction.method}
-                    </span>
-                  </td>
-                  <td className="px-6 py-4">
-                    <div className="flex items-center space-x-2">
-                      <span
-                        className={`px-2 py-1 rounded-full text-xs font-medium ${getStatusColor(
-                          transaction.status
-                        )}`}
-                      >
-                        {transaction.status.charAt(0).toUpperCase() +
-                          transaction.status.slice(1)}
-                      </span>
-                    </div>
-                  </td>
-                  <td className="px-6 py-4">
-                    <div className="text-sm text-gray-900 dark:text-gray-100">
-                      <div>{transaction.date}</div>
-                      <div className="text-gray-500 dark:text-gray-400">
-                        {transaction.time}
+                    </td>
+                    <td className="px-6 py-4">
+                      <div className="flex items-center space-x-2">
+                        {transaction.type === 'payout' ? (
+                          <ArrowDownLeft className="w-4 h-4 text-red-500" />
+                        ) : (
+                          <ArrowUpRight className="w-4 h-4 text-green-500" />
+                        )}
+                        <span className="text-sm text-gray-900 capitalize dark:text-gray-100">
+                          {transaction.type}
+                        </span>
                       </div>
-                    </div>
-                  </td>
-                  <td className="px-6 py-4">
-                    <button className="p-2 text-gray-400 transition-colors rounded-lg hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-800">
-                      <Eye className="w-4 h-4" />
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
+                    </td>
+                    <td className="px-6 py-4">
+                      <span className="text-gray-900 dark:text-gray-100">
+                        {transaction.user.name}
+                      </span>
+                    </td>
+                    <td className="px-6 py-4">
+                      <span
+                        className={`font-medium whitespace-nowrap ${
+                          transaction.type === 'payout'
+                            ? 'text-red-600 dark:text-red-400'
+                            : 'text-green-600 dark:text-green-400'
+                        }`}
+                      >
+                        {transaction.type === 'payout' ? '-' : '+'}Rs{' '}
+                        {transaction.amount.toLocaleString()}
+                      </span>
+                    </td>
+                    <td className="px-6 py-4">
+                      <span className="text-gray-900 dark:text-gray-100">
+                        {transaction.payment_method}
+                      </span>
+                    </td>
+                    <td className="px-6 py-4">
+                      <div className="flex items-center space-x-2">
+                        <span
+                          className={`px-2 py-1 rounded-full text-xs font-medium ${getStatusColor(
+                            transaction.status
+                          )}`}
+                        >
+                          {transaction.status.charAt(0).toUpperCase() +
+                            transaction.status.slice(1)}
+                        </span>
+                      </div>
+                    </td>
+                    <td className="px-6 py-4">
+                      <div className="text-sm text-gray-900 dark:text-gray-100">
+                        <div>{formatDate(transaction.created_at)}</div>
+                      </div>
+                    </td>
+                    <td className="px-6 py-4">
+                      <button
+                        onClick={() => handleViewUser(transaction)}
+                        className="p-2 text-gray-400 transition-colors rounded-lg hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-800"
+                      >
+                        <Eye className="w-4 h-4" />
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            ) : (
+              <tr>
+                <td
+                  colSpan={8}
+                  className="py-5 text-center text-gray-500 dark:text-gray-400"
+                >
+                  Nothing found
+                </td>
+              </tr>
+            )}
           </table>
         </div>
       </div>
+
+      <PaymentView
+        isOpen={showViewModal}
+        onClose={() => {
+          setShowViewModal(false);
+          setSelectedPayment(null);
+        }}
+        payment={selectedPayment}
+      />
     </div>
   );
 };

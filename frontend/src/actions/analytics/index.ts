@@ -26,3 +26,12 @@ export const getUserAnalytics = async () => {
     throw error;
   }
 };
+
+export const getTransactionAnalytics = async () => {
+  try {
+    const response = await axiosInstance.get(`/analytics/transaction`);
+    return response.data;
+  } catch (error) {
+    throw error;
+  }
+};

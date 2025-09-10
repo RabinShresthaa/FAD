@@ -9,11 +9,9 @@ import {
   Search,
   Trash2,
   Video,
-  X,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import AdForm from './forms/AdForm';
-import { Ad } from '../types';
+import toast from 'react-hot-toast';
 import {
   createAds,
   deleteAds,
@@ -21,7 +19,9 @@ import {
   updateAds,
   updateAdStatus,
 } from '../actions/ads';
-import toast from 'react-hot-toast';
+import { Ad } from '../types';
+import AdForm from './forms/AdForm';
+import ModalLayout from './layout/ModalLayout';
 
 const AdView = ({
   isOpen,
@@ -48,209 +48,184 @@ const AdView = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black bg-opacity-50">
-      <div className="bg-white dark:bg-gray-800 rounded-xl shadow-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
-        <div className="flex items-center justify-between p-4 border-b border-gray-200 sm:p-6 dark:border-gray-700">
-          <h2 className="text-xl font-bold text-gray-900 sm:text-2xl dark:text-gray-100">
-            View Ad Campaign
-          </h2>
-          <button
-            onClick={onClose}
-            className="p-2 text-gray-400 transition-colors rounded-lg hover:text-gray-600 dark:hover:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
+    <ModalLayout isOpen={isOpen} onClose={onClose} title="Ad Details">
+      <div className="space-y-6 ">
+        {/* Campaign Title */}
+        <div className="flex items-center justify-between">
+          <div>
+            <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
+              {adData.title}
+            </h3>
+            <p className="text-sm text-gray-500 dark:text-gray-400">
+              {adData.facility_name}
+            </p>
+          </div>
+          <span
+            className={`px-3 py-1 rounded-full text-sm font-medium ${getStatusColor(
+              adData.status!
+            )}`}
           >
-            <X className="w-5 h-5" />
-          </button>
+            {adData.status!.charAt(0).toUpperCase() + adData.status!.slice(1)}
+          </span>
         </div>
-        <div className="p-4 space-y-6 sm:p-6">
-          {/* Campaign Title */}
-          <div className="flex items-center justify-between">
-            <div>
-              <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
-                {adData.title}
-              </h3>
-              <p className="text-sm text-gray-500 dark:text-gray-400">
+
+        {/* Ad Type */}
+        <div className="flex items-center p-4 space-x-3 rounded-lg bg-gray-50 dark:bg-gray-700">
+          {adData.ad_type === 'video' ? (
+            <Video className="w-6 h-6 text-blue-600 dark:text-blue-400" />
+          ) : (
+            <Image className="w-6 h-6 text-green-600 dark:text-green-400" />
+          )}
+          <div>
+            <p className="font-medium text-gray-900 dark:text-gray-100">
+              {adData.ad_type} Advertisement
+            </p>
+            <p className="text-sm text-gray-500 dark:text-gray-400">
+              Campaign type
+            </p>
+          </div>
+        </div>
+
+        {/* Performance Metrics */}
+        <div>
+          <h4 className="mb-4 text-lg font-semibold text-gray-900 dark:text-gray-100">
+            Performance Metrics
+          </h4>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="p-4 rounded-lg bg-blue-50 dark:bg-blue-900/20">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm font-medium text-blue-800 dark:text-blue-300">
+                    Total Views
+                  </p>
+                  <p className="text-2xl font-bold text-blue-900 dark:text-blue-100">
+                    {adData?.actual_views?.toLocaleString()}
+                  </p>
+                </div>
+                <Eye className="w-8 h-8 text-blue-600 dark:text-blue-400" />
+              </div>
+            </div>
+
+            <div className="p-4 rounded-lg bg-green-50 dark:bg-green-900/20">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm font-medium text-green-800 dark:text-green-300">
+                    Click Through Rate
+                  </p>
+                  <p className="text-2xl font-bold text-green-900 dark:text-green-100">
+                    {adData.click_through_rate}
+                  </p>
+                </div>
+                <div className="flex items-center justify-center w-8 h-8 bg-green-600 rounded-full dark:bg-green-400">
+                  <span className="text-sm font-bold text-white">%</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="p-4 rounded-lg bg-purple-50 dark:bg-purple-900/20">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm font-medium text-purple-800 dark:text-purple-300">
+                    Budget
+                  </p>
+                  <p className="text-2xl font-bold text-purple-900 dark:text-purple-100">
+                    Rs {adData?.budget?.toLocaleString()}
+                  </p>
+                </div>
+                <div className="flex items-center justify-center w-8 h-8 bg-purple-600 rounded-full dark:bg-purple-400">
+                  <span className="text-xs font-bold text-white">Rs</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="p-4 rounded-lg bg-orange-50 dark:bg-orange-900/20">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm font-medium text-orange-800 dark:text-orange-300">
+                    Amount Spent
+                  </p>
+                  <p className="text-2xl font-bold text-orange-900 dark:text-orange-100">
+                    Rs {adData?.spent_amount?.toLocaleString()}
+                  </p>
+                </div>
+                <div className="flex items-center justify-center w-8 h-8 bg-orange-600 rounded-full dark:bg-orange-400">
+                  <span className="text-xs font-bold text-white">₹</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Budget Progress */}
+        <div>
+          <h4 className="mb-3 text-lg font-semibold text-gray-900 dark:text-gray-100">
+            Budget Usage
+          </h4>
+          <div className="space-y-2">
+            <div className="flex justify-between text-sm">
+              <span className="text-gray-600 dark:text-gray-400">
+                Spent: Rs {adData?.spent_amount?.toLocaleString()}
+              </span>
+              <span className="text-gray-600 dark:text-gray-400">
+                Budget: Rs {adData?.budget?.toLocaleString()}
+              </span>
+            </div>
+            <div className="w-full h-3 bg-gray-200 rounded-full dark:bg-gray-700">
+              <div
+                className="h-3 transition-all duration-300 rounded-full bg-gradient-to-r from-blue-500 to-purple-600"
+                style={{
+                  width: `${Math.min(
+                    (Number(adData.spent_amount) / Number(adData.budget)) * 100,
+                    100
+                  )}%`,
+                }}
+              ></div>
+            </div>
+            <p className="text-sm text-gray-500 dark:text-gray-400">
+              {(
+                (Number(adData.spent_amount) / Number(adData.budget)) *
+                100
+              ).toFixed(1)}
+              % of budget used
+            </p>
+          </div>
+        </div>
+
+        {/* Campaign Details */}
+        <div>
+          <h4 className="mb-3 text-lg font-semibold text-gray-900 dark:text-gray-100">
+            Campaign Details
+          </h4>
+          <div className="space-y-3">
+            <div className="flex justify-between py-2 border-b border-gray-200 dark:border-gray-700">
+              <span className="text-gray-600 dark:text-gray-400">
+                Campaign ID
+              </span>
+              <span className="font-medium text-gray-900 dark:text-gray-100">
+                #{adData?.id?.toString().padStart(6, '0')}
+              </span>
+            </div>
+            <div className="flex justify-between py-2 border-b border-gray-200 dark:border-gray-700">
+              <span className="text-gray-600 dark:text-gray-400">
+                Created Date
+              </span>
+              <span className="font-medium text-gray-900 dark:text-gray-100">
+                {adData.created_at || adData?.created_at || 'N/A'}
+              </span>
+            </div>
+            <div className="flex justify-between py-2">
+              <span className="text-gray-600 dark:text-gray-400">Facility</span>
+              <span className="font-medium text-gray-900 dark:text-gray-100">
                 {adData.facility_name}
-              </p>
-            </div>
-            <span
-              className={`px-3 py-1 rounded-full text-sm font-medium ${getStatusColor(
-                adData.status!
-              )}`}
-            >
-              {adData.status!.charAt(0).toUpperCase() + adData.status!.slice(1)}
-            </span>
-          </div>
-
-          {/* Ad Type */}
-          <div className="flex items-center p-4 space-x-3 rounded-lg bg-gray-50 dark:bg-gray-700">
-            {adData.ad_type === 'video' ? (
-              <Video className="w-6 h-6 text-blue-600 dark:text-blue-400" />
-            ) : (
-              <Image className="w-6 h-6 text-green-600 dark:text-green-400" />
-            )}
-            <div>
-              <p className="font-medium text-gray-900 dark:text-gray-100">
-                {adData.ad_type} Advertisement
-              </p>
-              <p className="text-sm text-gray-500 dark:text-gray-400">
-                Campaign type
-              </p>
+              </span>
             </div>
           </div>
-
-          {/* Performance Metrics */}
-          <div>
-            <h4 className="mb-4 text-lg font-semibold text-gray-900 dark:text-gray-100">
-              Performance Metrics
-            </h4>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div className="p-4 rounded-lg bg-blue-50 dark:bg-blue-900/20">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm font-medium text-blue-800 dark:text-blue-300">
-                      Total Views
-                    </p>
-                    <p className="text-2xl font-bold text-blue-900 dark:text-blue-100">
-                      {adData?.actual_views?.toLocaleString()}
-                    </p>
-                  </div>
-                  <Eye className="w-8 h-8 text-blue-600 dark:text-blue-400" />
-                </div>
-              </div>
-
-              <div className="p-4 rounded-lg bg-green-50 dark:bg-green-900/20">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm font-medium text-green-800 dark:text-green-300">
-                      Click Through Rate
-                    </p>
-                    <p className="text-2xl font-bold text-green-900 dark:text-green-100">
-                      {adData.click_through_rate}
-                    </p>
-                  </div>
-                  <div className="flex items-center justify-center w-8 h-8 bg-green-600 rounded-full dark:bg-green-400">
-                    <span className="text-sm font-bold text-white">%</span>
-                  </div>
-                </div>
-              </div>
-
-              <div className="p-4 rounded-lg bg-purple-50 dark:bg-purple-900/20">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm font-medium text-purple-800 dark:text-purple-300">
-                      Budget
-                    </p>
-                    <p className="text-2xl font-bold text-purple-900 dark:text-purple-100">
-                      Rs {adData?.budget?.toLocaleString()}
-                    </p>
-                  </div>
-                  <div className="flex items-center justify-center w-8 h-8 bg-purple-600 rounded-full dark:bg-purple-400">
-                    <span className="text-xs font-bold text-white">Rs</span>
-                  </div>
-                </div>
-              </div>
-
-              <div className="p-4 rounded-lg bg-orange-50 dark:bg-orange-900/20">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm font-medium text-orange-800 dark:text-orange-300">
-                      Amount Spent
-                    </p>
-                    <p className="text-2xl font-bold text-orange-900 dark:text-orange-100">
-                      Rs {adData?.spent_amount?.toLocaleString()}
-                    </p>
-                  </div>
-                  <div className="flex items-center justify-center w-8 h-8 bg-orange-600 rounded-full dark:bg-orange-400">
-                    <span className="text-xs font-bold text-white">₹</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Budget Progress */}
-          <div>
-            <h4 className="mb-3 text-lg font-semibold text-gray-900 dark:text-gray-100">
-              Budget Usage
-            </h4>
-            <div className="space-y-2">
-              <div className="flex justify-between text-sm">
-                <span className="text-gray-600 dark:text-gray-400">
-                  Spent: Rs {adData?.spent_amount?.toLocaleString()}
-                </span>
-                <span className="text-gray-600 dark:text-gray-400">
-                  Budget: Rs {adData?.budget?.toLocaleString()}
-                </span>
-              </div>
-              <div className="w-full h-3 bg-gray-200 rounded-full dark:bg-gray-700">
-                <div
-                  className="h-3 transition-all duration-300 rounded-full bg-gradient-to-r from-blue-500 to-purple-600"
-                  style={{
-                    width: `${Math.min(
-                      (Number(adData.spent_amount) / Number(adData.budget)) *
-                        100,
-                      100
-                    )}%`,
-                  }}
-                ></div>
-              </div>
-              <p className="text-sm text-gray-500 dark:text-gray-400">
-                {(
-                  (Number(adData.spent_amount) / Number(adData.budget)) *
-                  100
-                ).toFixed(1)}
-                % of budget used
-              </p>
-            </div>
-          </div>
-
-          {/* Campaign Details */}
-          <div>
-            <h4 className="mb-3 text-lg font-semibold text-gray-900 dark:text-gray-100">
-              Campaign Details
-            </h4>
-            <div className="space-y-3">
-              <div className="flex justify-between py-2 border-b border-gray-200 dark:border-gray-700">
-                <span className="text-gray-600 dark:text-gray-400">
-                  Campaign ID
-                </span>
-                <span className="font-medium text-gray-900 dark:text-gray-100">
-                  #{adData?.id?.toString().padStart(6, '0')}
-                </span>
-              </div>
-              <div className="flex justify-between py-2 border-b border-gray-200 dark:border-gray-700">
-                <span className="text-gray-600 dark:text-gray-400">
-                  Created Date
-                </span>
-                <span className="font-medium text-gray-900 dark:text-gray-100">
-                  {adData.created_at || adData?.created_at || 'N/A'}
-                </span>
-              </div>
-              <div className="flex justify-between py-2">
-                <span className="text-gray-600 dark:text-gray-400">
-                  Facility
-                </span>
-                <span className="font-medium text-gray-900 dark:text-gray-100">
-                  {adData.facility_name}
-                </span>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div className="flex justify-end p-4 border-t border-gray-200 sm:p-6 dark:border-gray-700">
-          <button
-            onClick={onClose}
-            className="px-6 py-2 text-white transition-colors bg-blue-600 rounded-lg hover:bg-blue-700"
-          >
-            Close
-          </button>
         </div>
       </div>
-    </div>
+    </ModalLayout>
   );
 };
 
-// Main ManageAds Component
 const ManageAds = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [filterStatus, setFilterStatus] = useState('all');

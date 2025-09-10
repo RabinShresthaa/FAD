@@ -12,14 +12,14 @@ import {
   UserCheck,
   UserX,
   Wallet,
-  X,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { User, UserStats } from '../types';
-import { getUsers } from '../actions/users';
-import { formatDate, formatTime } from '../utils';
 import { getUserAnalytics } from '../actions/analytics';
+import { getUsers } from '../actions/users';
+import { User, UserStats } from '../types';
+import { formatDate } from '../utils';
 import Loader from './Loader';
+import ModalLayout from './layout/ModalLayout';
 
 const UserView = ({
   isOpen,
@@ -46,136 +46,103 @@ const UserView = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black bg-opacity-50">
-      <div className="bg-white dark:bg-gray-800 rounded-xl shadow-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
-        {/* Header */}
-        <div className="flex items-center justify-between p-4 border-b border-gray-200 sm:p-6 dark:border-gray-700">
-          <h2 className="text-xl font-bold text-gray-900 sm:text-2xl dark:text-gray-100">
-            View User Details
-          </h2>
-          <button
-            onClick={onClose}
-            className="p-2 text-gray-400 transition-colors rounded-lg hover:text-gray-600 dark:hover:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-
-        {/* Body */}
-        <div className="p-4 space-y-6 sm:p-6">
-          {/* User Info */}
-          <div className="flex items-center justify-between">
-            <div>
-              <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
-                {userData.name}
-              </h3>
+    <ModalLayout isOpen={isOpen} onClose={onClose} title="Transaction Details">
+      <div className="p-2 space-y-6">
+        <div className="flex items-center justify-between">
+          <div>
+            <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
+              {userData.name}
+            </h3>
+            <p className="flex items-center gap-1 text-sm text-gray-500 dark:text-gray-400">
+              <Mail className="w-4 h-4" /> {userData.email}
+            </p>
+            {userData.phone && (
               <p className="flex items-center gap-1 text-sm text-gray-500 dark:text-gray-400">
-                <Mail className="w-4 h-4" /> {userData.email}
+                <Phone className="w-4 h-4" /> {userData.phone}
               </p>
-              {userData.phone && (
-                <p className="flex items-center gap-1 text-sm text-gray-500 dark:text-gray-400">
-                  <Phone className="w-4 h-4" /> {userData.phone}
-                </p>
-              )}
-            </div>
-            <span
-              className={`px-3 py-1 rounded-full text-sm font-medium ${getStatusColor(
-                userData.status
-              )}`}
-            >
-              {userData.status.charAt(0).toUpperCase() +
-                userData.status.slice(1)}
-            </span>
+            )}
           </div>
+          <span
+            className={`px-3 py-1 rounded-full text-sm font-medium ${getStatusColor(
+              userData.status
+            )}`}
+          >
+            {userData.status.charAt(0).toUpperCase() + userData.status.slice(1)}
+          </span>
+        </div>
 
-          {/* Balance / Earnings */}
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div className="p-4 rounded-lg bg-blue-50 dark:bg-blue-900/20">
-              <p className="text-sm font-medium text-blue-800 dark:text-blue-300">
-                Current Balance
-              </p>
-              <p className="text-2xl font-bold text-blue-900 dark:text-blue-100">
-                Rs {Number(userData.current_balance).toLocaleString()}
-              </p>
-            </div>
-            <div className="p-4 rounded-lg bg-green-50 dark:bg-green-900/20">
-              <p className="text-sm font-medium text-green-800 dark:text-green-300">
-                Total Earned
-              </p>
-              <p className="text-2xl font-bold text-green-900 dark:text-green-100">
-                Rs {Number(userData.total_earned).toLocaleString()}
-              </p>
-            </div>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="p-4 rounded-lg bg-blue-50 dark:bg-blue-900/20">
+            <p className="text-sm font-medium text-blue-800 dark:text-blue-300">
+              Current Balance
+            </p>
+            <p className="text-2xl font-bold text-blue-900 dark:text-blue-100">
+              Rs {Number(userData.current_balance).toLocaleString()}
+            </p>
           </div>
-
-          {/* Activity */}
-          <div>
-            <h4 className="mb-3 text-lg font-semibold text-gray-900 dark:text-gray-100">
-              User Activity
-            </h4>
-            <div className="space-y-2">
-              <div className="flex justify-between text-sm">
-                <span className="text-gray-600 dark:text-gray-400">
-                  Ads Watched
-                </span>
-                <span className="font-medium">
-                  {userData.ads_watched_count}
-                </span>
-              </div>
-              <div className="flex justify-between text-sm">
-                <span className="text-gray-600 dark:text-gray-400">
-                  Last Active
-                </span>
-                <span className="font-medium">
-                  {userData.last_active_at || 'N/A'}
-                </span>
-              </div>
-              <div className="flex justify-between text-sm">
-                <span className="text-gray-600 dark:text-gray-400">
-                  Registered
-                </span>
-                <span className="font-medium">
-                  {formatDate(userData.created_at)}
-                </span>
-              </div>
-            </div>
+          <div className="p-4 rounded-lg bg-green-50 dark:bg-green-900/20">
+            <p className="text-sm font-medium text-green-800 dark:text-green-300">
+              Total Earned
+            </p>
+            <p className="text-2xl font-bold text-green-900 dark:text-green-100">
+              Rs {Number(userData.total_earned).toLocaleString()}
+            </p>
           </div>
+        </div>
 
-          {/* Extra Info */}
-          <div>
-            <h4 className="mb-3 text-lg font-semibold text-gray-900 dark:text-gray-100">
-              Additional Details
-            </h4>
-            <div className="space-y-2 text-sm">
-              {userData.location && (
-                <p className="flex items-center gap-1 text-gray-600 dark:text-gray-400">
-                  <MapPin className="w-4 h-4" /> {userData.location}
-                </p>
-              )}
-              {userData.date_of_birth && (
-                <p className="flex items-center gap-1 text-gray-600 dark:text-gray-400">
-                  <Calendar className="w-4 h-4" /> {userData.date_of_birth}
-                </p>
-              )}
-              <p className="flex items-center gap-1 text-gray-600 dark:text-gray-400">
-                <Shield className="w-4 h-4" /> Role:{' '}
-                <span className="font-medium">{userData.role}</span>
-              </p>
+        <div>
+          <h4 className="mb-3 text-lg font-semibold text-gray-900 dark:text-gray-100">
+            User Activity
+          </h4>
+          <div className="space-y-2">
+            <div className="flex justify-between text-sm">
+              <span className="text-gray-600 dark:text-gray-400">
+                Ads Watched
+              </span>
+              <span className="font-medium">{userData.ads_watched_count}</span>
+            </div>
+            <div className="flex justify-between text-sm">
+              <span className="text-gray-600 dark:text-gray-400">
+                Last Active
+              </span>
+              <span className="font-medium">
+                {userData.last_active_at || 'N/A'}
+              </span>
+            </div>
+            <div className="flex justify-between text-sm">
+              <span className="text-gray-600 dark:text-gray-400">
+                Registered
+              </span>
+              <span className="font-medium">
+                {formatDate(userData.created_at)}
+              </span>
             </div>
           </div>
         </div>
 
-        {/* Footer */}
-        <div className="flex justify-end p-4 border-t border-gray-200 sm:p-6 dark:border-gray-700">
-          <button
-            onClick={onClose}
-            className="px-6 py-2 text-white transition-colors bg-blue-600 rounded-lg hover:bg-blue-700"
-          >
-            Close
-          </button>
+        <div>
+          <h4 className="mb-3 text-lg font-semibold text-gray-900 dark:text-gray-100">
+            Additional Details
+          </h4>
+          <div className="space-y-2 text-sm">
+            {userData.location && (
+              <p className="flex items-center gap-1 text-gray-600 dark:text-gray-400">
+                <MapPin className="w-4 h-4" /> {userData.location}
+              </p>
+            )}
+            {userData.date_of_birth && (
+              <p className="flex items-center gap-1 text-gray-600 dark:text-gray-400">
+                <Calendar className="w-4 h-4" /> {userData.date_of_birth}
+              </p>
+            )}
+            <p className="flex items-center gap-1 text-gray-600 dark:text-gray-400">
+              <Shield className="w-4 h-4" /> Role:{' '}
+              <span className="font-medium">{userData.role}</span>
+            </p>
+          </div>
         </div>
       </div>
-    </div>
+    </ModalLayout>
   );
 };
 

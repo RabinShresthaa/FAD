@@ -66,7 +66,7 @@ export interface ViewAdType {
   is_completed: boolean;
 }
 
-export interface DashboardData {
+export interface DashboardStats {
   totalUsers: number;
   activeAds: number;
   totalRevenue: string;
@@ -106,4 +106,41 @@ export interface Analytics {
     paidToUsers: number;
     netProfit: number;
   };
+}
+
+type PaymentMethod = 'esewa' | 'khalti' | 'bank_transfer' | 'digital_wallet';
+
+export interface PaymentMethodStats {
+  total_transactions: number;
+  success_rate: string;
+  volume: string;
+}
+
+export interface PaymentStats {
+  total_revenue: string;
+  total_payouts: string;
+  pending_payouts: string;
+  failed_transactions: number;
+  payment_methods: Record<PaymentMethod, PaymentMethodStats>;
+}
+
+export interface Payment {
+  id: number;
+  transaction_id: string;
+  user_id: number;
+  facility_id: number | null;
+  type: 'revenue' | 'payout';
+  amount: string;
+  currency: string;
+  user: User;
+  payment_method: PaymentMethod;
+  payment_reference: string | null;
+  status: 'completed' | 'pending' | 'failed';
+  description: string | null;
+  processed_by: number | null;
+  processed_at: string | null;
+  failure_reason: string | null;
+  metadata: Record<string, any> | null;
+  created_at: string;
+  updated_at: string;
 }
