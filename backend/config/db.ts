@@ -1,4 +1,5 @@
 import mysql, { Pool } from "mysql2/promise";
+import { SystemSetting, User } from "../types";
 
 const dbConfig = {
   host: process.env.DB_HOST,
@@ -34,7 +35,7 @@ export class Database {
     return (rows as any[])[0] || null;
   }
 
-  static async getUserById(id: string) {
+  static async getUserById(id: number) {
     const [rows] = await pool.execute("SELECT * FROM users WHERE id = ?", [id]);
     return (rows as any[])[0] || null;
   }
@@ -113,6 +114,19 @@ export class Database {
     return rows as any[];
   }
 
+  static async updateUser(id: number, data: any) {
+    const { name, username, email, phone, bio, profile_picture } = data;
+
+    const [result] = await pool.execute(
+      `UPDATE users 
+       SET name = ?, username = ?, email = ?, phone = ?, bio = ?, profile_picture = ? 
+       WHERE id = ?`,
+      [name, username, email, phone, bio, profile_picture, id]
+    );
+
+    return (result as any).affectedRows > 0;
+  }
+
   static async deleteUser(email: string) {
     const [result] = await pool.execute(`DELETE FROM users WHERE email = ?`, [
       email,
@@ -138,12 +152,12 @@ export class Database {
     return (rows as any[]).length > 0;
   }
 
-  static async updateUserPassword(email: string, passwordHash: string) {
+  static async updateUserPassword(id: string, passwordHash: string) {
     await pool.execute(
       `UPDATE users 
      SET password_hash = ?, reset_token = NULL, reset_token_expires_at = NULL 
-     WHERE email = ?`,
-      [passwordHash, email]
+     WHERE id = ?`,
+      [passwordHash, id]
     );
   }
 
@@ -624,6 +638,74 @@ export class Database {
         role: row.user_role,
       },
     }));
+
+    return result;
+  }
+
+  static async updateSettings(
+    settings: Record<string, string>,
+    category: string,
+    updatedBy: number
+  ) {
+    if (!settings || Object.keys(settings).length === 0) return;
+
+    const keys = Object.keys(settings);
+    const values = Object.values(settings);
+
+    const sql = `
+      UPDATE system_settings
+      SET setting_value = CASE setting_key
+        ${keys.map(() => `WHEN ? THEN ?`).join(" ")}
+      END,
+      updated_by = ?,
+      updated_at = CURRENT_TIMESTAMP
+      WHERE setting_key IN (${keys.map(() => "?").join(", ")})
+        AND category = '${category}'
+    `;
+
+    const params = [];
+    keys.forEach((key, idx) => {
+      params.push(key, values[idx]);
+    });
+    params.push(updatedBy);
+    keys.forEach((key) => params.push(key));
+
+    await pool.execute(sql, params);
+  }
+
+  static async getSettings() {
+    const [rows] = await pool.execute(
+      "SELECT setting_key, setting_value FROM system_settings WHERE category='general'"
+    );
+    return rows as { setting_key: string; setting_value: string }[];
+  }
+
+  static async updateNotificationPreferences(
+    adminId: number,
+    email_notifications: number,
+    security_alerts: number,
+    payment_notifications: number,
+    system_updates: number
+  ) {
+    const sql = `
+    INSERT INTO notification_preferences 
+      (admin_id, email_notifications, security_alerts, payment_notifications, system_updates, created_at, updated_at)
+    VALUES (?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+    ON DUPLICATE KEY UPDATE
+      email_notifications = VALUES(email_notifications),
+      security_alerts = VALUES(security_alerts),
+      payment_notifications = VALUES(payment_notifications),
+      system_updates = VALUES(system_updates),
+      updated_at = CURRENT_TIMESTAMP
+  `;
+
+    const [result] = await pool.execute(sql, [
+      adminId,
+      email_notifications,
+      security_alerts,
+      payment_notifications,
+      system_updates,
+    ]);
 
     return result;
   }

@@ -18,6 +18,7 @@ import { Payment, PaymentStats } from '../types';
 import { formatDate } from '../utils';
 import ModalLayout from './layout/ModalLayout';
 import Loader from './Loader';
+import { useAuth } from '../contexts/AuthContext';
 
 interface TransactionViewProps {
   isOpen: boolean;
@@ -152,6 +153,7 @@ const Payments = () => {
 
   const [analytics, setAnalytics] = useState<PaymentStats | null>(null);
   const [loading, setLoading] = useState(false);
+  const { accessToken } = useAuth();
 
   const paymentStats = [
     {
@@ -214,9 +216,10 @@ const Payments = () => {
     const fetchData = async () => {
       try {
         setLoading(true);
-        const analyticsResponse =
-          (await getTransactionAnalytics()) as PaymentStats;
-        const paymentResponse = (await getPayments()) as Payment[];
+        const analyticsResponse = (await getTransactionAnalytics(
+          accessToken!
+        )) as PaymentStats;
+        const paymentResponse = (await getPayments(accessToken!)) as Payment[];
         setLoading(false);
         if (!analyticsResponse || !paymentResponse) return;
         setPayments(paymentResponse);

@@ -38,6 +38,8 @@ export default function UserDashboard() {
   const currentMedia = mediaList && mediaList[currentMediaIndex];
   const isVideo = currentMedia && currentMedia.ad_type === 'video';
 
+  const { accessToken } = useAuth();
+
   // Detect IP Address
   useEffect(() => {
     fetch('https://api.ipify.org?format=json')
@@ -108,7 +110,7 @@ export default function UserDashboard() {
     };
 
     try {
-      const res = (await createViewAd(payload as ViewAdType)) as {
+      const res = (await createViewAd(payload as ViewAdType, accessToken!)) as {
         success: boolean;
         message: string;
       };
@@ -151,7 +153,7 @@ export default function UserDashboard() {
 
   useEffect(() => {
     const fetchAds = async () => {
-      const res = (await getAds()) as Ad[];
+      const res = (await getAds(accessToken!)) as Ad[];
       if (!res) {
         toast.error('Something went wrong. Please try again.');
         return;

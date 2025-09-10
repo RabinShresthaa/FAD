@@ -23,7 +23,9 @@ export const isAuth = async (
   try {
     const decoded = jwt.verify(token, process.env.JWT_SECRET!) as JwtPayload;
 
-    const userData: User | null = await Database.getUserById(decoded.id);
+    const userData: User | null = await Database.getUserById(
+      Number(decoded.id)
+    );
     if (!userData)
       return res.json({
         success: false,
@@ -44,7 +46,6 @@ export const isAuth = async (
 
 export const isAdmin = (req: Request, res: Response, next: NextFunction) => {
   const user = req.user as User;
-  console.log(user);
   if (!user?.role || user.role !== "admin")
     res.json({ success: false, message: "Unauthorized Access" });
   next();

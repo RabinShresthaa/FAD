@@ -1,9 +1,9 @@
 const express = require("express");
 const router = express.Router();
 import {
+  login,
   register,
   requestReset,
-  login,
   resendVerification,
   resetPassword,
   verifyEmail,

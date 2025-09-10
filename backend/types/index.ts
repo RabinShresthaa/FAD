@@ -10,6 +10,7 @@ export interface UserSession {
 export interface User {
   id: number;
   name: string;
+  username: string;
   email: string;
   phone: string | null;
   password_hash: string;
@@ -34,4 +35,17 @@ export interface User {
   created_at: string;
   updated_at: string;
   role: "user" | "admin";
+}
+
+export interface SystemSetting {
+  id: number;
+  setting_key: string;
+  setting_value: string;
+  setting_type: "string" | "integer" | "decimal" | "boolean" | "json";
+  description: string;
+  category: string;
+  is_public: boolean;
+  updated_by: number | null;
+  created_at: string;
+  updated_at: string;
 }

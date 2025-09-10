@@ -22,6 +22,7 @@ import {
 import { Ad } from '../types';
 import AdForm from './forms/AdForm';
 import ModalLayout from './layout/ModalLayout';
+import { useAuth } from '../contexts/AuthContext';
 
 const AdView = ({
   isOpen,
@@ -236,6 +237,8 @@ const ManageAds = () => {
 
   const [ads, setAds] = useState<Partial<Ad>[] | null>(null);
 
+  const { accessToken } = useAuth();
+
   const filteredAds = ads?.filter((ad) => {
     const matchesSearch =
       ad.title!.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -248,7 +251,7 @@ const ManageAds = () => {
     if (!ads) return [];
     const newStatus =
       ads.find((ad) => ad.id === id)?.status === 'active' ? 'paused' : 'active';
-    const res = (await updateAdStatus(id, newStatus)) as {
+    const res = (await updateAdStatus(id, newStatus, accessToken!)) as {
       success: boolean;
       message?: string;
     };
@@ -305,7 +308,7 @@ const ManageAds = () => {
 
     formData.append('target_views', adData.target_views!);
     if (uploadedFile) formData.append('file', uploadedFile);
-    const res = (await createAds(formData)) as {
+    const res = (await createAds(formData, accessToken!)) as {
       success: boolean;
       message?: string;
     };
@@ -329,7 +332,7 @@ const ManageAds = () => {
 
     formData.append('target_views', adData.target_views!);
     if (uploadedFile) formData.append('file', uploadedFile);
-    const res = (await updateAds(adData.id!, formData)) as {
+    const res = (await updateAds(adData.id!, formData, accessToken!)) as {
       success: boolean;
       message?: string;
     };
@@ -356,7 +359,10 @@ const ManageAds = () => {
 
   const handleDeleteAd = async (id: number) => {
     if (!ads) return;
-    const res = (await deleteAds(id)) as { success: boolean; message?: string };
+    const res = (await deleteAds(id, accessToken!)) as {
+      success: boolean;
+      message?: string;
+    };
     if (!res.success) {
       toast.error('Something went wrong. Please try again.');
       return;
@@ -377,7 +383,7 @@ const ManageAds = () => {
 
   useEffect(() => {
     const fetchAds = async () => {
-      const res = (await getAds()) as Partial<Ad>[];
+      const res = (await getAds(accessToken!)) as Partial<Ad>[];
       if (!res) {
         toast.error('Something went wrong. Please try again.');
         return;

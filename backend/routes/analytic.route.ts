@@ -6,10 +6,11 @@ import {
   getTransactionAnalytics,
   getUserAnalytics,
 } from "../controllers/analytic.controller";
+import { isAdmin, isAuth } from "../middlewares/auth.middleware";
 
-router.get("/dashboard", getDashboardAnalytics);
-router.get("/user", getUserAnalytics);
-router.get("/transaction/", getTransactionAnalytics);
-router.get("/:timeframe", getAnalytics);
+router.get("/dashboard", isAuth, isAdmin, getDashboardAnalytics);
+router.get("/user", isAuth, isAdmin, getUserAnalytics);
+router.get("/transaction/", isAuth, isAdmin, getTransactionAnalytics);
+router.get("/:timeframe", isAuth, isAdmin, getAnalytics);
 
 module.exports = router;

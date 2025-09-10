@@ -20,6 +20,7 @@ import { User, UserStats } from '../types';
 import { formatDate } from '../utils';
 import Loader from './Loader';
 import ModalLayout from './layout/ModalLayout';
+import { useAuth } from '../contexts/AuthContext';
 
 const UserView = ({
   isOpen,
@@ -154,6 +155,7 @@ const Users = () => {
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(false);
   const [analytics, setAnalytics] = useState<UserStats | null>(null);
+  const { accessToken } = useAuth();
 
   const filteredUsers = users?.filter((user) => {
     const matchesSearch =
@@ -186,7 +188,7 @@ const Users = () => {
   useEffect(() => {
     const fetchUsers = async () => {
       try {
-        const response = (await getUsers()) as User[];
+        const response = (await getUsers(accessToken!)) as User[];
         if (!response) return;
         setUsers(response);
       } catch (error) {
@@ -200,7 +202,7 @@ const Users = () => {
     const fetchAnalytics = async () => {
       try {
         setLoading(true);
-        const response = (await getUserAnalytics()) as UserStats;
+        const response = (await getUserAnalytics(accessToken!)) as UserStats;
         setLoading(false);
         if (!response) return;
         setAnalytics(response);

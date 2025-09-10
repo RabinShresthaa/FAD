@@ -1,5 +1,8 @@
 import { Request, Response } from "express";
 import { Database } from "../config/db";
+import path from "path";
+import fs from "fs";
+import { User } from "../types";
 
 export const getAllUsers = async (req: Request, res: Response) => {
   try {

@@ -10,11 +10,13 @@ import { useEffect, useState } from 'react';
 import { getAnalytics } from '../actions/analytics';
 import { Analytics as AnalyticsType } from '../types';
 import Loader from './Loader';
+import { useAuth } from '../contexts/AuthContext';
 
 const Analytics = () => {
   const [timeframe, setTimeframe] = useState('7d');
   const [analytics, setAnalytics] = useState<AnalyticsType | null>(null);
   const [loading, setLoading] = useState(false);
+  const { accessToken } = useAuth();
 
   const metrics = [
     {
@@ -70,8 +72,10 @@ const Analytics = () => {
     const fetchAnalytics = async () => {
       try {
         setLoading(true);
-        const response = (await getAnalytics(timeframe)) as AnalyticsType;
-        console.log(response);
+        const response = (await getAnalytics(
+          timeframe,
+          accessToken!
+        )) as AnalyticsType;
         setLoading(false);
         if (!response) return;
         setAnalytics(response);

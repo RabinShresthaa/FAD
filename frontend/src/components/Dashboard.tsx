@@ -4,6 +4,7 @@ import { getDashboardAnalytics } from '../actions/analytics';
 import { useDarkMode } from '../contexts/ThemeContext';
 import { DashboardStats } from '../types';
 import Loader from './Loader';
+import { useAuth } from '../contexts/AuthContext';
 
 const rotatingWords = ['happening', 'growing', 'advancing', 'exciting'];
 
@@ -13,6 +14,7 @@ const Dashboard = () => {
   const [loading, setLoading] = useState(false);
 
   const { darkMode, toggleDarkMode } = useDarkMode();
+  const { accessToken } = useAuth();
 
   const stats = [
     {
@@ -57,7 +59,9 @@ const Dashboard = () => {
     const fetchAnalytics = async () => {
       try {
         setLoading(true);
-        const response = (await getDashboardAnalytics()) as DashboardStats;
+        const response = (await getDashboardAnalytics(
+          accessToken!
+        )) as DashboardStats;
         setLoading(false);
         if (!response) return;
         setAnalytics(response);

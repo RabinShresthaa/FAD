@@ -8,13 +8,26 @@ import {
   updateAd,
   updateAdStatus,
 } from "../controllers/ad_campaigns.controller";
-import { upload } from "../middlewares/upload.middleware";
+import { isAdmin, isAuth } from "../middlewares/auth.middleware";
+import { createUploader } from "../middlewares/upload.middleware";
 
-router.get("/", getAllAds);
-router.post("/create", upload.single("file"), createAd);
-router.post("/view", createAdViewRecord);
-router.patch("/:id", upload.single("file"), updateAd);
-router.patch("/:id/status", updateAdStatus);
-router.delete("/:id", deleteAd);
+router.get("/", isAuth, getAllAds);
+router.post(
+  "/create",
+  isAuth,
+  isAdmin,
+  createUploader().single("file"),
+  createAd
+);
+router.post("/view", isAuth, createAdViewRecord);
+router.patch(
+  "/:id",
+  isAuth,
+  isAdmin,
+  createUploader().single("file"),
+  updateAd
+);
+router.patch("/:id/status", isAuth, isAdmin, updateAdStatus);
+router.delete("/:id", isAuth, isAdmin, deleteAd);
 
 module.exports = router;
