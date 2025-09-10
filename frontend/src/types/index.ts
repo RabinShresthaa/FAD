@@ -80,3 +80,30 @@ export interface UserStats {
   suspendedUsers: number;
   totalPayouts: number;
 }
+
+export interface Analytics {
+  stats: {
+    totalViews: number;
+    activeUsers: number;
+    revenueGenerated: string;
+    avgCTR: string;
+  };
+  weeklyEngagement: {
+    date: string;
+    day: string;
+    total_views: number;
+    active_users: number;
+  }[];
+  topAds: {
+    title: string;
+    views: number;
+    ctr: string;
+    revenue: string;
+  }[];
+  recentAds: Ad[];
+  revenueBreakdown: {
+    revenueFromFacilities: string;
+    paidToUsers: number;
+    netProfit: number;
+  };
+}

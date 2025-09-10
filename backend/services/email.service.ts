@@ -140,7 +140,6 @@ The FAD Platform Team`;
   return await sendEmail(userEmail, subject, text, html);
 };
 
-// Contact form email
 export const sendContactFormEmail = async (
   name: string,
   email: string,
@@ -170,7 +169,6 @@ Reply to: ${email}`;
   return await sendEmail(adminEmail, subject, text, html);
 };
 
-// Email verification email
 export const sendEmailVerificationEmail = async (
   userEmail: string,
   userName: string,

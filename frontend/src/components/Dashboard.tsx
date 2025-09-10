@@ -1,6 +1,6 @@
 import { DollarSign, Eye, Moon, PlayCircle, Sun, Users } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { getAnalytics } from '../actions/analytics';
+import { getDashboardAnalytics } from '../actions/analytics';
 import { useDarkMode } from '../contexts/ThemeContext';
 import { DashboardData } from '../types';
 import Loader from './Loader';
@@ -14,40 +14,17 @@ const Dashboard = () => {
 
   const { darkMode, toggleDarkMode } = useDarkMode();
 
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setCurrentWordIndex((prev) => (prev + 1) % rotatingWords.length);
-    }, 2500);
-
-    return () => clearInterval(interval);
-  }, []);
-
-  useEffect(() => {
-    const fetchAnalytics = async () => {
-      try {
-        setLoading(true);
-        const response = (await getAnalytics()) as DashboardData;
-        setLoading(false);
-        if (!response) return;
-        setAnalytics(response);
-      } catch (error) {
-        console.error('Error fetching users:', error);
-      }
-    };
-    fetchAnalytics();
-  }, []);
-
   const stats = [
     {
       title: 'Total Users',
-      value: analytics ? analytics.totalUsers.toLocaleString() : '-',
+      value: analytics ? analytics.totalUsers : '-',
       icon: Users,
       bgColor: 'bg-blue-50 dark:bg-blue-900',
       iconColor: 'text-blue-600 dark:text-blue-400',
     },
     {
       title: 'Active Ads',
-      value: analytics ? analytics.activeAds.toLocaleString() : '-',
+      value: analytics ? analytics.activeAds : '-',
       icon: PlayCircle,
       bgColor: 'bg-green-50 dark:bg-green-900',
       iconColor: 'text-green-600 dark:text-green-400',
@@ -61,12 +38,36 @@ const Dashboard = () => {
     },
     {
       title: 'Ad Views Today',
-      value: analytics ? analytics.adViewsToday.toLocaleString() : '-',
+      value: analytics ? analytics.adViewsToday : '-',
       icon: Eye,
       bgColor: 'bg-orange-50 dark:bg-orange-900',
       iconColor: 'text-orange-600 dark:text-orange-400',
     },
   ];
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setCurrentWordIndex((prev) => (prev + 1) % rotatingWords.length);
+    }, 2500);
+
+    return () => clearInterval(interval);
+  }, []);
+
+  useEffect(() => {
+    const fetchAnalytics = async () => {
+      try {
+        setLoading(true);
+        const response = (await getDashboardAnalytics()) as DashboardData;
+        setLoading(false);
+        if (!response) return;
+        setAnalytics(response);
+      } catch (error) {
+        console.error('Error fetching users:', error);
+      }
+    };
+    fetchAnalytics();
+  }, []);
+  console.log(analytics);
 
   if (loading) {
     return <Loader />;

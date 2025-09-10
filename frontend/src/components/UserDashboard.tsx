@@ -35,31 +35,6 @@ export default function UserDashboard() {
   const [ipAddress, setIpAddress] = useState('');
   const [mediaList, setMediaList] = useState<Ad[] | null>(null);
 
-  // Mock media array (video or image)
-  // const mediaList = [
-  //   {
-  //     id: 1,
-  //     title: 'ADES Video 1',
-  //     ades: 1240,
-  //     type: 'video',
-  //     url: 'https://www.w3schools.com/html/mov_bbb.mp4',
-  //   },
-  //   {
-  //     id: 2,
-  //     title: 'ADES Image 1',
-  //     ades: 800,
-  //     type: 'image',
-  //     url: 'https://www.w3schools.com/html/pic_trulli.jpg',
-  //   },
-  //   {
-  //     id: 3,
-  //     title: 'ADES Video 2',
-  //     ades: 1320,
-  //     type: 'video',
-  //     url: 'https://www.w3schools.com/html/movie.mp4',
-  //   },
-  // ];
-
   const currentMedia = mediaList && mediaList[currentMediaIndex];
   const isVideo = currentMedia && currentMedia.ad_type === 'video';
 

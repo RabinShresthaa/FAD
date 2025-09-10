@@ -394,4 +394,200 @@ export class Database {
       totalPayouts: Number(result.totalPayouts),
     };
   }
+
+  static async getStats(timeframe: "7d" | "30d" | "90d" | "1yr") {
+    const daysMap: Record<string, number> = {
+      "7d": 7,
+      "30d": 30,
+      "90d": 90,
+      "1yr": 365,
+    };
+    const days = daysMap[timeframe] || 7;
+
+    const [views] = await pool.execute(
+      `SELECT COUNT(*) AS total_views 
+     FROM user_ad_views
+     WHERE view_date >= DATE_SUB(CURDATE(), INTERVAL ? DAY)`,
+      [days]
+    );
+
+    const [users] = await pool.execute(
+      `SELECT COUNT(*) AS active_users 
+     FROM users 
+     WHERE status='active' 
+       AND created_at >= DATE_SUB(CURDATE(), INTERVAL ? DAY)`,
+      [days]
+    );
+
+    const [revenue] = await pool.execute(
+      `SELECT SUM(spent_amount) AS revenue 
+     FROM ad_campaigns
+     WHERE created_at >= DATE_SUB(CURDATE(), INTERVAL ? DAY)`,
+      [days]
+    );
+
+    const [ctr] = await pool.execute(
+      `SELECT AVG(click_through_rate) AS avg_ctr 
+     FROM ad_campaigns
+     WHERE created_at >= DATE_SUB(CURDATE(), INTERVAL ? DAY)`,
+      [days]
+    );
+
+    return {
+      totalViews: (views as any)[0].total_views || 0,
+      activeUsers: (users as any)[0].active_users || 0,
+      revenueGenerated: (revenue as any)[0].revenue || 0,
+      avgCTR: (ctr as any)[0].avg_ctr || 0,
+    };
+  }
+
+  static async getWeeklyEngagement() {
+    const [rows] = await pool.execute(
+      `SELECT 
+        DATE(view_date) AS date, 
+        COUNT(*) AS total_views, 
+        COUNT(DISTINCT user_id) AS active_users 
+     FROM user_ad_views 
+     WHERE view_date >= DATE_SUB(CURDATE(), INTERVAL 6 DAY) 
+     GROUP BY DATE(view_date) 
+     ORDER BY date;`
+    );
+
+    const dataMap = new Map(
+      (rows as any[]).map((r) => [
+        new Date(r.date).toISOString().split("T")[0],
+        {
+          total_views: r.total_views,
+          active_users: r.active_users,
+        },
+      ])
+    );
+
+    const result: any[] = [];
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date();
+      d.setDate(d.getDate() - i);
+      const dateStr = d.toISOString().split("T")[0];
+      const dayName = d.toLocaleDateString("en-US", { weekday: "long" });
+
+      result.push({
+        date: dateStr,
+        day: dayName,
+        total_views: dataMap.get(dateStr)?.total_views || 0,
+        active_users: dataMap.get(dateStr)?.active_users || 0,
+      });
+    }
+
+    return result;
+  }
+
+  static async getTopAds(timeframe: "7d" | "30d" | "90d" | "1yr") {
+    const daysMap: Record<string, number> = {
+      "7d": 7,
+      "30d": 30,
+      "90d": 90,
+      "1yr": 365,
+    };
+    const days = daysMap[timeframe] || 7;
+
+    const [rows] = await pool.execute(
+      `SELECT 
+       title,
+       actual_views AS views,
+       click_through_rate AS ctr,
+       spent_amount AS revenue
+     FROM ad_campaigns
+     WHERE start_date >= DATE_SUB(CURDATE(), INTERVAL ? DAY)
+     ORDER BY spent_amount DESC
+     LIMIT 5`,
+      [days]
+    );
+
+    return rows as any[];
+  }
+
+  static async getRevenueBreakdown(timeframe: "7d" | "30d" | "90d" | "1yr") {
+    const daysMap: Record<string, number> = {
+      "7d": 7,
+      "30d": 30,
+      "90d": 90,
+      "1yr": 365,
+    };
+    const days = daysMap[timeframe] || 7;
+
+    const [facilities] = await pool.execute(
+      `SELECT SUM(spent_amount) AS revenue_facilities 
+     FROM ad_campaigns
+     WHERE start_date >= DATE_SUB(CURDATE(), INTERVAL ? DAY)`,
+      [days]
+    );
+
+    const [paidUsers] = await pool.execute(
+      `SELECT SUM(earnings) AS paid_users 
+     FROM user_ad_views 
+     WHERE is_paid=1 
+       AND view_date >= DATE_SUB(CURDATE(), INTERVAL ? DAY)`,
+      [days]
+    );
+
+    const netProfit =
+      ((facilities as any)[0].revenue_facilities || 0) -
+      ((paidUsers as any)[0].paid_users || 0);
+
+    return {
+      revenueFromFacilities: (facilities as any)[0].revenue_facilities || 0,
+      paidToUsers: (paidUsers as any)[0].paid_users || 0,
+      netProfit,
+    };
+  }
+
+  static async getTransactionStats() {
+    const [rows] = await pool.execute(`
+    SELECT
+      -- Total Revenue
+      SUM(CASE WHEN type = 'revenue' AND status = 'completed' THEN amount ELSE 0 END) AS total_revenue,
+
+      -- Total Payouts
+      SUM(CASE WHEN type = 'payout' AND status = 'completed' THEN amount ELSE 0 END) AS total_payouts,
+
+      -- Pending Payouts
+      SUM(CASE WHEN type = 'payout' AND status = 'pending' THEN amount ELSE 0 END) AS pending_payouts,
+
+      -- Failed Transactions
+      COUNT(CASE WHEN status = 'failed' THEN 1 END) AS failed_transactions
+    FROM transactions;
+  `);
+
+    // Force include all payment methods
+    const [methods] = await pool.execute(`
+    SELECT 
+      pm.method AS payment_method,
+      COUNT(t.id) AS total_transactions,
+      SUM(CASE WHEN t.status = 'completed' THEN 1 ELSE 0 END) AS success_count,
+      COALESCE(SUM(CASE WHEN t.status = 'completed' THEN t.amount ELSE 0 END), 0) AS volume
+    FROM (
+      SELECT 'esewa' AS method
+      UNION ALL SELECT 'khalti'
+      UNION ALL SELECT 'bank_transfer'
+      UNION ALL SELECT 'digital_wallet'
+    ) pm
+    LEFT JOIN transactions t ON t.payment_method = pm.method
+    GROUP BY pm.method;
+  `);
+
+    const methodStats = (methods as any[]).map((m) => ({
+      payment_method: m.payment_method,
+      total_transactions: m.total_transactions || 0,
+      success_rate:
+        m.total_transactions > 0
+          ? ((m.success_count / m.total_transactions) * 100).toFixed(1) + "%"
+          : "0%",
+      volume: m.volume || 0,
+    }));
+
+    return {
+      ...(rows as any)[0],
+      payment_methods: methodStats,
+    };
+  }
 }
