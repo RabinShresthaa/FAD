@@ -33,6 +33,7 @@ export const createViewAd = async (viewAd: ViewAdType, token: string) => {
         Authorization: `Bearer ${token}`,
       },
     });
+    console.log(response.data);
     return response.data;
   } catch (error) {
     throw error;

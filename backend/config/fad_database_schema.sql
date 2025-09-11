@@ -174,7 +174,7 @@ CREATE TABLE user_ad_views (
 -- ===================================================
 CREATE TABLE transactions (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
-    transaction_id VARCHAR(100) UNIQUE NOT NULL,
+    transaction_id VARCHAR(100) UNIQUE NULL,
     user_id INT,
     facility_id INT,
     type ENUM('payout', 'revenue', 'refund', 'bonus') NOT NULL,
@@ -193,7 +193,7 @@ CREATE TABLE transactions (
     
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL,
     FOREIGN KEY (facility_id) REFERENCES facilities(id) ON DELETE SET NULL,
-    FOREIGN KEY (processed_by) REFERENCES admin_users(id) ON DELETE SET NULL,
+    FOREIGN KEY (processed_by) REFERENCES users(id) ON DELETE SET NULL,
     
     INDEX idx_transaction_id (transaction_id),
     INDEX idx_user_id (user_id),

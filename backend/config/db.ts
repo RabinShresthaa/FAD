@@ -777,6 +777,30 @@ export class Database {
     return result;
   }
 
+  static async requestPayment(
+    user_id: number,
+    amount: number,
+    payment_method: "esewa" | "khalti"
+  ) {
+    const [result] = await pool.execute(
+      `INSERT INTO transactions 
+      (user_id, type, amount, currency, payment_method, status)
+     VALUES (?, 'payout', ?, 'NPR', ?, 'pending')`,
+      [user_id, amount, payment_method]
+    );
+
+    const insertId = (result as any).insertId;
+
+    await pool.execute(
+      `UPDATE users
+     SET current_balance = IFNULL(current_balance, 0) - ?
+     WHERE id = ?`,
+      [amount, user_id]
+    );
+
+    return insertId;
+  }
+
   static async updateSettings(
     settings: Record<string, string>,
     category: string,
@@ -1078,5 +1102,87 @@ export class Database {
       insertedId,
     ]);
     return (rows as any)[0];
+  }
+
+  static async updateTransaction(params: {
+    id: string;
+    transaction_id: string;
+    type?: "payout" | "revenue" | "refund" | "bonus";
+    amount?: number;
+    currency?: string;
+    payment_method?: "esewa" | "khalti" | "bank_transfer" | "digital_wallet";
+    status?: "pending" | "completed" | "failed" | "cancelled";
+    description?: string;
+    failure_reason?: string;
+    processed_by: number;
+  }) {
+    const {
+      id,
+      transaction_id,
+      type,
+      amount,
+      currency,
+      payment_method,
+      status,
+      description,
+      failure_reason,
+      processed_by,
+    } = params;
+
+    if (!id) throw new Error("Transaction ID (primary key) is required");
+
+    const fields: string[] = [];
+    const values: any[] = [];
+
+    if (transaction_id !== undefined) {
+      fields.push("transaction_id = ?");
+      values.push(transaction_id);
+    }
+
+    if (type !== undefined) {
+      fields.push("type = ?");
+      values.push(type);
+    }
+    if (amount !== undefined) {
+      fields.push("amount = ?");
+      values.push(amount);
+    }
+    if (currency !== undefined) {
+      fields.push("currency = ?");
+      values.push(currency);
+    }
+    if (payment_method !== undefined) {
+      fields.push("payment_method = ?");
+      values.push(payment_method);
+    }
+    if (status !== undefined) {
+      fields.push("status = ?");
+      values.push(status);
+    }
+    if (description !== undefined) {
+      fields.push("description = ?");
+      values.push(description);
+    }
+    if (failure_reason !== undefined) {
+      fields.push("failure_reason = ?");
+      values.push(failure_reason);
+    }
+
+    if (processed_by !== undefined) {
+      fields.push("processed_by = ?");
+      values.push(params.processed_by);
+    }
+
+    if (fields.length === 0) {
+      throw new Error("No fields provided for update");
+    }
+
+    values.push(id);
+
+    const sql = `UPDATE transactions SET ${fields.join(", ")} WHERE id = ?`;
+
+    const [result] = await pool.execute(sql, values);
+
+    return result;
   }
 }

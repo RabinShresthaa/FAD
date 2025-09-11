@@ -4,6 +4,7 @@ import {
   Clock,
   CreditCard,
   Download,
+  Edit,
   Eye,
   Filter,
   Plane,
@@ -12,18 +13,26 @@ import {
   XCircle,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import toast from 'react-hot-toast';
 import { getTransactionAnalytics } from '../actions/analytics';
-import { getPayments } from '../actions/payments';
+import { getPayments, updatePayment } from '../actions/payments';
+import { useAuth } from '../contexts/AuthContext';
 import { Payment, PaymentStats } from '../types';
 import { formatDate } from '../utils';
 import ModalLayout from './layout/ModalLayout';
 import Loader from './Loader';
-import { useAuth } from '../contexts/AuthContext';
+import { Router } from 'react-router-dom';
 
 interface TransactionViewProps {
   isOpen: boolean;
   onClose: () => void;
   payment?: Payment | null;
+}
+
+interface TransactionUpdateProps {
+  isOpen: boolean;
+  onClose: () => void;
+  payment: Payment | null;
 }
 
 const PaymentView = ({
@@ -143,12 +152,217 @@ const PaymentView = ({
   );
 };
 
+const TransactionUpdateModal = ({
+  isOpen,
+  onClose,
+  payment,
+}: TransactionUpdateProps) => {
+  const [formData, setFormData] = useState({
+    transaction_id: '',
+    type: '',
+    amount: 0,
+    currency: '',
+    payment_method: '',
+    status: '',
+    description: '',
+    failure_reason: '',
+  });
+
+  const { accessToken } = useAuth();
+
+  useEffect(() => {
+    if (payment) {
+      setFormData({
+        transaction_id: payment.transaction_id || '',
+        type: payment.type || '',
+        amount: Number(payment.amount) || 0,
+        currency: payment.currency || 'NPR',
+        payment_method: payment.payment_method || '',
+        status: payment.status || 'pending',
+        description: payment.description || '',
+        failure_reason: payment.failure_reason || '',
+      });
+    }
+  }, [payment]);
+
+  if (!payment) return null;
+
+  const handleChange = (
+    e: React.ChangeEvent<
+      HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
+    >
+  ) => {
+    const { name, value } = e.target;
+    setFormData((prev) => ({
+      ...prev,
+      [name]: name === 'amount' ? Number(value) : value,
+    }));
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const res = (await updatePayment(payment.id.toString(), accessToken!, {
+      id: payment.id,
+      ...formData,
+    })) as {
+      success: boolean;
+      message: string;
+    };
+    if (!res.success) return toast.error(res.message);
+    toast.success(res.message);
+    window.location.reload();
+    onClose();
+  };
+
+  return (
+    <ModalLayout isOpen={isOpen} onClose={onClose} title="Update Transaction">
+      {/* Stop click propagation so modal doesn't close */}
+      <div onClick={(e) => e.stopPropagation()}>
+        <form onSubmit={handleSubmit} className="space-y-4">
+          {/* Type */}
+          <div>
+            <label className="block mb-1 font-semibold text-gray-900 dark:text-gray-100">
+              Transaction Id
+            </label>
+            <input
+              type="text"
+              name="transaction_id"
+              value={formData.transaction_id}
+              onChange={handleChange}
+              className="w-full px-2 py-1 text-gray-900 bg-white border border-gray-300 rounded dark:bg-gray-800 dark:text-gray-100 dark:border-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+          </div>
+          <div>
+            <label className="block mb-1 font-semibold text-gray-900 dark:text-gray-100">
+              Type
+            </label>
+            <select
+              name="type"
+              value={formData.type}
+              onChange={handleChange}
+              className="w-full px-2 py-1 text-gray-900 bg-white border border-gray-300 rounded dark:bg-gray-800 dark:text-gray-100 dark:border-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            >
+              <option value="payout">Payout</option>
+              <option value="revenue">Revenue</option>
+              <option value="refund">Refund</option>
+              <option value="bonus">Bonus</option>
+            </select>
+          </div>
+
+          {/* Amount */}
+          <div>
+            <label className="block mb-1 font-semibold text-gray-900 dark:text-gray-100">
+              Amount
+            </label>
+            <input
+              type="number"
+              name="amount"
+              value={formData.amount}
+              onChange={handleChange}
+              required
+              disabled
+              className="w-full px-2 py-1 text-gray-900 bg-white border border-gray-300 rounded dark:bg-gray-800 dark:text-gray-100 dark:border-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+          </div>
+
+          {/* Currency */}
+          <div>
+            <label className="block mb-1 font-semibold text-gray-900 dark:text-gray-100">
+              Currency
+            </label>
+            <input
+              type="text"
+              name="currency"
+              value={formData.currency}
+              onChange={handleChange}
+              disabled
+              className="w-full px-2 py-1 text-gray-900 bg-white border border-gray-300 rounded dark:bg-gray-800 dark:text-gray-100 dark:border-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+          </div>
+
+          {/* Payment Method */}
+          <div>
+            <label className="block mb-1 font-semibold text-gray-900 dark:text-gray-100">
+              Payment Method
+            </label>
+            <select
+              name="payment_method"
+              value={formData.payment_method}
+              onChange={handleChange}
+              disabled
+              className="w-full px-2 py-1 text-gray-900 bg-white border border-gray-300 rounded dark:bg-gray-800 dark:text-gray-100 dark:border-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            >
+              <option value="esewa">eSewa</option>
+              <option value="khalti">Khalti</option>
+              <option value="bank_transfer">Bank Transfer</option>
+              <option value="digital_wallet">Digital Wallet</option>
+            </select>
+          </div>
+
+          {/* Status */}
+          <div>
+            <label className="block mb-1 font-semibold text-gray-900 dark:text-gray-100">
+              Status
+            </label>
+            <select
+              name="status"
+              value={formData.status}
+              onChange={handleChange}
+              className="w-full px-2 py-1 text-gray-900 bg-white border border-gray-300 rounded dark:bg-gray-800 dark:text-gray-100 dark:border-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            >
+              <option value="pending">Pending</option>
+              <option value="completed">Completed</option>
+              <option value="failed">Failed</option>
+              <option value="cancelled">Cancelled</option>
+            </select>
+          </div>
+
+          {/* Description */}
+          <div>
+            <label className="block mb-1 font-semibold text-gray-900 dark:text-gray-100">
+              Description
+            </label>
+            <textarea
+              name="description"
+              value={formData.description}
+              onChange={handleChange}
+              className="w-full px-2 py-1 text-gray-900 bg-white border border-gray-300 rounded dark:bg-gray-800 dark:text-gray-100 dark:border-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+          </div>
+
+          {/* Failure Reason */}
+          <div>
+            <label className="block mb-1 font-semibold text-gray-900 dark:text-gray-100">
+              Failure Reason
+            </label>
+            <textarea
+              name="failure_reason"
+              value={formData.failure_reason}
+              onChange={handleChange}
+              className="w-full px-2 py-1 text-gray-900 bg-white border border-gray-300 rounded dark:bg-gray-800 dark:text-gray-100 dark:border-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+          </div>
+
+          {/* Submit Button */}
+          <button
+            type="submit"
+            className="px-4 py-2 text-white bg-blue-600 rounded hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
+          >
+            Update Transaction
+          </button>
+        </form>
+      </div>
+    </ModalLayout>
+  );
+};
+
 const Payments = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [filterType, setFilterType] = useState('all');
   const [filterStatus, setFilterStatus] = useState('all');
   const [payments, setPayments] = useState<Payment[] | null>(null);
   const [showViewModal, setShowViewModal] = useState(false);
+  const [showUpdateModal, setShowUpdateModal] = useState(false);
   const [selectedPayment, setSelectedPayment] = useState<Payment | null>(null);
 
   const [analytics, setAnalytics] = useState<PaymentStats | null>(null);
@@ -207,9 +421,14 @@ const Payments = () => {
     }
   };
 
-  const handleViewUser = (payment: Payment) => {
+  const handleViewPayment = (payment: Payment) => {
     setSelectedPayment(payment);
     setShowViewModal(true);
+  };
+
+  const handleUpdatePayment = (payment: Payment) => {
+    setSelectedPayment(payment);
+    setShowUpdateModal(true);
   };
 
   useEffect(() => {
@@ -471,14 +690,9 @@ const Payments = () => {
                     </td>
                     <td className="px-6 py-4">
                       <span
-                        className={`font-medium whitespace-nowrap ${
-                          transaction.type === 'payout'
-                            ? 'text-red-600 dark:text-red-400'
-                            : 'text-green-600 dark:text-green-400'
-                        }`}
+                        className={`font-medium whitespace-nowrap text-green-600 dark:text-green-400`}
                       >
-                        {transaction.type === 'payout' ? '-' : '+'}Rs{' '}
-                        {transaction.amount.toLocaleString()}
+                        Rs {transaction.amount.toLocaleString()}
                       </span>
                     </td>
                     <td className="px-6 py-4">
@@ -503,12 +717,18 @@ const Payments = () => {
                         <div>{formatDate(transaction.created_at)}</div>
                       </div>
                     </td>
-                    <td className="px-6 py-4">
+                    <td className="flex px-6 py-4">
                       <button
-                        onClick={() => handleViewUser(transaction)}
+                        onClick={() => handleViewPayment(transaction)}
                         className="p-2 text-gray-400 transition-colors rounded-lg hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-800"
                       >
                         <Eye className="w-4 h-4" />
+                      </button>
+                      <button
+                        onClick={() => handleUpdatePayment(transaction)}
+                        className="p-2 text-gray-400 transition-colors rounded-lg hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-800"
+                      >
+                        <Edit className="w-4 h-4" />
                       </button>
                     </td>
                   </tr>
@@ -532,6 +752,14 @@ const Payments = () => {
         isOpen={showViewModal}
         onClose={() => {
           setShowViewModal(false);
+          setSelectedPayment(null);
+        }}
+        payment={selectedPayment}
+      />
+      <TransactionUpdateModal
+        isOpen={showUpdateModal}
+        onClose={() => {
+          setShowUpdateModal(false);
           setSelectedPayment(null);
         }}
         payment={selectedPayment}

@@ -17,7 +17,10 @@ import { useDarkMode } from '../contexts/ThemeContext';
 import toast from 'react-hot-toast';
 import { useAuth } from '../contexts/AuthContext';
 import { createViewAd, getAds } from '../actions/ads';
-import { Ad, ViewAdType } from '../types';
+import { Ad, User, ViewAdType } from '../types';
+import { getUser } from '../actions/users';
+import Loader from './Loader';
+import { requestPayment } from '../actions/payments';
 
 export default function UserDashboard() {
   const navigate = useNavigate();
@@ -30,6 +33,9 @@ export default function UserDashboard() {
   const [showReferIcons, setShowReferIcons] = useState(false);
   const [showWalletIcons, setShowWalletIcons] = useState(false);
 
+  const [userDetails, setUserDetails] = useState<User | null>(null);
+  const [loading, setLoading] = useState(false);
+
   const videoRef = useRef<HTMLVideoElement>(null);
   const [viewDuration, setViewDuration] = useState(0);
   const [ipAddress, setIpAddress] = useState('');
@@ -39,6 +45,21 @@ export default function UserDashboard() {
   const isVideo = currentMedia && currentMedia.ad_type === 'video';
 
   const { accessToken } = useAuth();
+
+  const handleRequestPayment = async (payment_method: string) => {
+    try {
+      const res = (await requestPayment(accessToken!, payment_method)) as {
+        success: boolean;
+        message: string;
+      };
+      if (!res.success)
+        return toast.error(res.message || 'Payment Request Failed.');
+
+      toast.success(res.message || 'Payment Request Successful.');
+    } catch (error) {
+      toast.error('Payment Request Failed. Please try again.');
+    }
+  };
 
   // Detect IP Address
   useEffect(() => {
@@ -113,8 +134,21 @@ export default function UserDashboard() {
       const res = (await createViewAd(payload as ViewAdType, accessToken!)) as {
         success: boolean;
         message: string;
+        earnings: string;
       };
+      console.log(res.earnings);
       if (res?.success) {
+        setUserDetails((prev) => {
+          if (!prev) return prev;
+
+          return {
+            ...prev,
+            current_balance: (
+              Number(prev.current_balance || 0) + Number(res.earnings)
+            ).toString(),
+          };
+        });
+
         console.log('ADES earned successfully!');
       } else {
         console.error(res?.message || 'Failed to record ad view.');
@@ -162,6 +196,22 @@ export default function UserDashboard() {
     };
     fetchAds();
   }, []);
+
+  useEffect(() => {
+    const fetchUserDetails = async () => {
+      setLoading(true);
+      const res = (await getUser(accessToken!)) as User;
+      setLoading(false);
+      if (!res) {
+        toast.error('Something went wrong. Please try again.');
+        return;
+      }
+      setUserDetails(res);
+    };
+    fetchUserDetails();
+  }, []);
+
+  if (loading) return <Loader />;
 
   return (
     <div
@@ -298,15 +348,19 @@ export default function UserDashboard() {
             darkMode ? 'text-white' : 'text-black'
           }`}
         >
-          <div className="flex flex-col items-center transition-colors cursor-pointer hover:text-red-600">
-            <CreditCard size={36} /> <span className="mt-1 text-sm">eSewa</span>
+          <div
+            onClick={() => handleRequestPayment('esewa')}
+            className="flex flex-col items-center transition-colors cursor-pointer hover:text-red-600"
+          >
+            <CreditCard size={36} />
+            <span className="mt-1 text-sm">eSewa</span>
           </div>
-          <div className="flex flex-col items-center transition-colors cursor-pointer hover:text-purple-600">
+          <div
+            onClick={() => handleRequestPayment('khalti')}
+            className="flex flex-col items-center transition-colors cursor-pointer hover:text-purple-600"
+          >
             <CreditCard size={36} />
             <span className="mt-1 text-sm">Khalti</span>
-          </div>
-          <div className="flex flex-col items-center transition-colors cursor-pointer hover:text-green-600">
-            <CreditCard size={36} /> <span className="mt-1 text-sm">Bank</span>
           </div>
         </div>
       )}
@@ -317,7 +371,11 @@ export default function UserDashboard() {
         </h2>
         <p className="mb-4 text-sm text-green-100">
           You currently have
-          <span className="font-bold text-yellow-300">{0} ADES</span>.
+          <span className="font-bold text-yellow-300">
+            {' '}
+            {Number(userDetails?.current_balance).toFixed(2)} ADES
+          </span>
+          .
         </p>
 
         {/* Video Quality Selector
