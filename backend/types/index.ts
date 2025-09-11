@@ -49,3 +49,16 @@ export interface SystemSetting {
   created_at: string;
   updated_at: string;
 }
+
+interface MetricItem {
+  label: string;
+  value: string;
+}
+
+export interface KeyMetrics {
+  overview: MetricItem[];
+  revenue: MetricItem[];
+  "user-activity": MetricItem[];
+  "ad-performance": MetricItem[];
+  financial: MetricItem[];
+}

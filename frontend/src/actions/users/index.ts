@@ -21,3 +21,28 @@ export const getUsers = async (token: string) => {
     throw error;
   }
 };
+export const getBlockedUsers = async (token: string) => {
+  try {
+    const response = await axiosInstance.get(`/user/blocked`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    return response.data;
+  } catch (error) {
+    throw error;
+  }
+};
+
+export const changeUserStatus = async (token: string, id: number) => {
+  try {
+    const response = await axiosInstance.patch(
+      `/user/${id}/status`,
+      { status: 'active' },
+      {
+        headers: { Authorization: `Bearer ${token}` },
+      }
+    );
+    return response.data;
+  } catch (error) {
+    throw error;
+  }
+};

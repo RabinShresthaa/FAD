@@ -188,9 +188,9 @@ const Users = () => {
   useEffect(() => {
     const fetchUsers = async () => {
       try {
-        const response = (await getUsers(accessToken!)) as User[];
+        const response = (await getUsers(accessToken!)) as { data: User[] };
         if (!response) return;
-        setUsers(response);
+        setUsers(response.data);
       } catch (error) {
         console.error('Error fetching users:', error);
       }

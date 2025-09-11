@@ -12,13 +12,16 @@ import {
   XCircle,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { SecuritySettingsState, SystemSettings } from '../types';
-import { useAuth } from '../contexts/AuthContext';
-import { getSettings, updateSecurity } from '../actions/settings';
 import toast from 'react-hot-toast';
+import { getSettings, updateSecurity } from '../actions/settings';
+import { changeUserStatus, getBlockedUsers } from '../actions/users';
+import { useAuth } from '../contexts/AuthContext';
+import { BlockedUser, SecuritySettingsState, SystemSettings } from '../types';
+import { formatDate } from '../utils';
 
 const Security = () => {
   const [activeTab, setActiveTab] = useState('overview');
+  const [blockedUsers, setBlockedUsers] = useState<BlockedUser[] | null>(null);
 
   const { accessToken } = useAuth();
 
@@ -53,6 +56,26 @@ const Security = () => {
         console.error('Error saving settings:', res.message);
         return;
       }
+      toast.success(res?.message || 'Settings saved successfully!');
+    } catch (error) {
+      console.error('Error fetching users:', error);
+    }
+  };
+  const handleUnblockUser = async (userId: number) => {
+    try {
+      const res = (await changeUserStatus(accessToken!, userId)) as {
+        success: boolean;
+        message?: string;
+      };
+      if (!res.success) {
+        console.error('Error saving settings:', res.message);
+        return;
+      }
+      blockedUsers &&
+        setBlockedUsers((prev) =>
+          (prev || []).filter((user) => user.id !== userId)
+        );
+
       toast.success(res?.message || 'Settings saved successfully!');
     } catch (error) {
       console.error('Error fetching users:', error);
@@ -121,25 +144,6 @@ const Security = () => {
     },
   ];
 
-  const blockedUsers = [
-    {
-      id: 1,
-      name: 'Suspicious User 1',
-      phone: '+91 9876543210',
-      reason: 'Multiple accounts from same IP',
-      blockedAt: '2024-03-15',
-      adsWatched: 150,
-    },
-    {
-      id: 2,
-      name: 'Fraud Account',
-      phone: '+91 9876543211',
-      reason: 'Rapid ad viewing pattern',
-      blockedAt: '2024-03-14',
-      adsWatched: 89,
-    },
-  ];
-
   const getAlertIcon = (type: string) => {
     switch (type) {
       case 'error':
@@ -188,6 +192,21 @@ const Security = () => {
       }
     };
     fetchSettings();
+  }, []);
+
+  useEffect(() => {
+    const fetchBlockedUsers = async () => {
+      try {
+        const response = (await getBlockedUsers(accessToken!)) as {
+          data: BlockedUser[];
+        };
+        if (!response) return;
+        setBlockedUsers(response.data);
+      } catch (error) {
+        console.error('Error fetching users:', error);
+      }
+    };
+    fetchBlockedUsers();
   }, []);
 
   return (
@@ -413,7 +432,7 @@ const Security = () => {
             </div>
           )}
 
-          {activeTab === 'blocked' && (
+          {activeTab === 'blocked' && blockedUsers && (
             <div className="space-y-4">
               <div className="flex items-center justify-between">
                 <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
@@ -447,47 +466,63 @@ const Security = () => {
                       </th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
-                    {blockedUsers.map((user) => (
-                      <tr
-                        key={user.id}
-                        className="hover:bg-gray-50 dark:hover:bg-gray-700"
-                      >
-                        <td className="px-4 py-3">
-                          <div className="flex items-center space-x-3">
-                            <div className="flex items-center justify-center w-8 h-8 bg-red-100 rounded-full dark:bg-red-900">
-                              <UserX className="w-4 h-4 text-red-600 dark:text-red-400" />
+                  {blockedUsers.length > 0 ? (
+                    <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
+                      {blockedUsers.map((blockedDetail) => (
+                        <tr
+                          key={blockedDetail.id}
+                          className="hover:bg-gray-50 dark:hover:bg-gray-700"
+                        >
+                          <td className="px-4 py-3">
+                            <div className="flex items-center space-x-3">
+                              <div className="flex items-center justify-center w-8 h-8 bg-red-100 rounded-full dark:bg-red-900">
+                                <UserX className="w-4 h-4 text-red-600 dark:text-red-400" />
+                              </div>
+                              <span className="font-medium text-gray-900 dark:text-gray-100">
+                                {blockedDetail.user.name}
+                              </span>
                             </div>
-                            <span className="font-medium text-gray-900 dark:text-gray-100">
-                              {user.name}
-                            </span>
-                          </div>
-                        </td>
-                        <td className="px-4 py-3 text-gray-900 dark:text-gray-100">
-                          {user.phone}
-                        </td>
-                        <td className="px-4 py-3 text-gray-600 dark:text-gray-300">
-                          {user.reason}
-                        </td>
-                        <td className="px-4 py-3 text-gray-900 dark:text-gray-100">
-                          {user.adsWatched}
-                        </td>
-                        <td className="px-4 py-3 text-gray-600 dark:text-gray-300">
-                          {user.blockedAt}
-                        </td>
-                        <td className="px-4 py-3">
-                          <div className="flex space-x-2">
-                            <button className="text-sm font-medium text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-500">
-                              Review
-                            </button>
-                            <button className="text-sm font-medium text-green-600 dark:text-green-400 hover:text-green-700 dark:hover:text-green-500">
-                              Unblock
-                            </button>
-                          </div>
+                          </td>
+                          <td className="px-4 py-3 text-gray-900 dark:text-gray-100">
+                            {blockedDetail.user.phone}
+                          </td>
+                          <td className="px-4 py-3 text-gray-600 dark:text-gray-300">
+                            {blockedDetail.reason}
+                          </td>
+                          <td className="px-4 py-3 text-gray-900 dark:text-gray-100">
+                            {blockedDetail.user.ads_watched_count}
+                          </td>
+                          <td className="px-4 py-3 text-gray-600 dark:text-gray-300">
+                            {formatDate(blockedDetail.created_at)}
+                          </td>
+                          <td className="px-4 py-3">
+                            <div className="flex space-x-2">
+                              <button
+                                onClick={() =>
+                                  handleUnblockUser(blockedDetail.id)
+                                }
+                                className="text-sm font-medium text-green-600 dark:text-green-400 hover:text-green-700 dark:hover:text-green-500"
+                              >
+                                Unblock
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  ) : (
+                    <>
+                      {' '}
+                      <tr>
+                        <td
+                          colSpan={8}
+                          className="py-5 text-center text-gray-500 dark:text-gray-400"
+                        >
+                          Nothing found
                         </td>
                       </tr>
-                    ))}
-                  </tbody>
+                    </>
+                  )}
                 </table>
               </div>
             </div>

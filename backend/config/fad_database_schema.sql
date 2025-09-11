@@ -268,7 +268,7 @@ CREATE TABLE blocked_users (
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
-    FOREIGN KEY (blocked_by) REFERENCES admin_users(id) ON DELETE CASCADE,
+    FOREIGN KEY (blocked_by) REFERENCES users(id) ON DELETE CASCADE,
     
     INDEX idx_user_id (user_id),
     INDEX idx_blocked_by (blocked_by),
@@ -312,7 +312,7 @@ CREATE TABLE reports (
     generated_by INT NOT NULL,
     generated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     
-    FOREIGN KEY (generated_by) REFERENCES admin_users(id) ON DELETE CASCADE,
+    FOREIGN KEY (generated_by) REFERENCES users(id) ON DELETE CASCADE,
     
     INDEX idx_report_type (report_type),
     INDEX idx_status (status),

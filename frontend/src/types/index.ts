@@ -208,3 +208,29 @@ export interface Notification {
   created_at: string;
   updated_at: string;
 }
+
+export interface BlockedUser {
+  id: number;
+  user_id: number;
+  reason: string;
+  blocked_by: number;
+  user: User;
+  is_permanent: boolean;
+  unblock_date: string | null;
+  notes: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+interface MetricItem {
+  label: string;
+  value: string;
+}
+
+export interface KeyMetrics {
+  overview: MetricItem[];
+  revenue: MetricItem[];
+  'user-activity': MetricItem[];
+  'ad-performance': MetricItem[];
+  financial: MetricItem[];
+}

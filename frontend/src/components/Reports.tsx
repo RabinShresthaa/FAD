@@ -8,11 +8,52 @@ import {
   TrendingUp,
   Users,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { getReportAnalytics } from '../actions/analytics';
+import { useAuth } from '../contexts/AuthContext';
+import { KeyMetrics } from '../types';
+import Loader from './Loader';
+
+const defaultKeyMetrics: KeyMetrics = {
+  overview: [
+    { label: 'Total Users', value: '0' },
+    { label: 'Active Ads', value: '0' },
+    { label: 'Total Revenue', value: '0' },
+    { label: 'Ad Views', value: '0' },
+  ],
+  revenue: [
+    { label: 'Gross Revenue', value: '0' },
+    { label: 'User Payouts', value: '0' },
+    { label: 'Net Profit', value: '0' },
+    { label: 'Avg. Revenue/Ad', value: '0' },
+  ],
+  'user-activity': [
+    { label: 'Daily Active Users', value: '0' },
+    { label: 'Avg. Session Time', value: '0' },
+    { label: 'Ads per User', value: '0' },
+    { label: 'Retention Rate', value: '0' },
+  ],
+  'ad-performance': [
+    { label: 'Total Impressions', value: '0' },
+    { label: 'Click-through Rate', value: '0' },
+    { label: 'Completion Rate', value: '0' },
+    { label: 'Avg. View Duration', value: '0' },
+  ],
+  financial: [
+    { label: 'Operating Revenue', value: '0' },
+    { label: 'Operating Expenses', value: '0' },
+    { label: 'EBITDA', value: '0' },
+    { label: 'Profit Margin', value: '0' },
+  ],
+};
 
 const Reports = () => {
   const [selectedReport, setSelectedReport] = useState('overview');
-  const [dateRange, setDateRange] = useState('30d');
+  const [timeframe, setTimeframe] = useState('30d');
+  const [analytics, setAnalytics] = useState<KeyMetrics>(defaultKeyMetrics);
+  const [loading, setLoading] = useState(false);
+
+  const { accessToken } = useAuth();
 
   const reportTypes = [
     { id: 'overview', name: 'Overview Report', icon: BarChart3 },
@@ -49,43 +90,28 @@ const Reports = () => {
     },
   ];
 
-  const keyMetrics = {
-    overview: [
-      { label: 'Total Users', value: '12,847', change: '+12.5%' },
-      { label: 'Active Ads', value: '234', change: '+8.2%' },
-      { label: 'Total Revenue', value: 'Rs 2,45,680', change: '+15.3%' },
-      { label: 'Ad Views', value: '45,892', change: '-2.1%' },
-    ],
-    revenue: [
-      { label: 'Gross Revenue', value: 'Rs 2,45,680', change: '+15.3%' },
-      { label: 'User Payouts', value: 'Rs 45,680', change: '+12.1%' },
-      { label: 'Net Profit', value: 'Rs 2,00,000', change: '+16.8%' },
-      { label: 'Avg. Revenue/Ad', value: 'Rs 1,048', change: '+5.2%' },
-    ],
-    'user-activity': [
-      { label: 'Daily Active Users', value: '8,234', change: '+7.8%' },
-      { label: 'Avg. Session Time', value: '12m 34s', change: '+2.1%' },
-      { label: 'Ads per User', value: '3.8', change: '+0.5%' },
-      { label: 'Retention Rate', value: '78.5%', change: '+4.2%' },
-    ],
-    'ad-performance': [
-      { label: 'Total Impressions', value: '145,892', change: '+18.7%' },
-      { label: 'Click-through Rate', value: '2.8%', change: '-0.3%' },
-      { label: 'Completion Rate', value: '89.2%', change: '+3.1%' },
-      { label: 'Avg. View Duration', value: '28s', change: '+1.2s' },
-    ],
-    financial: [
-      { label: 'Operating Revenue', value: 'Rs2,45,680', change: '+15.3%' },
-      { label: 'Operating Expenses', value: 'Rs 45,680', change: '+12.1%' },
-      { label: 'EBITDA', value: 'Rs 2,00,000', change: '+16.8%' },
-      { label: 'Profit Margin', value: '81.4%', change: '+1.2%' },
-    ],
-  };
-
   const currentMetrics =
-    keyMetrics[selectedReport as keyof typeof keyMetrics] ||
-    keyMetrics.overview;
+    analytics[selectedReport as keyof typeof analytics] || analytics.overview;
 
+  useEffect(() => {
+    const fetchAnalytics = async () => {
+      try {
+        setLoading(true);
+        const response = (await getReportAnalytics(
+          accessToken!,
+          timeframe
+        )) as KeyMetrics;
+        setLoading(false);
+        if (!response) return;
+        setAnalytics(response);
+      } catch (error) {
+        console.error('Error fetching users:', error);
+      }
+    };
+    fetchAnalytics();
+  }, [timeframe]);
+
+  if (loading) return <Loader />;
   return (
     <div className="p-8 bg-white dark:bg-gray-900">
       {/* Header */}
@@ -100,14 +126,14 @@ const Reports = () => {
         </div>
         <div className="flex items-center space-x-4">
           <select
-            value={dateRange}
-            onChange={(e) => setDateRange(e.target.value)}
+            value={timeframe}
+            onChange={(e) => setTimeframe(e.target.value)}
             className="px-3 py-2 text-gray-900 bg-white border border-gray-300 rounded-lg dark:border-gray-700 focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-800 dark:text-gray-100"
           >
             <option value="7d">Last 7 days</option>
             <option value="30d">Last 30 days</option>
             <option value="90d">Last 90 days</option>
-            <option value="1y">Last year</option>
+            <option value="1yr">Last year</option>
           </select>
           <button className="flex items-center px-4 py-2 space-x-2 text-white transition-colors bg-blue-600 rounded-lg hover:bg-blue-700">
             <Download className="w-4 h-4" />
@@ -155,15 +181,6 @@ const Reports = () => {
               <h3 className="text-sm font-medium text-gray-600 dark:text-gray-400">
                 {metric.label}
               </h3>
-              <div
-                className={`text-sm font-medium ${
-                  metric.change.startsWith('+')
-                    ? 'text-green-600 dark:text-green-400'
-                    : 'text-red-600 dark:text-red-400'
-                }`}
-              >
-                {metric.change}
-              </div>
             </div>
             <p className="text-2xl font-bold text-gray-900 dark:text-gray-100">
               {metric.value}

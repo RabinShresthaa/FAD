@@ -11,6 +11,7 @@ const adRoutes = require("./routes/ad_campaigns.route");
 const analyticsRoutes = require("./routes/analytic.route");
 const paymentRoutes = require("./routes/payment.route");
 const settingRoutes = require("./routes/setting.route");
+const reportRoutes = require("./routes/report.route");
 
 const app = express();
 
@@ -32,6 +33,7 @@ app.use("/api/ads", adRoutes);
 app.use("/api/analytics", analyticsRoutes);
 app.use("/api/payment", paymentRoutes);
 app.use("/api/setting", settingRoutes);
+app.use("/api/report", reportRoutes);
 
 // Health check
 app.get("/api/health-check", (req, res) => {

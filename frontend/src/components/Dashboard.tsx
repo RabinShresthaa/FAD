@@ -191,9 +191,6 @@ const Dashboard = () => {
             <h2 className="text-xl font-semibold text-gray-900 transition-colors dark:text-white">
               Recent Ad Performance
             </h2>
-            <button className="text-sm font-medium text-blue-600 transition-colors dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300">
-              View All
-            </button>
           </div>
           <div className="space-y-4">
             {analytics?.recentAds.map((ad) => (

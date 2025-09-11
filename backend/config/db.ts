@@ -1,4 +1,4 @@
-import mysql, { Pool } from "mysql2/promise";
+import mysql, { Pool, RowDataPacket } from "mysql2/promise";
 import { SystemSetting, User } from "../types";
 
 const dbConfig = {
@@ -105,13 +105,97 @@ export class Database {
     );
   }
 
-  static async getAllUsers() {
-    const [rows] = await pool.execute(
-      `SELECT * 
-     FROM users 
-     ORDER BY created_at DESC`
+  static async getAllUsers({
+    status,
+    role,
+    page,
+    limit,
+  }: {
+    status?: string;
+    role?: string;
+    page: number;
+    limit: number;
+  }) {
+    let baseQuery = `FROM users WHERE 1=1`;
+    const params: any[] = [];
+
+    if (status) {
+      baseQuery += ` AND status = ?`;
+      params.push(status);
+    }
+
+    if (role) {
+      baseQuery += ` AND role = ?`;
+      params.push(role);
+    }
+
+    const [countResult] = await pool.execute(
+      `SELECT COUNT(*) as total ${baseQuery}`,
+      params
     );
-    return rows as any[];
+    const total = (countResult as any)[0].total;
+
+    let dataQuery = `SELECT * ${baseQuery} ORDER BY created_at DESC`;
+
+    const offset = (page - 1) * limit;
+    dataQuery += ` LIMIT ${limit} OFFSET ${offset}`;
+
+    const [rows] = await pool.execute(dataQuery, params);
+
+    return { rows: rows as any[], total };
+  }
+
+  static async getBlockedUsers({
+    page,
+    limit,
+  }: {
+    page: number;
+    limit: number;
+  }) {
+    const baseQuery = `
+    FROM blocked_users bu
+    JOIN users u ON bu.user_id = u.id
+    WHERE 1=1
+  `;
+    const params: any[] = [];
+
+    const [countResult] = await pool.execute(
+      `SELECT COUNT(*) as total ${baseQuery}`,
+      params
+    );
+    const total = (countResult as any)[0].total;
+
+    const offset = (page - 1) * limit;
+    const dataQuery = `
+    SELECT 
+      bu.*,
+      u.*
+    ${baseQuery}
+    ORDER BY bu.created_at DESC
+    LIMIT ${limit} OFFSET ${offset}
+  `;
+
+    const [rows] = await pool.execute(dataQuery, params);
+
+    const result = (rows as any[]).map((row) => {
+      const { id, name, email, role, ...userRest } = row;
+      const userFields = Object.keys(row)
+        .filter((key) => key.startsWith("u."))
+        .reduce((acc: any, key) => {
+          acc[key.replace("u.", "")] = (row as any)[key];
+          return acc;
+        }, {});
+
+      return {
+        ...row,
+        user: {
+          id: row.id,
+          ...userRest,
+        },
+      };
+    });
+
+    return { rows: result, total };
   }
 
   static async updateUser(id: number, data: any) {
@@ -159,6 +243,57 @@ export class Database {
      WHERE id = ?`,
       [passwordHash, id]
     );
+  }
+
+  static async updateUserStatus(
+    id: number,
+    status: string,
+    blockedData?: {
+      reason: string;
+      blocked_by: number;
+      is_permanent?: boolean;
+      unblock_date?: string | null;
+      notes?: string | null;
+    }
+  ) {
+    const connection = await pool.getConnection();
+    try {
+      await connection.beginTransaction();
+
+      const [result] = await connection.execute(
+        `UPDATE users SET status = ? WHERE id = ?`,
+        [status, id]
+      );
+
+      if (status === "blocked" && blockedData) {
+        await connection.execute(
+          `INSERT INTO blocked_users 
+         (user_id, reason, blocked_by, is_permanent, unblock_date, notes)
+         VALUES (?, ?, ?, ?, ?, ?)`,
+          [
+            id,
+            blockedData.reason,
+            blockedData.blocked_by,
+            blockedData.is_permanent ? 1 : 0,
+            blockedData.unblock_date || null,
+            blockedData.notes || null,
+          ]
+        );
+      } else if (status !== "blocked") {
+        await connection.execute(
+          `DELETE FROM blocked_users WHERE user_id = ?`,
+          [id]
+        );
+      }
+
+      await connection.commit();
+      return (result as any).affectedRows > 0;
+    } catch (error) {
+      await connection.rollback();
+      throw error;
+    } finally {
+      connection.release();
+    }
   }
 
   static async createFacility(name: string) {
@@ -727,5 +862,221 @@ export class Database {
     ]);
 
     return result;
+  }
+
+  static async getKeyMetrics(timeframe: string = "7d") {
+    let dateCondition = "WHERE 1=1";
+
+    switch (timeframe) {
+      case "7d":
+        dateCondition = `WHERE view_date >= DATE_SUB(CURDATE(), INTERVAL 7 DAY)`;
+        break;
+      case "30d":
+        dateCondition = `WHERE view_date >= DATE_SUB(CURDATE(), INTERVAL 30 DAY)`;
+        break;
+      case "90d":
+        dateCondition = `WHERE view_date >= DATE_SUB(CURDATE(), INTERVAL 90 DAY)`;
+        break;
+      case "1yr":
+        dateCondition = `WHERE view_date >= DATE_SUB(CURDATE(), INTERVAL 1 YEAR)`;
+        break;
+      default:
+        dateCondition = `WHERE view_date >= DATE_SUB(CURDATE(), INTERVAL 7 DAY)`;
+    }
+
+    // Overview metrics
+    const [totalUsersRows] = await pool.execute<RowDataPacket[]>(
+      `SELECT COUNT(*) as total FROM users`
+    );
+    const totalUsers = totalUsersRows[0]?.total || 0;
+
+    const [activeAdsRows] = await pool.execute<RowDataPacket[]>(
+      `SELECT COUNT(*) as total FROM ad_campaigns WHERE status='active'`
+    );
+    const activeAds = activeAdsRows[0]?.total || 0;
+
+    const [totalRevenueRows] = await pool.execute<RowDataPacket[]>(
+      `SELECT SUM(amount) as total FROM transactions WHERE status='completed' AND type='revenue'`
+    );
+    const totalRevenue = totalRevenueRows[0]?.total || 0;
+
+    const [adViewsRows] = await pool.execute<RowDataPacket[]>(
+      `SELECT COUNT(*) as total FROM user_ad_views ${dateCondition}`
+    );
+    const adViews = adViewsRows[0]?.total || 0;
+
+    // Revenue metrics
+    const [userPayoutsRows] = await pool.execute<RowDataPacket[]>(
+      `SELECT SUM(amount) as total FROM transactions WHERE status='completed' AND type='payout'`
+    );
+    const userPayouts = userPayoutsRows[0]?.total || 0;
+
+    const netProfit = totalRevenue - userPayouts;
+
+    const [avgRevenuePerAdRows] = await pool.execute<RowDataPacket[]>(
+      `SELECT AVG(earnings) as avg_per_ad FROM user_ad_views ${dateCondition}`
+    );
+    const avgRevenuePerAd = avgRevenuePerAdRows[0]?.avg_per_ad || 0;
+
+    // User activity metrics
+    const [dailyActiveUsersRows] = await pool.execute<RowDataPacket[]>(
+      `SELECT COUNT(DISTINCT user_id) as total FROM user_ad_views ${dateCondition}`
+    );
+    const dailyActiveUsers = dailyActiveUsersRows[0]?.total || 0;
+
+    const [adsPerUserRows] = await pool.execute<RowDataPacket[]>(
+      `SELECT AVG(ads_watched_count) as avg_ads FROM user_dashboard_summary`
+    );
+    const adsPerUser = adsPerUserRows[0]?.avg_ads || 0;
+
+    const [retentionRateRows] = await pool.execute<RowDataPacket[]>(
+      `SELECT ROUND(SUM(CASE WHEN last_active_at >= DATE_SUB(NOW(), INTERVAL 7 DAY) THEN 1 ELSE 0 END)/COUNT(*)*100,2) as rate FROM users`
+    );
+    const retentionRate = retentionRateRows[0]?.rate || 0;
+
+    const [avgSessionDurationRows] = await pool.execute<RowDataPacket[]>(
+      `SELECT SEC_TO_TIME(AVG(view_duration)) as avg_time FROM user_ad_views ${dateCondition}`
+    );
+    const avgSessionDuration = avgSessionDurationRows[0]?.avg_time || "0:00";
+
+    // Ad performance metrics
+    const [totalImpressionsRows] = await pool.execute<RowDataPacket[]>(
+      `SELECT COUNT(*) as total FROM user_ad_views ${dateCondition}`
+    );
+    const totalImpressions = totalImpressionsRows[0]?.total || 0;
+
+    const [clickThroughRateRows] = await pool.execute<RowDataPacket[]>(
+      `SELECT ROUND(SUM(CASE WHEN completion_percentage>=50 THEN 1 ELSE 0 END)/COUNT(*)*100,2) as ctr FROM user_ad_views ${dateCondition}`
+    );
+    const clickThroughRate = clickThroughRateRows[0]?.ctr || 0;
+
+    const [completionRateRows] = await pool.execute<RowDataPacket[]>(
+      `SELECT ROUND(SUM(is_completed)/COUNT(*)*100,2) as rate FROM user_ad_views ${dateCondition}`
+    );
+    const completionRate = completionRateRows[0]?.rate || 0;
+
+    const [avgViewDurationRows] = await pool.execute<RowDataPacket[]>(
+      `SELECT SEC_TO_TIME(AVG(view_duration)) as avg_time FROM user_ad_views ${dateCondition}`
+    );
+    const avgViewDuration = avgViewDurationRows[0]?.avg_time || "0:00";
+
+    // Financial metrics
+    const [operatingRevenueRows] = await pool.execute<RowDataPacket[]>(
+      `SELECT SUM(amount) as total FROM transactions WHERE status='completed' AND type='revenue'`
+    );
+    const operatingRevenue = operatingRevenueRows[0]?.total || 0;
+
+    const [operatingExpensesRows] = await pool.execute<RowDataPacket[]>(
+      `SELECT SUM(amount) as total FROM transactions WHERE status='completed' AND type='payout'`
+    );
+    const operatingExpenses = operatingExpensesRows[0]?.total || 0;
+
+    const ebitda = operatingRevenue - operatingExpenses;
+    const profitMargin = operatingRevenue
+      ? ((ebitda / operatingRevenue) * 100).toFixed(2)
+      : "0";
+
+    return {
+      overview: [
+        { label: "Total Users", value: totalUsers },
+        { label: "Active Ads", value: activeAds },
+        {
+          label: "Total Revenue",
+          value: `Rs ${totalRevenue}`,
+        },
+        { label: "Ad Views", value: adViews },
+      ],
+      revenue: [
+        {
+          label: "Gross Revenue",
+          value: `Rs ${totalRevenue}`,
+        },
+        { label: "User Payouts", value: `Rs ${userPayouts}` },
+        { label: "Net Profit", value: `Rs ${netProfit}` },
+        {
+          label: "Avg. Revenue/Ad",
+          value: `Rs ${avgRevenuePerAd}`,
+        },
+      ],
+      "user-activity": [
+        {
+          label: "Daily Active Users",
+          value: dailyActiveUsers,
+        },
+        {
+          label: "Avg. Session Time",
+          value: avgSessionDuration,
+        },
+        { label: "Ads per User", value: adsPerUser },
+        {
+          label: "Retention Rate",
+          value: `${retentionRate}%`,
+        },
+      ],
+      "ad-performance": [
+        {
+          label: "Total Impressions",
+          value: totalImpressions,
+        },
+        {
+          label: "Click-through Rate",
+          value: `${clickThroughRate}%`,
+        },
+        {
+          label: "Completion Rate",
+          value: `${completionRate}%`,
+        },
+        {
+          label: "Avg. View Duration",
+          value: avgViewDuration,
+        },
+      ],
+      financial: [
+        {
+          label: "Operating Revenue",
+          value: `Rs ${operatingRevenue}`,
+        },
+        {
+          label: "Operating Expenses",
+          value: `Rs ${operatingExpenses}`,
+        },
+        { label: "EBITDA", value: `Rs ${ebitda}` },
+        { label: "Profit Margin", value: `${profitMargin}%` },
+      ],
+    };
+  }
+
+  static async saveReportToDB(
+    reportName: string,
+    reportType: string,
+    filePath: string,
+    fileSize: number,
+    generatedBy: number,
+    params: any,
+    dateRange: { start: string; end: string }
+  ) {
+    const [result] = await pool.execute(
+      `INSERT INTO reports 
+        (report_name, report_type, file_path, file_size, status, parameters, date_range_start, date_range_end, generated_by)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        reportName,
+        reportType,
+        filePath,
+        fileSize,
+        "completed",
+        JSON.stringify(params),
+        dateRange.start,
+        dateRange.end,
+        generatedBy,
+      ]
+    );
+
+    const insertedId = (result as any).insertId;
+
+    const [rows] = await pool.execute(`SELECT * FROM reports WHERE id = ?`, [
+      insertedId,
+    ]);
+    return (rows as any)[0];
   }
 }
