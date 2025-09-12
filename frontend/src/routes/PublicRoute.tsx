@@ -10,7 +10,7 @@ const PublicRoute = ({ children }: PublicRouteProps) => {
   const { user } = useAuth();
 
   if (user) {
-    if (user.role === 'admin') {
+    if (user.role === 'admin' || user.role === 'super_admin') {
       return <Navigate to="/dashboard" replace />;
     }
     return <Navigate to={'/user-dashboard'} replace />;

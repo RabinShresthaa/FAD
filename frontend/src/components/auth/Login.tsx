@@ -152,7 +152,11 @@ export default function Login() {
           email: result.user.email,
         });
         toast.success('Login successful!');
-        if (result.user.role === 'admin') {
+        console.log(result.user.role);
+        if (
+          result.user.role === 'admin' ||
+          result.user.role === 'super_admin'
+        ) {
           navigate('/dashboard');
         } else navigate('/user-dashboard');
       } else if (result.needsVerification) {
@@ -359,12 +363,12 @@ export default function Login() {
   return (
     <div className="flex w-full h-screen">
       {/* Left Side */}
-      <div className="hidden justify-center items-center p-10 w-3/5 text-white bg-gradient-to-br from-black via-gray-900 to-gray-800 md:flex">
+      <div className="items-center justify-center hidden w-3/5 p-10 text-white bg-gradient-to-br from-black via-gray-900 to-gray-800 md:flex">
         <div className="mx-auto whitespace-nowrap">
           <img
             src="/FAD Logo.png"
             alt="FAD Logo"
-            className="mx-auto mb-5 h-20"
+            className="h-20 mx-auto mb-5"
           />
           <RotatingWords />
           <p className="text-2xl text-center text-gray-300">
@@ -374,8 +378,8 @@ export default function Login() {
       </div>
 
       {/* Right Side - Login Form */}
-      <div className="flex justify-center items-center px-4 w-full bg-gradient-to-br from-gray-900 via-gray-800 to-black md:w-2/5">
-        <div className="p-8 w-full max-w-md rounded-3xl border shadow-2xl backdrop-blur-md bg-white/10 border-white/20">
+      <div className="flex items-center justify-center w-full px-4 bg-gradient-to-br from-gray-900 via-gray-800 to-black md:w-2/5">
+        <div className="w-full max-w-md p-8 border shadow-2xl rounded-3xl backdrop-blur-md bg-white/10 border-white/20">
           <div className="flex flex-col items-center mt-4 mb-6">
             <h1 className="mb-2 text-3xl font-bold text-blue-500">
               {getCurrentTitle()}
@@ -385,7 +389,7 @@ export default function Login() {
 
           {showVerificationForm ? (
             <div className="space-y-4">
-              <div className="px-4 py-3 text-blue-300 rounded-xl border border-blue-500 bg-blue-500/20">
+              <div className="px-4 py-3 text-blue-300 border border-blue-500 rounded-xl bg-blue-500/20">
                 <p className="text-sm">
                   📧 Verification code sent to <strong>{currentEmail}</strong>
                 </p>
@@ -396,7 +400,7 @@ export default function Login() {
                   Enter the 6-digit code from your email:
                 </p>
 
-                <div className="flex gap-2 justify-center mb-4">
+                <div className="flex justify-center gap-2 mb-4">
                   {verificationCode.map((digit, index) => (
                     <input
                       key={index}
@@ -407,7 +411,7 @@ export default function Login() {
                       onChange={(e) =>
                         handleVerificationInput(index, e.target.value)
                       }
-                      className="w-10 h-12 text-xl font-bold text-center text-black bg-white rounded-lg border border-gray-500 outline-none focus:ring-2 focus:ring-blue-500"
+                      className="w-10 h-12 text-xl font-bold text-center text-black bg-white border border-gray-500 rounded-lg outline-none focus:ring-2 focus:ring-blue-500"
                     />
                   ))}
                 </div>
@@ -423,7 +427,7 @@ export default function Login() {
               <button
                 onClick={handleVerification}
                 disabled={isLoading || verificationCode.join('').length !== 6}
-                className="py-3 w-full font-semibold text-white bg-blue-600 rounded-xl transition hover:bg-blue-700 disabled:bg-gray-600"
+                className="w-full py-3 font-semibold text-white transition bg-blue-600 rounded-xl hover:bg-blue-700 disabled:bg-gray-600"
               >
                 {isLoading ? 'Verifying...' : 'VERIFY EMAIL'}
               </button>
@@ -469,7 +473,7 @@ export default function Login() {
               {showResetStep === 1 ? (
                 <>
                   {resetErrors.email && (
-                    <div className="px-4 py-2 text-sm text-red-300 rounded-xl border border-red-500 bg-red-500/20">
+                    <div className="px-4 py-2 text-sm text-red-300 border border-red-500 rounded-xl bg-red-500/20">
                       {resetErrors.email.message}
                     </div>
                   )}
@@ -481,7 +485,7 @@ export default function Login() {
                     <input
                       type="email"
                       {...resetRegister('email')}
-                      className="px-4 py-3 w-full text-black bg-white rounded-xl border border-gray-500 outline-none focus:ring-2 focus:ring-blue-500"
+                      className="w-full px-4 py-3 text-black bg-white border border-gray-500 outline-none rounded-xl focus:ring-2 focus:ring-blue-500"
                       placeholder="Enter your email"
                     />
                   </div>
@@ -497,7 +501,7 @@ export default function Login() {
                       }
                     }}
                     disabled={isLoading}
-                    className="py-3 w-full font-semibold text-white bg-blue-600 rounded-xl transition hover:bg-blue-700 disabled:bg-blue-400"
+                    className="w-full py-3 font-semibold text-white transition bg-blue-600 rounded-xl hover:bg-blue-700 disabled:bg-blue-400"
                   >
                     {isLoading ? 'Sending...' : 'Send Reset Code'}
                   </button>
@@ -508,12 +512,12 @@ export default function Login() {
                   className="space-y-4"
                 >
                   {resetErrors.root && (
-                    <div className="px-4 py-2 text-sm text-red-300 rounded-xl border border-red-500 bg-red-500/20">
+                    <div className="px-4 py-2 text-sm text-red-300 border border-red-500 rounded-xl bg-red-500/20">
                       {resetErrors.root.message}
                     </div>
                   )}
 
-                  <div className="px-4 py-3 text-blue-300 rounded-xl border border-blue-500 bg-blue-500/20">
+                  <div className="px-4 py-3 text-blue-300 border border-blue-500 rounded-xl bg-blue-500/20">
                     <p className="text-sm">
                       📧 Reset code sent to <strong>{currentEmail}</strong>
                     </p>
@@ -524,7 +528,7 @@ export default function Login() {
                       Enter the 6-digit reset code:
                     </p>
 
-                    <div className="flex gap-2 justify-center mb-4">
+                    <div className="flex justify-center gap-2 mb-4">
                       {resetCode.map((digit, index) => (
                         <input
                           key={index}
@@ -535,7 +539,7 @@ export default function Login() {
                           onChange={(e) =>
                             handleResetCodeInput(index, e.target.value)
                           }
-                          className="w-10 h-12 text-xl font-bold text-center text-black bg-white rounded-lg border border-gray-500 outline-none focus:ring-2 focus:ring-blue-500"
+                          className="w-10 h-12 text-xl font-bold text-center text-black bg-white border border-gray-500 rounded-lg outline-none focus:ring-2 focus:ring-blue-500"
                         />
                       ))}
                     </div>
@@ -555,7 +559,7 @@ export default function Login() {
                     <input
                       type="password"
                       {...resetRegister('newPassword')}
-                      className="px-4 py-3 w-full text-black bg-white rounded-xl border border-gray-500 outline-none focus:ring-2 focus:ring-blue-500"
+                      className="w-full px-4 py-3 text-black bg-white border border-gray-500 outline-none rounded-xl focus:ring-2 focus:ring-blue-500"
                       placeholder="Enter new password"
                     />
                     {resetErrors.newPassword && (
@@ -568,7 +572,7 @@ export default function Login() {
                   <button
                     type="submit"
                     disabled={isLoading || resetCode.join('').length !== 6}
-                    className="py-3 w-full font-semibold text-white bg-blue-600 rounded-xl transition hover:bg-blue-700 disabled:bg-gray-600"
+                    className="w-full py-3 font-semibold text-white transition bg-blue-600 rounded-xl hover:bg-blue-700 disabled:bg-gray-600"
                   >
                     {isLoading ? 'Resetting...' : 'Reset Password'}
                   </button>

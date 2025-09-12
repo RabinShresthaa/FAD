@@ -44,6 +44,7 @@ const UserView = ({
     userData.role as 'user' | 'admin' | 'super_admin'
   );
   const [saving, setSaving] = useState(false);
+  const { user } = useAuth();
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -170,6 +171,10 @@ const UserView = ({
                   disabled={saving || role === (userData.role as any)}
                   onClick={async () => {
                     try {
+                      if (user?.role !== 'super_admin')
+                        return toast.error(
+                          'You are not authorized to update role'
+                        );
                       setSaving(true);
                       const res = (await updateUserRole(
                         accessToken,
