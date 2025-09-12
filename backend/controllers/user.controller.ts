@@ -94,3 +94,18 @@ export const changeUserStatus = async (req: Request, res: Response) => {
     res.status(500).json({ message: "Server error", error: error.message });
   }
 };
+
+export const changeUserRole = async (req: Request, res: Response) => {
+  const { role } = req.body;
+  const { id } = req.params;
+
+  try {
+    const success = await Database.updateUserRole(Number(id), role);
+
+    if (!success) return res.json({ message: "User not found" });
+
+    res.json({ success: true, message: "User role updated" });
+  } catch (error: any) {
+    res.status(500).json({ message: "Server error", error: error.message });
+  }
+};

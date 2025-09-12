@@ -18,7 +18,7 @@ export const requestPayment = async (req: Request, res: Response) => {
   if (!user) return res.json({ success: false, message: "User not found" });
   const { current_balance } = user;
 
-  if (current_balance < 5)
+  if (current_balance < 0.1)
     return res.json({ success: false, message: "Minimum amount is 5" });
   try {
     const payments = await Database.requestPayment(

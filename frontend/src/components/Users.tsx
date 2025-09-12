@@ -1,11 +1,9 @@
 import {
   Calendar,
-  Edit,
   Eye,
   Filter,
   Mail,
   MapPin,
-  MoreHorizontal,
   Phone,
   Search,
   Shield,
@@ -15,23 +13,37 @@ import {
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { getUserAnalytics } from '../actions/analytics';
-import { getUsers } from '../actions/users';
+import { getUsers, updateUserRole } from '../actions/users';
 import { User, UserStats } from '../types';
 import { formatDate } from '../utils';
 import Loader from './Loader';
 import ModalLayout from './layout/ModalLayout';
+import toast from 'react-hot-toast';
 import { useAuth } from '../contexts/AuthContext';
 
 const UserView = ({
   isOpen,
   onClose,
   userData,
+  accessToken,
+  onRoleChange,
 }: {
   isOpen: boolean;
   onClose: () => void;
   userData?: User | null;
+  accessToken: string;
+  onRoleChange: (
+    userId: number,
+    role: 'user' | 'admin' | 'super_admin'
+  ) => void;
 }) => {
   if (!isOpen || !userData) return null;
+
+  // Local role state for dropdown (user/admin/super_admin)
+  const [role, setRole] = useState<'user' | 'admin' | 'super_admin'>(
+    userData.role as 'user' | 'admin' | 'super_admin'
+  );
+  const [saving, setSaving] = useState(false);
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -48,7 +60,7 @@ const UserView = ({
 
   return (
     <ModalLayout isOpen={isOpen} onClose={onClose} title="Transaction Details">
-      <div className="p-2 space-y-6">
+      <div onClick={(e) => e.stopPropagation()} className="p-2 space-y-6">
         <div className="flex items-center justify-between">
           <div>
             <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
@@ -136,10 +148,52 @@ const UserView = ({
                 <Calendar className="w-4 h-4" /> {userData.date_of_birth}
               </p>
             )}
-            <p className="flex items-center gap-1 text-gray-600 dark:text-gray-400">
-              <Shield className="w-4 h-4" /> Role:{' '}
-              <span className="font-medium">{userData.role}</span>
-            </p>
+            <div className="flex items-center gap-2 text-gray-600 dark:text-gray-400">
+              <Shield className="w-4 h-4" />
+              <label className="text-sm">Role:</label>
+              <select
+                value={role}
+                onChange={(e) =>
+                  setRole(e.target.value as 'user' | 'admin' | 'super_admin')
+                }
+                disabled={saving || role === 'super_admin'}
+                className="px-2 py-1 text-gray-900 bg-white border border-gray-300 rounded-md dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              >
+                <option value="user">user</option>
+                <option value="admin">admin</option>
+                {role === 'super_admin' && (
+                  <option value="super_admin">super_admin</option>
+                )}
+              </select>
+              {role !== 'super_admin' && (
+                <button
+                  disabled={saving || role === (userData.role as any)}
+                  onClick={async () => {
+                    try {
+                      setSaving(true);
+                      const res = (await updateUserRole(
+                        accessToken,
+                        userData.id,
+                        role as 'user' | 'admin'
+                      )) as { success: boolean; message: string };
+                      if (!res.success)
+                        return toast.error(
+                          res.message || 'Failed to update role'
+                        );
+                      toast.success(res.message || 'Role updated');
+                      onRoleChange(userData.id, role);
+                    } catch (e) {
+                      toast.error('Failed to update role');
+                    } finally {
+                      setSaving(false);
+                    }
+                  }}
+                  className="px-3 py-1 text-sm font-medium text-white bg-blue-600 rounded-md disabled:bg-gray-500 hover:bg-blue-700"
+                >
+                  {saving ? 'Saving...' : 'Save'}
+                </button>
+              )}
+            </div>
           </div>
         </div>
       </div>
@@ -256,7 +310,7 @@ const Users = () => {
         ].map(({ label, value, icon, bg }) => (
           <div
             key={label}
-            className={`bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 p-6`}
+            className={`p-6 bg-white rounded-xl border border-gray-100 shadow-sm dark:bg-gray-800 dark:border-gray-700`}
           >
             <div className="flex items-center justify-between">
               <div>
@@ -284,7 +338,7 @@ const Users = () => {
       </div>
 
       {/* Filters and Search */}
-      <div className="p-6 mb-8 bg-white border border-gray-100 shadow-sm dark:bg-gray-800 rounded-xl dark:border-gray-700">
+      <div className="p-6 mb-8 bg-white border border-gray-100 shadow-sm rounded-xl dark:bg-gray-800 dark:border-gray-700">
         <div className="flex flex-col space-y-4 md:flex-row md:items-center md:justify-between md:space-y-0">
           <div className="flex items-center space-x-4">
             <div className="relative">
@@ -294,7 +348,7 @@ const Users = () => {
                 placeholder="Search users..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="py-2 pl-10 pr-4 text-gray-900 bg-white border border-gray-300 rounded-lg dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 focus:ring-2 focus:ring-blue-500 focus:border-transparent w-80"
+                className="py-2 pl-10 pr-4 text-gray-900 bg-white border border-gray-300 rounded-lg w-80 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
               />
             </div>
             <div className="flex items-center space-x-2">
@@ -315,7 +369,7 @@ const Users = () => {
       </div>
 
       {/* Users Table */}
-      <div className="overflow-hidden bg-white border border-gray-100 shadow-sm dark:bg-gray-800 rounded-xl dark:border-gray-700">
+      <div className="overflow-hidden bg-white border border-gray-100 shadow-sm rounded-xl dark:bg-gray-800 dark:border-gray-700">
         <div className="overflow-x-auto">
           <table className="w-full">
             <thead className="border-b border-gray-200 bg-gray-50 dark:bg-gray-700 dark:border-gray-600">
@@ -422,12 +476,6 @@ const Users = () => {
                       >
                         <Eye className="w-4 h-4" />
                       </button>
-                      <button className="p-2 text-gray-400 transition-colors rounded-lg hover:text-green-600 hover:bg-green-50 dark:hover:bg-green-800">
-                        <Edit className="w-4 h-4" />
-                      </button>
-                      <button className="p-2 text-gray-400 transition-colors rounded-lg hover:text-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700">
-                        <MoreHorizontal className="w-4 h-4" />
-                      </button>
                     </div>
                   </td>
                 </tr>
@@ -444,6 +492,15 @@ const Users = () => {
           setSelectedUser(null);
         }}
         userData={selectedUser}
+        accessToken={accessToken!}
+        onRoleChange={(userId, newRole) => {
+          setUsers((prev) =>
+            prev
+              ? prev.map((u) => (u.id === userId ? { ...u, role: newRole } : u))
+              : prev
+          );
+          setSelectedUser((prev) => (prev ? { ...prev, role: newRole } : prev));
+        }}
       />
     </div>
   );

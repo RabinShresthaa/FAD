@@ -295,6 +295,25 @@ export class Database {
       connection.release();
     }
   }
+  static async updateUserRole(id: number, role: string) {
+    const connection = await pool.getConnection();
+    try {
+      await connection.beginTransaction();
+
+      const [result] = await connection.execute(
+        `UPDATE users SET role = ? WHERE id = ?`,
+        [role, id]
+      );
+
+      await connection.commit();
+      return (result as any).affectedRows > 0;
+    } catch (error) {
+      await connection.rollback();
+      throw error;
+    } finally {
+      connection.release();
+    }
+  }
 
   static async createFacility(name: string) {
     const [result] = await pool.execute(
@@ -850,35 +869,31 @@ export class Database {
     return settingsObj;
   }
 
-  static async getNotificationPreferences(adminId: number) {
+  static async getNotificationPreferences() {
     const [rows] = await pool.execute(
-      "SELECT * FROM notification_preferences WHERE admin_id = ?",
-      [adminId]
+      "SELECT * FROM notification_preferences WHERE id = 1"
     );
     return (rows as any)[0];
   }
 
   static async updateNotificationPreferences(
-    adminId: number,
     email_notifications: number,
     security_alerts: number,
     payment_notifications: number,
     system_updates: number
   ) {
     const sql = `
-    INSERT INTO notification_preferences 
-      (admin_id, email_notifications, security_alerts, payment_notifications, system_updates, created_at, updated_at)
-    VALUES (?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
-    ON DUPLICATE KEY UPDATE
-      email_notifications = VALUES(email_notifications),
-      security_alerts = VALUES(security_alerts),
-      payment_notifications = VALUES(payment_notifications),
-      system_updates = VALUES(system_updates),
+    UPDATE notification_preferences
+    SET 
+      email_notifications = ?,
+      security_alerts = ?,
+      payment_notifications = ?,
+      system_updates = ?,
       updated_at = CURRENT_TIMESTAMP
+    WHERE id = 1
   `;
 
     const [result] = await pool.execute(sql, [
-      adminId,
       email_notifications,
       security_alerts,
       payment_notifications,

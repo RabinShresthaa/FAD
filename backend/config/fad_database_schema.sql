@@ -21,7 +21,7 @@ CREATE TABLE users (
     email VARCHAR(255) UNIQUE NOT NULL,
     phone VARCHAR(20) UNIQUE,
     password_hash VARCHAR(255) NOT NULL,
-    role ENUM('user', 'admin') DEFAULT 'user',
+    role ENUM('user', 'admin','super_admin') DEFAULT 'user',
     is_verified BOOLEAN DEFAULT FALSE,
     is_email_verified BOOLEAN DEFAULT FALSE,
     verification_code VARCHAR(6),
@@ -49,32 +49,6 @@ CREATE TABLE users (
     INDEX idx_ip_address (ip_address),
     INDEX idx_verification_code (verification_code),
     INDEX idx_last_active (last_active_at)
-);
-
--- ===================================================
--- 2. ADMIN USERS TABLE
--- ===================================================
-CREATE TABLE admin_users (
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    username VARCHAR(50) UNIQUE NOT NULL,
-    full_name VARCHAR(100) NOT NULL,
-    email VARCHAR(255) UNIQUE NOT NULL,
-    phone VARCHAR(20),
-    password_hash VARCHAR(255) NOT NULL,
-    avatar VARCHAR(500),
-    bio TEXT,
-    role ENUM('super_admin', 'admin', 'moderator') DEFAULT 'admin',
-    is_active BOOLEAN DEFAULT TRUE,
-    last_login_at TIMESTAMP NULL,
-    login_ip VARCHAR(45),
-    two_factor_enabled BOOLEAN DEFAULT FALSE,
-    two_factor_secret VARCHAR(32),
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    
-    INDEX idx_username (username),
-    INDEX idx_email (email),
-    INDEX idx_role (role)
 );
 
 -- ===================================================
@@ -325,27 +299,31 @@ CREATE TABLE reports (
 -- ===================================================
 CREATE TABLE notification_preferences (
     id INT AUTO_INCREMENT PRIMARY KEY,
-    admin_id INT NOT NULL,
     email_notifications BOOLEAN DEFAULT TRUE,
     security_alerts BOOLEAN DEFAULT TRUE,
     payment_notifications BOOLEAN DEFAULT TRUE,
     system_updates BOOLEAN DEFAULT FALSE,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    
-    FOREIGN KEY (admin_id) REFERENCES users(id) ON DELETE CASCADE,
-    
-    UNIQUE KEY unique_admin_prefs (admin_id)
+
 );
+
+INSERT INTO notification_preferences (
+    email_notifications,
+    security_alerts,
+    payment_notifications,
+    system_updates
+) VALUES (
+    TRUE,
+    TRUE,
+    TRUE,
+    FALSE
+);
+
 
 -- ===================================================
 -- INSERT DEFAULT DATA
 -- ===================================================
-
--- Insert default admin user (password: admin123 - change this!)
-INSERT INTO admin_users (username, full_name, email, password_hash, role) VALUES 
-('admin', 'System Administrator', 'admin@fad.com', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'super_admin');
-
 -- Insert default system settings
 INSERT INTO system_settings (setting_key, setting_value, setting_type, description, category) VALUES 
 ('platform_name', 'FAD', 'string', 'Platform name', 'general'),
@@ -359,7 +337,7 @@ INSERT INTO system_settings (setting_key, setting_value, setting_type, descripti
 ('multiple_account_detection', 'true', 'boolean', 'Detect multiple accounts from same device', 'security'),
 ('api_rate_limit', '1000', 'integer', 'API requests per hour', 'system'),
 ('session_timeout', '30', 'integer', 'Session timeout in minutes', 'system'),
-('backup_frequency', 'daily', 'string', 'Database backup frequency', 'system');
+('backup_frequency', 'daily', 'string', 'Database backup frequency', 'system'),
 ('platform_logo', '', 'string', 'Logo of the platform', 'general'),
 ('database_type', 'mysql', 'string', 'Type of database used', 'system'),
 ('maintenance_mode', '0', 'boolean', 'Enable or disable maintenance mode', 'system'),

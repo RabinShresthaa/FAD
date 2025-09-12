@@ -46,11 +46,14 @@ const Settings = () => {
         const settingResponse = (await getSettings(
           accessToken!
         )) as SystemSettings;
+        console.log(settingResponse);
         const notificationResponse = (await getNotificationPreferences(
           accessToken!
         )) as NotificationType;
+        console.log(notificationResponse);
         const userResponse = (await getUser(accessToken!)) as UserType;
         setLoading(false);
+        console.log(userResponse);
         if (!settingResponse || !notificationResponse || !userResponse) return;
         setSettings(settingResponse);
         setNotificationState(notificationResponse);
@@ -61,6 +64,7 @@ const Settings = () => {
     };
     fetchSettings();
   }, []);
+  console.log(settings);
 
   if (loading) return <Loader />;
   return (
@@ -78,7 +82,7 @@ const Settings = () => {
       <div className="flex flex-col gap-8 lg:flex-row">
         {/* Settings Navigation */}
         <div className="lg:w-64">
-          <div className="p-4 bg-white border border-gray-100 shadow-sm dark:bg-gray-800 rounded-xl dark:border-gray-700">
+          <div className="p-4 bg-white rounded-xl border border-gray-100 shadow-sm dark:bg-gray-800 dark:border-gray-700">
             <nav className="space-y-2">
               {settingsTabs.map((tab) => {
                 const Icon = tab.icon;
@@ -103,7 +107,7 @@ const Settings = () => {
 
         {/* Settings Content */}
         <div className="flex-1">
-          <div className="p-6 bg-white border border-gray-100 shadow-sm dark:bg-gray-800 rounded-xl dark:border-gray-700">
+          <div className="p-6 bg-white rounded-xl border border-gray-100 shadow-sm dark:bg-gray-800 dark:border-gray-700">
             {/* General Tab */}
             {activeTab === 'general' && <General systemSettings={settings} />}
 

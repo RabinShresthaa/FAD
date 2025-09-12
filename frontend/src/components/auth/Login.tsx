@@ -27,13 +27,15 @@ const resetSchema = z.object({
 
 type ResetForm = z.infer<typeof resetSchema>;
 
+// Static words used by the rotating headline
+const ROTATING_WORDS = [
+  'Next Level',
+  'Next Generation',
+  'Next Experience',
+  'Next Vision',
+];
+
 const RotatingWords = () => {
-  const changingWords = [
-    'Next Level',
-    'Next Generation',
-    'Next Experience',
-    'Next Vision',
-  ];
   const [index, setIndex] = useState(0);
   const [text, setText] = useState('');
   const [isDeleting, setIsDeleting] = useState(false);
@@ -42,10 +44,10 @@ const RotatingWords = () => {
   const pauseTime = 1000;
 
   useEffect(() => {
-    let timeout: NodeJS.Timeout | undefined;
+    let timeoutId: number | undefined;
 
     const handleTyping = () => {
-      const fullText = changingWords[index];
+      const fullText = ROTATING_WORDS[index];
 
       if (isDeleting) {
         setText(fullText.substring(0, text.length - 1));
@@ -54,22 +56,24 @@ const RotatingWords = () => {
       }
 
       if (!isDeleting && text === fullText) {
-        timeout = setTimeout(() => setIsDeleting(true), pauseTime);
+        timeoutId = window.setTimeout(() => setIsDeleting(true), pauseTime);
       } else if (isDeleting && text === '') {
         setIsDeleting(false);
-        setIndex((prev) => (prev + 1) % changingWords.length);
+        setIndex((prev) => (prev + 1) % ROTATING_WORDS.length);
       }
 
-      timeout = setTimeout(
+      timeoutId = window.setTimeout(
         handleTyping,
         isDeleting ? deletingSpeed : typingSpeed
       );
     };
 
-    timeout = setTimeout(handleTyping, typingSpeed);
+    timeoutId = window.setTimeout(handleTyping, typingSpeed);
 
-    return () => clearTimeout(timeout);
-  }, [text, isDeleting, index, changingWords]);
+    return () => {
+      if (timeoutId) window.clearTimeout(timeoutId);
+    };
+  }, [text, isDeleting, index]);
 
   return (
     <h1 className="mb-4 text-5xl font-bold text-white md:text-4xl">
@@ -106,15 +110,25 @@ export default function Login() {
   });
 
   useEffect(() => {
-    let interval: NodeJS.Timeout;
+    let intervalId: number | undefined;
+
     if ((showVerificationForm || showResetStep === 2) && timer > 0) {
-      interval = setInterval(() => {
-        setTimer(timer - 1);
+      intervalId = window.setInterval(() => {
+        setTimer((prev) => {
+          if (prev <= 1) {
+            setCanResend(true);
+            return 0;
+          }
+          return prev - 1;
+        });
       }, 1000);
     } else if (timer === 0) {
       setCanResend(true);
     }
-    return () => clearInterval(interval);
+
+    return () => {
+      if (intervalId) window.clearInterval(intervalId);
+    };
   }, [showVerificationForm, showResetStep, timer]);
 
   const onLoginSubmit = async (data: { email: string; password: string }) => {
@@ -137,7 +151,7 @@ export default function Login() {
           role: result.user.role,
           email: result.user.email,
         });
-        toast.success('Login successful! Redirecting...');
+        toast.success('Login successful!');
         if (result.user.role === 'admin') {
           navigate('/dashboard');
         } else navigate('/user-dashboard');
@@ -345,12 +359,12 @@ export default function Login() {
   return (
     <div className="flex w-full h-screen">
       {/* Left Side */}
-      <div className="items-center justify-center hidden w-3/5 p-10 text-white md:flex bg-gradient-to-br from-black via-gray-900 to-gray-800">
+      <div className="hidden justify-center items-center p-10 w-3/5 text-white bg-gradient-to-br from-black via-gray-900 to-gray-800 md:flex">
         <div className="mx-auto whitespace-nowrap">
           <img
             src="/FAD Logo.png"
             alt="FAD Logo"
-            className="h-20 mx-auto mb-5"
+            className="mx-auto mb-5 h-20"
           />
           <RotatingWords />
           <p className="text-2xl text-center text-gray-300">
@@ -360,8 +374,8 @@ export default function Login() {
       </div>
 
       {/* Right Side - Login Form */}
-      <div className="flex items-center justify-center w-full px-4 md:w-2/5 bg-gradient-to-br from-gray-900 via-gray-800 to-black">
-        <div className="w-full max-w-md p-8 border shadow-2xl bg-white/10 backdrop-blur-md rounded-3xl border-white/20">
+      <div className="flex justify-center items-center px-4 w-full bg-gradient-to-br from-gray-900 via-gray-800 to-black md:w-2/5">
+        <div className="p-8 w-full max-w-md rounded-3xl border shadow-2xl backdrop-blur-md bg-white/10 border-white/20">
           <div className="flex flex-col items-center mt-4 mb-6">
             <h1 className="mb-2 text-3xl font-bold text-blue-500">
               {getCurrentTitle()}
@@ -371,7 +385,7 @@ export default function Login() {
 
           {showVerificationForm ? (
             <div className="space-y-4">
-              <div className="px-4 py-3 text-blue-300 border border-blue-500 bg-blue-500/20 rounded-xl">
+              <div className="px-4 py-3 text-blue-300 rounded-xl border border-blue-500 bg-blue-500/20">
                 <p className="text-sm">
                   📧 Verification code sent to <strong>{currentEmail}</strong>
                 </p>
@@ -382,7 +396,7 @@ export default function Login() {
                   Enter the 6-digit code from your email:
                 </p>
 
-                <div className="flex justify-center gap-2 mb-4">
+                <div className="flex gap-2 justify-center mb-4">
                   {verificationCode.map((digit, index) => (
                     <input
                       key={index}
@@ -393,7 +407,7 @@ export default function Login() {
                       onChange={(e) =>
                         handleVerificationInput(index, e.target.value)
                       }
-                      className="w-10 h-12 text-xl font-bold text-center text-black bg-white border border-gray-500 rounded-lg outline-none focus:ring-2 focus:ring-blue-500"
+                      className="w-10 h-12 text-xl font-bold text-center text-black bg-white rounded-lg border border-gray-500 outline-none focus:ring-2 focus:ring-blue-500"
                     />
                   ))}
                 </div>
@@ -409,7 +423,7 @@ export default function Login() {
               <button
                 onClick={handleVerification}
                 disabled={isLoading || verificationCode.join('').length !== 6}
-                className="w-full py-3 font-semibold text-white transition bg-blue-600 hover:bg-blue-700 disabled:bg-gray-600 rounded-xl"
+                className="py-3 w-full font-semibold text-white bg-blue-600 rounded-xl transition hover:bg-blue-700 disabled:bg-gray-600"
               >
                 {isLoading ? 'Verifying...' : 'VERIFY EMAIL'}
               </button>
@@ -431,6 +445,7 @@ export default function Login() {
                       setShowVerificationForm(false);
                       setShowSignupForm(false);
                       setShowResetForm(false);
+                      setCurrentEmail('');
                       setVerificationCode(defaultCodeSet);
                     }}
                   >
@@ -454,7 +469,7 @@ export default function Login() {
               {showResetStep === 1 ? (
                 <>
                   {resetErrors.email && (
-                    <div className="px-4 py-2 text-sm text-red-300 border border-red-500 bg-red-500/20 rounded-xl">
+                    <div className="px-4 py-2 text-sm text-red-300 rounded-xl border border-red-500 bg-red-500/20">
                       {resetErrors.email.message}
                     </div>
                   )}
@@ -466,7 +481,7 @@ export default function Login() {
                     <input
                       type="email"
                       {...resetRegister('email')}
-                      className="w-full px-4 py-3 text-black bg-white border border-gray-500 outline-none rounded-xl focus:ring-2 focus:ring-blue-500"
+                      className="px-4 py-3 w-full text-black bg-white rounded-xl border border-gray-500 outline-none focus:ring-2 focus:ring-blue-500"
                       placeholder="Enter your email"
                     />
                   </div>
@@ -482,7 +497,7 @@ export default function Login() {
                       }
                     }}
                     disabled={isLoading}
-                    className="w-full py-3 font-semibold text-white transition bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 rounded-xl"
+                    className="py-3 w-full font-semibold text-white bg-blue-600 rounded-xl transition hover:bg-blue-700 disabled:bg-blue-400"
                   >
                     {isLoading ? 'Sending...' : 'Send Reset Code'}
                   </button>
@@ -493,12 +508,12 @@ export default function Login() {
                   className="space-y-4"
                 >
                   {resetErrors.root && (
-                    <div className="px-4 py-2 text-sm text-red-300 border border-red-500 bg-red-500/20 rounded-xl">
+                    <div className="px-4 py-2 text-sm text-red-300 rounded-xl border border-red-500 bg-red-500/20">
                       {resetErrors.root.message}
                     </div>
                   )}
 
-                  <div className="px-4 py-3 text-blue-300 border border-blue-500 bg-blue-500/20 rounded-xl">
+                  <div className="px-4 py-3 text-blue-300 rounded-xl border border-blue-500 bg-blue-500/20">
                     <p className="text-sm">
                       📧 Reset code sent to <strong>{currentEmail}</strong>
                     </p>
@@ -509,7 +524,7 @@ export default function Login() {
                       Enter the 6-digit reset code:
                     </p>
 
-                    <div className="flex justify-center gap-2 mb-4">
+                    <div className="flex gap-2 justify-center mb-4">
                       {resetCode.map((digit, index) => (
                         <input
                           key={index}
@@ -520,7 +535,7 @@ export default function Login() {
                           onChange={(e) =>
                             handleResetCodeInput(index, e.target.value)
                           }
-                          className="w-10 h-12 text-xl font-bold text-center text-black bg-white border border-gray-500 rounded-lg outline-none focus:ring-2 focus:ring-blue-500"
+                          className="w-10 h-12 text-xl font-bold text-center text-black bg-white rounded-lg border border-gray-500 outline-none focus:ring-2 focus:ring-blue-500"
                         />
                       ))}
                     </div>
@@ -540,7 +555,7 @@ export default function Login() {
                     <input
                       type="password"
                       {...resetRegister('newPassword')}
-                      className="w-full px-4 py-3 text-black bg-white border border-gray-500 outline-none rounded-xl focus:ring-2 focus:ring-blue-500"
+                      className="px-4 py-3 w-full text-black bg-white rounded-xl border border-gray-500 outline-none focus:ring-2 focus:ring-blue-500"
                       placeholder="Enter new password"
                     />
                     {resetErrors.newPassword && (
@@ -553,7 +568,7 @@ export default function Login() {
                   <button
                     type="submit"
                     disabled={isLoading || resetCode.join('').length !== 6}
-                    className="w-full py-3 font-semibold text-white transition bg-blue-600 hover:bg-blue-700 disabled:bg-gray-600 rounded-xl"
+                    className="py-3 w-full font-semibold text-white bg-blue-600 rounded-xl transition hover:bg-blue-700 disabled:bg-gray-600"
                   >
                     {isLoading ? 'Resetting...' : 'Reset Password'}
                   </button>
@@ -585,6 +600,7 @@ export default function Login() {
                     setShowResetForm(false);
                     setShowResetStep(1);
                     setResetCode(defaultCodeSet);
+                    setCurrentEmail('');
                     setTimer(300);
                     setCanResend(false);
                   }}
@@ -599,7 +615,6 @@ export default function Login() {
               switchToSignup={() => setShowSignupForm(true)}
               isLoading={isLoading}
               switchToReset={() => {
-                setCurrentEmail('');
                 setShowResetForm(true);
               }}
             />

@@ -37,7 +37,7 @@ const LoginForm = ({
         <input
           type="email"
           {...register('email')}
-          className="w-full px-4 py-3 text-black bg-white border border-gray-500 outline-none rounded-xl focus:ring-2 focus:ring-blue-500"
+          className="px-4 py-3 w-full text-black bg-white rounded-xl border border-gray-500 outline-none focus:ring-2 focus:ring-blue-500"
           placeholder="Enter your email"
         />
         {errors.email && (
@@ -50,7 +50,7 @@ const LoginForm = ({
         <input
           type="password"
           {...register('password')}
-          className="w-full px-4 py-3 text-black bg-white border border-gray-500 outline-none rounded-xl focus:ring-2 focus:ring-blue-500"
+          className="px-4 py-3 w-full text-black bg-white rounded-xl border border-gray-500 outline-none focus:ring-2 focus:ring-blue-500"
           placeholder="Enter your password"
         />
         {errors.password && (
@@ -61,7 +61,7 @@ const LoginForm = ({
       <button
         type="submit"
         disabled={isLoading}
-        className="w-full py-3 font-semibold text-white transition bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 rounded-xl"
+        className="py-3 w-full font-semibold text-white bg-blue-600 rounded-xl transition hover:bg-blue-700 disabled:bg-blue-400"
       >
         {isLoading ? 'Logging in...' : 'LOGIN'}
       </button>

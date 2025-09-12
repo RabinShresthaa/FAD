@@ -46,3 +46,22 @@ export const changeUserStatus = async (token: string, id: number) => {
     throw error;
   }
 };
+
+export const updateUserRole = async (
+  token: string,
+  id: number,
+  role: 'user' | 'admin'
+) => {
+  try {
+    const response = await axiosInstance.patch(
+      `/user/${id}/role`,
+      { role },
+      {
+        headers: { Authorization: `Bearer ${token}` },
+      }
+    );
+    return response.data;
+  } catch (error) {
+    throw error;
+  }
+};

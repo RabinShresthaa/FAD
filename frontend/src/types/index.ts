@@ -25,7 +25,7 @@ export interface User {
   location: string | null;
   created_at: string;
   updated_at: string;
-  role: 'user' | 'admin';
+  role: 'user' | 'admin' | 'super_admin';
 }
 
 export interface Ad {
@@ -200,7 +200,6 @@ export interface SettingSecurityState {
 
 export interface Notification {
   id: number;
-  admin_id: number;
   email_notifications: 0 | 1;
   security_alerts: 0 | 1;
   payment_notifications: 0 | 1;

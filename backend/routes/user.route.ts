@@ -1,4 +1,5 @@
 import {
+  changeUserRole,
   changeUserStatus,
   getAllUsers,
   getBlockedUser,
@@ -13,5 +14,6 @@ router.get("/", isAuth, getUser);
 router.get("/all", isAuth, isAdmin, getAllUsers);
 router.get("/blocked", isAuth, isAdmin, getBlockedUser);
 router.patch("/:id/status", isAuth, isAdmin, changeUserStatus);
+router.patch("/:id/role", isAuth, isAdmin, changeUserRole);
 
 module.exports = router;

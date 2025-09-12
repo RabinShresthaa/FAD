@@ -11,7 +11,7 @@ interface User {
   id: number;
   name: string;
   is_verified: boolean;
-  role: 'user' | 'admin';
+  role: 'user' | 'admin' | 'super_admin';
   email: string;
 }
 

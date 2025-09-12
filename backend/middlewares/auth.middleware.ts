@@ -46,7 +46,10 @@ export const isAuth = async (
 
 export const isAdmin = (req: Request, res: Response, next: NextFunction) => {
   const user = req.user as User;
-  if (!user?.role || user.role !== "admin")
-    res.json({ success: false, message: "Unauthorized Access" });
+  if (!user?.role || (user.role !== "admin" && user.role !== "super_admin")) {
+    return res
+      .status(403)
+      .json({ success: false, message: "Unauthorized Access" });
+  }
   next();
 };
