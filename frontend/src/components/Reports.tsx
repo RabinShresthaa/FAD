@@ -13,6 +13,7 @@ import { getReportAnalytics } from '../actions/analytics';
 import { useAuth } from '../contexts/AuthContext';
 import { KeyMetrics } from '../types';
 import Loader from './Loader';
+import { generateReport } from '../actions/reports';
 
 const defaultKeyMetrics: KeyMetrics = {
   overview: [
@@ -63,35 +64,30 @@ const Reports = () => {
     { id: 'financial', name: 'Financial Summary', icon: FileText },
   ];
 
-  const recentReports = [
-    {
-      id: 1,
-      name: 'Monthly Revenue Report - March 2024',
-      type: 'Revenue',
-      generatedAt: '2024-03-15 14:30',
-      size: '2.4 MB',
-      status: 'completed',
-    },
-    {
-      id: 2,
-      name: 'User Activity Analysis - Q1 2024',
-      type: 'User Activity',
-      generatedAt: '2024-03-10 09:15',
-      size: '1.8 MB',
-      status: 'completed',
-    },
-    {
-      id: 3,
-      name: 'Ad Performance Weekly - Week 11',
-      type: 'Ad Performance',
-      generatedAt: '2024-03-08 16:45',
-      size: '3.2 MB',
-      status: 'completed',
-    },
-  ];
-
   const currentMetrics =
     analytics[selectedReport as keyof typeof analytics] || analytics.overview;
+
+  const handleGenerateReport = async () => {
+    try {
+      setLoading(true);
+      const res = (await generateReport(accessToken!, analytics)) as {
+        success: boolean;
+        report: { report_name: string };
+      };
+      console.log(res.report.report_name);
+      if (res.success) {
+        window.open(
+          import.meta.env.VITE_BACKEND_URL +
+            'uploads/reports/' +
+            res.report.report_name,
+          '_blank'
+        );
+      }
+      setLoading(false);
+    } catch (error) {
+      console.error('Error generating report:', error);
+    }
+  };
 
   useEffect(() => {
     const fetchAnalytics = async () => {
@@ -135,7 +131,10 @@ const Reports = () => {
             <option value="90d">Last 90 days</option>
             <option value="1yr">Last year</option>
           </select>
-          <button className="flex items-center px-4 py-2 space-x-2 text-white transition-colors bg-blue-600 rounded-lg hover:bg-blue-700">
+          <button
+            onClick={handleGenerateReport}
+            className="flex items-center px-4 py-2 space-x-2 text-white transition-colors bg-blue-600 rounded-lg hover:bg-blue-700"
+          >
             <Download className="w-4 h-4" />
             <span>Generate Report</span>
           </button>
@@ -200,8 +199,8 @@ const Reports = () => {
               View All
             </button>
           </div>
-          <div className="space-y-4">
-            {recentReports.map((report) => (
+          <div className="space-y-4 text-center">
+            {/* {recentReports.map((report) => (
               <div
                 key={report.id}
                 className="flex items-center justify-between p-4 transition-colors border border-gray-100 rounded-lg dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700"
@@ -225,7 +224,8 @@ const Reports = () => {
                   <span>Download</span>
                 </button>
               </div>
-            ))}
+            ))} */}
+            No Reports Yet
           </div>
         </div>
 

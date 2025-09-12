@@ -121,13 +121,13 @@ export async function requestReset(req: Request, res: Response) {
 
   try {
     const user = await Database.getUserByEmail(email);
-    if (user) {
-      const token = generateVerificationCode();
+    if (!user) return res.json({ success: false, message: "User not found" });
 
-      await Database.saveResetCode(user.id, token);
+    const token = generateVerificationCode();
 
-      await sendPasswordResetEmail(email, token);
-    }
+    await Database.saveResetCode(user.id, token);
+
+    await sendPasswordResetEmail(email, token);
 
     res.json({
       success: true,

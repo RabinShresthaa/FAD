@@ -211,6 +211,8 @@ export default function UserDashboard() {
     fetchUserDetails();
   }, []);
 
+  console.log(mediaList);
+
   if (loading) return <Loader />;
 
   return (
@@ -397,31 +399,42 @@ export default function UserDashboard() {
         )} */}
 
         {/* Media Display */}
-
-        {isVideo && currentMedia ? (
-          <video
-            ref={videoRef}
-            className="rounded-lg w-full h-[400px] object-cover"
-            src={import.meta.env.VITE_BACKEND_URL + currentMedia.content_url}
-            controls
-            autoPlay
-            onEnded={handleSendAdView}
-          />
+        {mediaList && mediaList?.length > 0 ? (
+          <>
+            {isVideo && currentMedia ? (
+              <video
+                ref={videoRef}
+                className="rounded-lg w-full h-[400px] object-cover"
+                src={
+                  import.meta.env.VITE_BACKEND_URL + currentMedia.content_url
+                }
+                controls
+                autoPlay
+                onEnded={handleSendAdView}
+              />
+            ) : (
+              <img
+                src={
+                  import.meta.env.VITE_BACKEND_URL + currentMedia?.content_url
+                }
+                alt={currentMedia?.title}
+                className="rounded-lg w-full h-[400px] object-cover"
+                onLoad={handleSendAdView}
+              />
+            )}
+          </>
         ) : (
-          <img
-            src={import.meta.env.VITE_BACKEND_URL + currentMedia?.content_url}
-            alt={currentMedia?.title}
-            className="rounded-lg w-full h-[400px] object-cover"
-            onLoad={handleSendAdView}
-          />
+          <div className="text-center">No Ads Available</div>
         )}
 
-        <button
-          onClick={handleNextMedia}
-          className="flex items-center self-center gap-2 px-4 py-2 mt-6 font-semibold text-green-600 transition bg-white rounded-xl hover:bg-gray-100"
-        >
-          <Play size={18} /> Play Next
-        </button>
+        {mediaList && mediaList.length > 0 && (
+          <button
+            onClick={handleNextMedia}
+            className="flex items-center self-center gap-2 px-4 py-2 mt-6 font-semibold text-green-600 transition bg-white rounded-xl hover:bg-gray-100"
+          >
+            <Play size={18} /> Play Next
+          </button>
+        )}
       </div>
       {/* Footer */}
       <div className="mt-8 text-center">

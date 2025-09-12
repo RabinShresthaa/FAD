@@ -130,7 +130,7 @@ CREATE TABLE ad_campaigns (
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     
     FOREIGN KEY (facility_id) REFERENCES facilities(id) ON DELETE CASCADE,
-    FOREIGN KEY (created_by) REFERENCES admin_users(id) ON DELETE SET NULL,
+    FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL,
     
     INDEX idx_facility_id (facility_id),
     INDEX idx_status (status),
@@ -245,7 +245,7 @@ CREATE TABLE security_alerts (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
-    FOREIGN KEY (resolved_by) REFERENCES admin_users(id) ON DELETE SET NULL,
+    FOREIGN KEY (resolved_by) REFERENCES users(id) ON DELETE SET NULL,
     
     INDEX idx_alert_type (alert_type),
     INDEX idx_status (status),
@@ -373,11 +373,6 @@ INSERT INTO facilities (name, description, business_type, contact_person, email,
 ('City Medical Center', 'Modern medical facility', 'Healthcare', 'Dr. Johnson', 'info@citymedical.com', '+977-1-5555555', 'Lalitpur, Nepal'),
 ('Smile Dental Clinic', 'Professional dental care', 'Dental', 'Dr. Wilson', 'smile@dental.com', '+977-1-6666666', 'Bhaktapur, Nepal');
 
--- Insert sample test users
-INSERT INTO users (name, email, phone, password_hash, is_verified, status, current_balance, total_earned, ads_watched_count) VALUES 
-('Sahil Joshi', 's@email.com', '+977-9763601501', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', TRUE, 'active', 450.00, 2340.00, 234),
-('Khagendra Joshi', 'joshikhagendra83@email.com', '+977-9868807315', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', TRUE, 'active', 280.00, 1890.00, 189),
-('Sonim Shrestha', 'sonim@email.com', '+977-9876543212', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', FALSE, 'suspended', 120.00, 890.00, 89);
 
 -- Insert sample ad campaigns
 INSERT INTO ad_campaigns (facility_id, title, description, ad_type, content_url, budget, target_views, actual_views, status, created_by) VALUES 

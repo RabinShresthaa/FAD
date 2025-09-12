@@ -14,10 +14,10 @@ export const generateReport = async (req: Request, res: Response) => {
       params: any;
     };
 
-    const userId = req.user?.id || 1; // adjust according to auth middleware
+    const userId = req.user?.id as number;
 
     // Ensure reports folder exists
-    const reportsDir = path.join(__dirname, "../../uploads/reports");
+    const reportsDir = path.join(__dirname, "../uploads/reports");
     if (!fs.existsSync(reportsDir))
       fs.mkdirSync(reportsDir, { recursive: true });
 
@@ -78,12 +78,10 @@ export const generateReport = async (req: Request, res: Response) => {
     res.json({ success: true, report });
   } catch (error: any) {
     console.error(error);
-    res
-      .status(500)
-      .json({
-        success: false,
-        message: "Failed to generate report",
-        error: error.message,
-      });
+    res.status(500).json({
+      success: false,
+      message: "Failed to generate report",
+      error: error.message,
+    });
   }
 };

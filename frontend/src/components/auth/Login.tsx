@@ -292,7 +292,6 @@ export default function Login() {
     setIsLoading(false);
   };
 
-  // Handle password reset with code (step 2)
   const onResetSubmit = async (data: ResetForm) => {
     const enteredCode = resetCode.join('');
 
@@ -599,7 +598,10 @@ export default function Login() {
               onSubmit={onLoginSubmit}
               switchToSignup={() => setShowSignupForm(true)}
               isLoading={isLoading}
-              switchToReset={() => setShowResetForm(true)}
+              switchToReset={() => {
+                setCurrentEmail('');
+                setShowResetForm(true);
+              }}
             />
           )}
         </div>
