@@ -50,7 +50,7 @@ export interface SystemSetting {
   updated_at: string;
 }
 
-interface MetricItem {
+export interface MetricItem {
   label: string;
   value: string;
 }

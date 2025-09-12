@@ -9,11 +9,12 @@ import {
   Users,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { getReportAnalytics } from '../actions/analytics';
+import { getReportAnalytics, getReports } from '../actions/analytics';
 import { useAuth } from '../contexts/AuthContext';
-import { KeyMetrics } from '../types';
+import { KeyMetrics, Report } from '../types';
 import Loader from './Loader';
 import { generateReport } from '../actions/reports';
+import { formatDate } from '../utils';
 
 const defaultKeyMetrics: KeyMetrics = {
   overview: [
@@ -53,6 +54,7 @@ const Reports = () => {
   const [timeframe, setTimeframe] = useState('30d');
   const [analytics, setAnalytics] = useState<KeyMetrics>(defaultKeyMetrics);
   const [loading, setLoading] = useState(false);
+  const [recentReports, setRecentReports] = useState<Report[] | null>(null);
 
   const { accessToken } = useAuth();
 
@@ -72,14 +74,11 @@ const Reports = () => {
       setLoading(true);
       const res = (await generateReport(accessToken!, analytics)) as {
         success: boolean;
-        report: { report_name: string };
+        report: { file_path: string };
       };
-      console.log(res.report.report_name);
       if (res.success) {
         window.open(
-          import.meta.env.VITE_BACKEND_URL +
-            'uploads/reports/' +
-            res.report.report_name,
+          import.meta.env.VITE_BACKEND_URL + res.report.file_path,
           '_blank'
         );
       }
@@ -93,13 +92,15 @@ const Reports = () => {
     const fetchAnalytics = async () => {
       try {
         setLoading(true);
-        const response = (await getReportAnalytics(
+        const reportAnalysisResponse = (await getReportAnalytics(
           accessToken!,
           timeframe
         )) as KeyMetrics;
+        const reportResponse = (await getReports(accessToken!)) as Report[];
+        setRecentReports(reportResponse);
         setLoading(false);
-        if (!response) return;
-        setAnalytics(response);
+        if (!reportAnalysisResponse) return;
+        setAnalytics(reportAnalysisResponse);
       } catch (error) {
         console.error('Error fetching users:', error);
       }
@@ -189,43 +190,45 @@ const Reports = () => {
       </div>
 
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
-        {/* Recent Reports */}
         <div className="p-6 bg-white border border-gray-100 shadow-sm dark:bg-gray-800 rounded-xl dark:border-gray-700">
           <div className="flex items-center justify-between mb-6">
             <h2 className="text-xl font-semibold text-gray-900 dark:text-gray-100">
               Recent Reports
             </h2>
-            <button className="text-sm font-medium text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300">
-              View All
-            </button>
           </div>
-          <div className="space-y-4 text-center">
-            {/* {recentReports.map((report) => (
-              <div
-                key={report.id}
-                className="flex items-center justify-between p-4 transition-colors border border-gray-100 rounded-lg dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700"
-              >
-                <div className="flex items-center space-x-3">
-                  <div className="p-2 rounded-lg bg-blue-50 dark:bg-blue-900">
-                    <FileText className="w-5 h-5 text-blue-600 dark:text-blue-300" />
-                  </div>
-                  <div>
-                    <h3 className="text-sm font-medium text-gray-900 dark:text-gray-100">
-                      {report.name}
-                    </h3>
-                    <div className="flex items-center mt-1 space-x-4 text-xs text-gray-500 dark:text-gray-400">
-                      <span>{report.generatedAt}</span>
-                      <span>{report.size}</span>
+
+          <div className="space-y-4 text-center max-h-[400px] overflow-y-auto">
+            {recentReports && recentReports.length > 0 ? (
+              recentReports.map((report) => (
+                <div
+                  key={report.id}
+                  className="flex items-center justify-between p-4 transition-colors border border-gray-100 rounded-lg dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700"
+                >
+                  <div className="flex items-center space-x-3">
+                    <div className="p-2 rounded-lg bg-blue-50 dark:bg-blue-900">
+                      <FileText className="w-5 h-5 text-blue-600 dark:text-blue-300" />
+                    </div>
+                    <div>
+                      <h3 className="text-sm font-medium text-left text-gray-900 dark:text-gray-100">
+                        {report.report_name}
+                      </h3>
+                      <div className="flex items-center mt-1 space-x-4 text-xs text-gray-500 dark:text-gray-400">
+                        <span>{formatDate(report.generated_at)}</span>
+                        <span>
+                          {(report.file_size / 1024).toFixed(2) + 'KB'}
+                        </span>
+                      </div>
                     </div>
                   </div>
+                  <button className="flex items-center space-x-1 text-sm font-medium text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300">
+                    <Download className="w-4 h-4" />
+                    <span>Download</span>
+                  </button>
                 </div>
-                <button className="flex items-center space-x-1 text-sm font-medium text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300">
-                  <Download className="w-4 h-4" />
-                  <span>Download</span>
-                </button>
-              </div>
-            ))} */}
-            No Reports Yet
+              ))
+            ) : (
+              <div>No reports found</div>
+            )}
           </div>
         </div>
 

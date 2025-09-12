@@ -44,6 +44,17 @@ export const getTransactionAnalytics = async (token: string) => {
   }
 };
 
+export const getReports = async (token: string) => {
+  try {
+    const response = await axiosInstance.get(`/report/`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    return response.data;
+  } catch (error) {
+    throw error;
+  }
+};
+
 export const getReportAnalytics = async (token: string, timeframe: string) => {
   try {
     const response = await axiosInstance.get(`/analytics/report/` + timeframe, {

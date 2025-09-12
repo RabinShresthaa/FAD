@@ -1085,6 +1085,11 @@ export class Database {
     };
   }
 
+  static async getReports() {
+    const [rows] = await pool.execute<RowDataPacket[]>(`SELECT * FROM reports`);
+    return rows;
+  }
+
   static async saveReportToDB(
     reportName: string,
     reportType: string,

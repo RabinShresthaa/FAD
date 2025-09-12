@@ -233,3 +233,16 @@ export interface KeyMetrics {
   'ad-performance': MetricItem[];
   financial: MetricItem[];
 }
+export interface Report {
+  id: number;
+  report_name: string;
+  report_type: string;
+  file_path: string;
+  file_size: number;
+  status: 'pending' | 'completed' | 'failed';
+  parameters: Record<string, any>;
+  date_range_start: string;
+  date_range_end: string;
+  generated_by: number;
+  generated_at: string;
+}
