@@ -12,6 +12,7 @@ import { isAdmin, isAuth } from "../middlewares/auth.middleware";
 import { createUploader } from "../middlewares/upload.middleware";
 
 router.get("/", isAuth, getAllAds);
+
 router.post(
   "/create",
   isAuth,

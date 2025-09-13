@@ -1,4 +1,4 @@
 UPDATE users
-SET role = 'admin'
-WHERE email = 'youremail@gmail.com';
+SET role = 'super_admin'
+WHERE email = 'rausaray1234@gmail.com';
 

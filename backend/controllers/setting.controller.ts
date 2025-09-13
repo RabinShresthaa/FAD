@@ -31,25 +31,10 @@ export const updateGeneral = async (req: Request, res: Response) => {
       });
     }
 
-    const settings: Record<string, string> = {
-      platform_name,
-      platform_description,
-      default_currency,
-      timezone,
-    };
-
-    if (req.file) {
-      const currentSettings = await Database.getSettings();
-      const oldLogoPath = currentSettings.platform_logo;
-
-      if (oldLogoPath && fs.existsSync(oldLogoPath)) {
-        fs.unlinkSync(oldLogoPath);
-      }
-
-      settings.platform_logo = path.join("uploads", req.file.filename);
-    }
-
-    await Database.updateSettings(settings, "general", req.user!.id);
+    await Database.updateSettings(
+      { platform_name, platform_description, default_currency, timezone },
+      req.user!.id
+    );
 
     res.status(200).json({
       success: true,
@@ -146,39 +131,34 @@ export const updateNotification = async (req: Request, res: Response) => {
 export const updateSystem = async (req: Request, res: Response) => {
   try {
     const {
-      database_type,
       backup_frequency,
       api_rate_limit,
       session_timeout,
       maintenance_mode,
-      debug_mode,
     } = req.body;
 
     if (
-      !database_type ||
       !backup_frequency ||
       !api_rate_limit ||
       !session_timeout ||
-      !maintenance_mode ||
-      !debug_mode
+      !maintenance_mode
     ) {
       return res.status(400).json({
         success: false,
         message:
-          "All fields ( database_type,backup_frequency,api_rate_limit,session_timeout,maintenance_mode,debug_mode) are required",
+          "All fields ( database_type,backup_frequency,api_rate_limit,session_timeout,maintenance_mode) are required",
       });
     }
 
-    const settings: Record<string, string> = {
-      database_type,
-      backup_frequency,
-      api_rate_limit,
-      session_timeout,
-      maintenance_mode,
-      debug_mode,
-    };
-
-    await Database.updateSettings(settings, "system", req.user!.id);
+    await Database.updateSettings(
+      {
+        backup_frequency,
+        api_rate_limit,
+        session_timeout,
+        maintenance_mode,
+      },
+      req.user!.id
+    );
 
     res.status(200).json({
       success: true,
@@ -201,14 +181,15 @@ export const updateSecurity = async (req: Request, res: Response) => {
       ip_tracking_enabled,
     } = req.body;
 
-    const settings: Record<string, string> = {
-      daily_ad_limit,
-      min_view_duration,
-      multiple_account_detection,
-      ip_tracking_enabled,
-    };
-
-    await Database.updateSettings(settings, "security", req.user!.id);
+    await Database.updateSettings(
+      {
+        daily_ad_limit,
+        min_view_duration,
+        multiple_account_detection,
+        ip_tracking_enabled,
+      },
+      req.user!.id
+    );
 
     res.json({
       success: true,
@@ -235,14 +216,15 @@ export async function changePassword(req: Request, res: Response) {
       await Database.updateUserPassword(user.id, hashedPassword);
     }
 
-    const settings: Record<string, string> = {
-      two_factor_auth,
-      login_notification,
-    };
+    await Database.updateSettings(
+      {
+        two_factor_auth,
+        login_notification,
+      },
+      req.user!.id
+    );
 
-    await Database.updateSettings(settings, "security", req.user!.id);
-
-    res.json({ success: true, message: "Security Updated successful" });
+    res.json({ success: true, message: "Updated successful" });
   } catch (error: any) {
     console.error("Reset password error:", error);
     res.status(500).json({ success: false, message: "Server error" });

@@ -14,6 +14,7 @@ export interface User {
   status: 'active' | 'pending' | 'suspended';
   current_balance: string;
   total_earned: string;
+  referals_earned: string;
   ads_watched_count: number;
   last_active_at: string | null;
   ip_address: string | null;
@@ -61,7 +62,6 @@ export interface ViewAdType {
   view_duration: number;
   full_duration: number;
   completion_percentage: number;
-  quality_watched: string | null;
   device_type: 'mobile' | 'desktop';
   ip_address: string;
   is_completed: boolean;

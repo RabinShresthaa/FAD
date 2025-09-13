@@ -1,50 +1,82 @@
+'use client';
+
 import {
+  ArrowRight,
+  Copy,
   CreditCard,
+  DollarSign,
+  Eye,
   Facebook,
-  Image,
+  Filter,
+  Gift,
+  ImageIcon,
   Instagram,
   LogOut,
   Moon,
+  Pause,
   Play,
   Share2,
   Sun,
+  Timer,
+  TrendingUp,
   Video,
+  Volume2,
+  VolumeX,
   Wallet,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { useDarkMode } from '../contexts/ThemeContext';
 import toast from 'react-hot-toast';
-import { useAuth } from '../contexts/AuthContext';
+import { useNavigate } from 'react-router-dom';
 import { createViewAd, getAds } from '../actions/ads';
-import { Ad, User, ViewAdType } from '../types';
-import { getUser } from '../actions/users';
-import Loader from './Loader';
 import { requestPayment } from '../actions/payments';
+import { getUser } from '../actions/users';
+import { useAuth } from '../contexts/AuthContext';
+import { User, ViewAdType } from '../types';
+import Loader from './Loader';
+
+interface Ad {
+  id: string;
+  title: string;
+  content_url: string;
+  ad_type: 'video' | 'image';
+  earnings_per_view: number;
+}
 
 export default function UserDashboard() {
-  const navigate = useNavigate();
-  const { darkMode, toggleDarkMode } = useDarkMode();
-  const { logout, user } = useAuth();
-  const [currentMediaIndex, setCurrentMediaIndex] = useState(0);
-  type VideoQuality = '360p' | '720p' | '1080p' | '4K';
-  const [selectedQuality, setSelectedQuality] = useState<VideoQuality>('1080p');
+  const [balance, setBalance] = useState(0);
+  const [totalEarnings, setTotalEarnings] = useState(0);
+  // const [referralEarnings, setReferralEarnings] = useState(680.25);
+  const [isWalletOpen, setIsWalletOpen] = useState(false);
+  const [isReferralOpen, setIsReferralOpen] = useState(false);
+  const [isDark, setIsDark] = useState(false);
 
-  const [showReferIcons, setShowReferIcons] = useState(false);
-  const [showWalletIcons, setShowWalletIcons] = useState(false);
+  const navigate = useNavigate();
+  const { logout, accessToken, user } = useAuth();
+
+  const [currentMediaIndex, setCurrentMediaIndex] = useState(0);
 
   const [userDetails, setUserDetails] = useState<User | null>(null);
   const [loading, setLoading] = useState(false);
-
-  const videoRef = useRef<HTMLVideoElement>(null);
   const [viewDuration, setViewDuration] = useState(0);
   const [ipAddress, setIpAddress] = useState('');
   const [mediaList, setMediaList] = useState<Ad[] | null>(null);
+  const [adFilter, setAdFilter] = useState<'all' | 'video' | 'image'>('all');
+  const [filteredAds, setFilteredAds] = useState<Ad[]>([]);
 
-  const currentMedia = mediaList && mediaList[currentMediaIndex];
-  const isVideo = currentMedia && currentMedia.ad_type === 'video';
+  const [isViewing, setIsViewing] = useState(false);
+  const [viewTimer, setViewTimer] = useState(0);
+  const [watchedAds, setWatchedAds] = useState<string[]>([]);
+  const [availableAds, setAvailableAds] = useState<Ad[]>([]);
+  const [timerCompleted, setTimerCompleted] = useState(false);
 
-  const { accessToken } = useAuth();
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [isMuted, setIsMuted] = useState(false);
+  // const [currentTime, setCurrentTime] = useState(0);
+  const [duration, setDuration] = useState(0);
+
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const timerRef = useRef<NodeJS.Timeout | null>(null);
+  const referralLink = 'https://ades.app/ref/user123';
 
   const handleRequestPayment = async (payment_method: string) => {
     try {
@@ -61,7 +93,288 @@ export default function UserDashboard() {
     }
   };
 
-  // Detect IP Address
+  const handleSendAdView = async () => {
+    if (!user || timerCompleted) return;
+
+    let fullDuration = 0;
+    let durationWatched = 0;
+    let completionPercentage = 0;
+    if (videoRef.current instanceof HTMLVideoElement) {
+      fullDuration = Math.floor(videoRef.current.duration) - 1;
+      durationWatched = Math.floor(videoRef.current.currentTime) - 1;
+      completionPercentage = fullDuration
+        ? parseFloat(((durationWatched / fullDuration) * 100).toFixed(2))
+        : 0;
+    } else {
+      // For images, mark full duration as 1 second and completion 100%
+      fullDuration = 15;
+      durationWatched = 15;
+      completionPercentage = 100;
+    }
+
+    const payload = {
+      user_id: user.id,
+      campaign_id: currentMedia?.id,
+      view_duration: durationWatched,
+      full_duration: fullDuration,
+      completion_percentage: completionPercentage,
+      device_type: /Mobi|Android/i.test(navigator.userAgent)
+        ? 'mobile'
+        : 'desktop',
+      ip_address: ipAddress,
+      is_completed: completionPercentage >= 99 ? true : false,
+    };
+
+    try {
+      const res = (await createViewAd(payload as ViewAdType, accessToken!)) as {
+        success: boolean;
+        message: string;
+        earnings: string;
+      };
+      if (res?.success) {
+        setUserDetails((prev) => {
+          if (!prev) return prev;
+          console.log(prev.current_balance);
+          return {
+            ...prev,
+            current_balance: (Number(prev.current_balance || 0) + 2).toString(),
+            total_earned: (Number(prev.total_earned || 0) + 2).toString(),
+          };
+        });
+        console.log('ADES earned successfully!');
+      } else {
+        console.error(res?.message || 'Failed to record ad view.');
+      }
+    } catch (err) {
+      console.error('Failed to send ad view:', err);
+    }
+  };
+  const startViewing = () => {
+    if (isViewing) return;
+
+    setIsViewing(true);
+    setViewTimer(0);
+    setTimerCompleted(false);
+
+    const currentAd = getCurrentAd();
+    if (currentAd?.ad_type === 'video' && videoRef.current) {
+      videoRef.current.play();
+      setIsPlaying(true);
+    }
+
+    timerRef.current = setInterval(() => {
+      setViewTimer((prev) => {
+        const newTime = prev + 1;
+
+        if (newTime >= 15) {
+          setTimerCompleted(true);
+          const currentAd = getCurrentAd();
+          if (currentAd) {
+            setUserDetails((prevCount) => {
+              if (!prevCount) return prevCount;
+              return {
+                ...prevCount,
+                ads_watched_count: prevCount.ads_watched_count + 1,
+              };
+            });
+            if (!loading) {
+              setLoading(true);
+              handleSendAdView();
+              setLoading(false);
+            }
+          }
+
+          if (timerRef.current) {
+            clearInterval(timerRef.current);
+            timerRef.current = null;
+          }
+          return 15;
+        }
+
+        return newTime;
+      });
+    }, 1000);
+  };
+
+  const proceedToNext = () => {
+    const currentAd = getCurrentAd();
+    if (!currentAd) return;
+
+    setWatchedAds((prev) => [...prev, currentAd.id]);
+
+    setIsViewing(false);
+    setViewTimer(0);
+    setTimerCompleted(false);
+
+    if (videoRef.current) {
+      videoRef.current.pause();
+      setIsPlaying(false);
+    }
+
+    const nextIndex = (currentMediaIndex + 1) % filteredAds.length;
+    setCurrentMediaIndex(nextIndex);
+  };
+
+  const getCurrentAd = () => {
+    return mediaList && mediaList[currentMediaIndex];
+  };
+
+  const getAvailableFilteredAds = () => {
+    if (!availableAds) return [];
+
+    switch (adFilter) {
+      case 'video':
+        return availableAds.filter((ad) => ad.ad_type === 'video');
+      case 'image':
+        return availableAds.filter((ad) => ad.ad_type === 'image');
+      default:
+        return availableAds;
+    }
+  };
+
+  const filterAds = (filter: 'all' | 'video' | 'image') => {
+    if (!mediaList) return [];
+
+    switch (filter) {
+      case 'video':
+        return mediaList.filter((ad) => ad.ad_type === 'video');
+      case 'image':
+        return mediaList.filter((ad) => ad.ad_type === 'image');
+      default:
+        return mediaList;
+    }
+  };
+
+  const togglePlay = () => {
+    if (!isViewing) {
+      startViewing();
+      return;
+    }
+
+    if (videoRef.current) {
+      if (isPlaying) {
+        // Pause video
+        videoRef.current.pause();
+        setIsPlaying(false);
+
+        // Pause timer
+        if (timerRef.current) {
+          clearInterval(timerRef.current);
+          timerRef.current = null;
+        }
+      } else {
+        // Play video
+        videoRef.current.play();
+        setIsPlaying(true);
+
+        // Resume timer
+        timerRef.current = setInterval(() => {
+          setViewTimer((prev) => {
+            const newTime = prev + 1;
+
+            if (newTime >= 15) {
+              setTimerCompleted(true);
+              const currentAd = getCurrentAd();
+              if (currentAd) {
+                const earnings = currentAd.earnings_per_view;
+                setBalance((prevBalance) => prevBalance + earnings);
+                setTotalEarnings((prevTotal) => prevTotal + earnings);
+                setUserDetails((prevCount) => {
+                  if (!prevCount) return prevCount;
+                  return {
+                    ...prevCount,
+                    ads_watched_count: prevCount.ads_watched_count + 1,
+                  };
+                });
+                if (!loading) {
+                  setLoading(true);
+                  handleSendAdView();
+                  setLoading(false);
+                }
+              }
+
+              if (timerRef.current) {
+                clearInterval(timerRef.current);
+                timerRef.current = null;
+              }
+              return 15;
+            }
+
+            return newTime;
+          });
+        }, 1000);
+      }
+    }
+  };
+
+  const toggleMute = () => {
+    if (videoRef.current) {
+      videoRef.current.muted = !isMuted;
+      setIsMuted(!isMuted);
+    }
+  };
+
+  // const handleSeek = (e: React.ChangeEvent<HTMLInputElement>) => {
+  //   const newTime = Number.parseFloat(e.target.value);
+  //   setCurrentTime(newTime);
+  //   if (videoRef.current) {
+  //     videoRef.current.currentTime = newTime;
+  //   }
+  // };
+
+  // const formatTime = (time: number) => {
+  //   const minutes = Math.floor(time / 60);
+  //   const seconds = Math.floor(time % 60);
+  //   return `${minutes}:${seconds.toString().padStart(2, '0')}`;
+  // };
+
+  useEffect(() => {
+    if (mediaList) {
+      const available = mediaList.filter((ad) => !watchedAds.includes(ad.id));
+      setAvailableAds(available);
+
+      const currentAd = getCurrentAd();
+      if (currentAd && watchedAds.includes(currentAd.id)) {
+        const nextAvailable = available[0];
+        if (nextAvailable) {
+          const nextIndex = mediaList.findIndex(
+            (ad) => ad.id === nextAvailable.id
+          );
+          setCurrentMediaIndex(nextIndex);
+        }
+      }
+    }
+  }, [watchedAds, mediaList]);
+
+  useEffect(() => {
+    const fetchUserDetails = async () => {
+      setLoading(true);
+      const res = (await getUser(accessToken!)) as User;
+      setLoading(false);
+      if (!res) {
+        toast.error('Something went wrong. Please try again.');
+        return;
+      }
+      setUserDetails((prevCount) => {
+        if (!prevCount) return prevCount;
+        return {
+          ...prevCount,
+          ads_watched_count: prevCount.ads_watched_count + 1,
+        };
+      });
+      setUserDetails(res);
+    };
+    fetchUserDetails();
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) {
+        clearInterval(timerRef.current);
+      }
+    };
+  }, []);
+
   useEffect(() => {
     fetch('https://api.ipify.org?format=json')
       .then((res) => res.json())
@@ -69,11 +382,17 @@ export default function UserDashboard() {
       .catch(() => setIpAddress(''));
   }, []);
 
-  // Track video view duration
   useEffect(() => {
+    const currentMedia = mediaList && mediaList[currentMediaIndex];
+    const isVideo = currentMedia && currentMedia.ad_type === 'video';
+
     if (!isVideo) return;
     const video = videoRef.current;
     if (!video) return;
+
+    // const handleLoadedMetadata = () => {
+    //   setDuration(video.duration);
+    // };
 
     let interval: ReturnType<typeof setInterval>;
 
@@ -94,96 +413,7 @@ export default function UserDashboard() {
       video.removeEventListener('ended', stopTracking);
       clearInterval(interval);
     };
-  }, [currentMediaIndex, isVideo]);
-
-  const handleSendAdView = async () => {
-    if (!user) return;
-
-    let fullDuration = 0;
-    let durationWatched = 0;
-    let completionPercentage = 0;
-
-    if (isVideo && videoRef.current) {
-      fullDuration = Math.floor(videoRef.current.duration || 0);
-      durationWatched = Math.floor(viewDuration);
-      completionPercentage = fullDuration
-        ? parseFloat(((durationWatched / fullDuration) * 100).toFixed(2))
-        : 0;
-    } else if (!isVideo) {
-      // For images, mark full duration as 1 second and completion 100%
-      fullDuration = 1;
-      durationWatched = 1;
-      completionPercentage = 100;
-    }
-
-    const payload = {
-      user_id: user.id,
-      campaign_id: currentMedia?.id,
-      view_duration: durationWatched,
-      full_duration: fullDuration,
-      completion_percentage: completionPercentage,
-      quality_watched: isVideo ? selectedQuality : null,
-      device_type: /Mobi|Android/i.test(navigator.userAgent)
-        ? 'mobile'
-        : 'desktop',
-      ip_address: ipAddress,
-      is_completed: completionPercentage >= 90 ? true : false,
-    };
-
-    try {
-      const res = (await createViewAd(payload as ViewAdType, accessToken!)) as {
-        success: boolean;
-        message: string;
-        earnings: string;
-      };
-      console.log(res.earnings);
-      if (res?.success) {
-        setUserDetails((prev) => {
-          if (!prev) return prev;
-
-          return {
-            ...prev,
-            current_balance: (
-              Number(prev.current_balance || 0) + Number(res.earnings)
-            ).toString(),
-          };
-        });
-
-        console.log('ADES earned successfully!');
-      } else {
-        console.error(res?.message || 'Failed to record ad view.');
-      }
-    } catch (err) {
-      console.error('Failed to send ad view:', err);
-    }
-  };
-
-  const handleLogout = () => {
-    logout();
-    toast.success('Logged out successfully!');
-    navigate('/');
-  };
-
-  const handleNextMedia = () => {
-    handleSendAdView();
-    setCurrentMediaIndex((prev) => (prev + 1) % mediaList?.length!);
-    setSelectedQuality('1080p');
-    setViewDuration(0);
-  };
-
-  // const handleQualityChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-  //   setSelectedQuality(e.target.value as VideoQuality);
-  // };
-
-  const toggleReferIcons = () => {
-    setShowReferIcons((prev) => !prev);
-    if (!showReferIcons) setShowWalletIcons(false);
-  };
-
-  const toggleWalletIcons = () => {
-    setShowWalletIcons((prev) => !prev);
-    if (!showWalletIcons) setShowReferIcons(false);
-  };
+  }, [currentMediaIndex, mediaList]);
 
   useEffect(() => {
     const fetchAds = async () => {
@@ -198,264 +428,821 @@ export default function UserDashboard() {
   }, []);
 
   useEffect(() => {
-    const fetchUserDetails = async () => {
-      setLoading(true);
-      const res = (await getUser(accessToken!)) as User;
-      setLoading(false);
-      if (!res) {
-        toast.error('Something went wrong. Please try again.');
-        return;
-      }
-      setUserDetails(res);
-    };
-    fetchUserDetails();
-  }, []);
+    setFilteredAds(filterAds(adFilter));
+  }, [adFilter, mediaList]);
 
-  console.log(mediaList);
+  const copyReferralLink = () => {
+    navigator.clipboard.writeText(referralLink);
+    alert('Referral link copied!');
+  };
+
+  const shareToSocial = (platform: string) => {
+    const message = `Join me on ADES and start earning! Use my referral link: ${referralLink}`;
+    const urls = {
+      facebook: `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(
+        referralLink
+      )}`,
+      twitter: `https://twitter.com/intent/tweet?text=${encodeURIComponent(
+        message
+      )}`,
+      whatsapp: `https://wa.me/?text=${encodeURIComponent(message)}`,
+      telegram: `https://t.me/share/url?url=${encodeURIComponent(
+        referralLink
+      )}&text=${encodeURIComponent(message)}`,
+      instagram: `https://www.instagram.com/`,
+      tiktok: `https://www.tiktok.com/`,
+      youtube: `https://www.youtube.com/`,
+    };
+    window.open(urls[platform as keyof typeof urls], '_blank');
+  };
+
+  const handleLogout = () => {
+    logout();
+    toast.success('Logged out successfully!');
+    navigate('/');
+  };
+
+  const currentMedia = getCurrentAd();
+  const currentFilteredAds = getAvailableFilteredAds();
+  const displayAd =
+    currentFilteredAds.find((ad) => ad.id === currentMedia?.id) ||
+    currentFilteredAds[0];
 
   if (loading) return <Loader />;
 
   return (
     <div
-      className={
-        darkMode
-          ? 'bg-gray-900 text-white min-h-screen flex flex-col items-center p-6 relative'
-          : 'bg-white text-gray-900 min-h-screen flex flex-col items-center p-6 relative'
-      }
+      className={`min-h-screen px-4 ${
+        isDark ? 'bg-slate-900' : 'bg-slate-50'
+      } transition-all duration-300`}
     >
-      {/* Floating Logos */}
-      <div className="fixed z-40 top-6 right-6">
-        <div
-          className={`absolute inset-0 rounded-full animate-ping opacity-20 ${
-            darkMode ? 'bg-green-400' : 'bg-green-500'
-          }`}
-          style={{ animationDuration: '3s' }}
-        ></div>
-        <div
-          className={`absolute inset-0 rounded-full border-4 border-dashed animate-spin opacity-30 ${
-            darkMode ? 'border-green-400' : 'border-green-500'
-          }`}
-          style={{ animationDuration: '10s' }}
-        ></div>
-        <img
-          src="/logo.jpeg"
-          alt="FAD Logo"
-          className="relative object-cover w-32 h-32 border-4 border-white rounded-full shadow-2xl animate-floatUpEnhanced dark:border-gray-700"
-          style={{ pointerEvents: 'none' }}
-        />
-      </div>
-      <div className="fixed z-40 top-6 left-6">
-        <div
-          className={`absolute inset-0 rounded-full animate-ping opacity-20 ${
-            darkMode ? 'bg-green-400' : 'bg-green-500'
-          }`}
-          style={{ animationDuration: '3s' }}
-        ></div>
-        <div
-          className={`absolute inset-0 rounded-full border-4 border-dashed animate-spin opacity-30 ${
-            darkMode ? 'border-green-400' : 'border-green-500'
-          }`}
-          style={{ animationDuration: '10s' }}
-        ></div>
-        <img
-          src="/FAD Logo.png"
-          alt="FAD Logo"
-          className="relative object-cover w-32 h-32 border-4 border-white rounded-full shadow-2xl animate-floatUpEnhanced dark:border-gray-700"
-          style={{ pointerEvents: 'none' }}
-        />
-      </div>
-      {/* Header */}
-      <div className="flex items-center justify-between w-full max-w-4xl mb-6">
-        <h1 className="text-3xl font-bold text-green-400">
-          User Dashboard - FAD
-        </h1>
-        <div className="flex items-center gap-3">
-          <button
-            onClick={toggleReferIcons}
-            className="flex items-center gap-2 px-4 py-2 font-semibold text-white transition bg-green-600 shadow hover:bg-green-700 rounded-xl"
-          >
-            <Share2 size={18} /> Refer & Earn
-          </button>
-          <button
-            onClick={toggleWalletIcons}
-            className="flex items-center gap-2 px-4 py-2 font-semibold text-white transition bg-yellow-600 shadow hover:bg-yellow-700 rounded-xl"
-          >
-            <Wallet size={18} /> Claim Wallet
-          </button>
-          <button
-            onClick={() => toggleDarkMode()}
-            className="p-2 transition rounded-full hover:bg-gray-200 dark:hover:bg-gray-700"
-          >
-            {darkMode ? (
-              <Sun className="text-yellow-400" />
-            ) : (
-              <Moon className="text-gray-800" />
-            )}
-          </button>
-          <button
-            onClick={handleLogout}
-            className="flex items-center gap-2 px-4 py-2 font-semibold text-white transition bg-red-600 hover:bg-red-700 rounded-xl"
-          >
-            <LogOut size={18} />
-            Logout
-          </button>
-        </div>
-      </div>
-      <div className="flex w-full max-w-4xl gap-4 mb-6">
-        <button
-          onClick={() => toast.success('🎨 Image Ad feature coming soon!')}
-          className={`flex-1 flex items-center justify-center gap-3 py-4 px-6 rounded-2xl border-2 border-dashed transition-all duration-300 ${
-            darkMode
-              ? 'border-gray-600 bg-gray-800 hover:border-green-400 hover:bg-gray-700'
-              : 'border-gray-300 bg-gray-50 hover:border-green-400 hover:bg-green-50'
-          }`}
-        >
-          <Image size={24} className="text-green-500" />
-          <span className="text-lg font-semibold">Image Ad</span>
-        </button>
-        <button
-          onClick={() => toast.success('🎬 Video Ad feature coming soon!')}
-          className={`flex-1 flex items-center justify-center gap-3 py-4 px-6 rounded-2xl border-2 border-dashed transition-all duration-300 ${
-            darkMode
-              ? 'border-gray-600 bg-gray-800 hover:border-purple-400 hover:bg-gray-700'
-              : 'border-gray-300 bg-gray-50 hover:border-purple-400 hover:bg-purple-50'
-          }`}
-        >
-          <Video size={24} className="text-purple-500" />
-          <span className="text-lg font-semibold">Video Ad</span>
-        </button>
-      </div>
-      {showReferIcons && (
-        <div
-          className={`flex gap-8 mb-6 ${
-            darkMode ? 'text-white' : 'text-black'
-          }`}
-        >
-          <div className="flex flex-col items-center transition-colors cursor-pointer hover:text-blue-600">
-            <Facebook size={36} />
-            <span className="mt-1 text-sm">Facebook</span>
-          </div>
-          <div className="flex flex-col items-center transition-colors cursor-pointer hover:text-pink-500">
-            <Instagram size={36} />
-            <span className="mt-1 text-sm">Instagram</span>
-          </div>
-          <div className="flex flex-col items-center transition-colors cursor-pointer hover:text-teal-400">
-            <Video size={36} /> <span className="mt-1 text-sm">TikTok</span>
-          </div>
-        </div>
-      )}
-      {showWalletIcons && (
-        <div
-          className={`flex gap-8 mb-6 ${
-            darkMode ? 'text-white' : 'text-black'
-          }`}
-        >
-          <div
-            onClick={() => handleRequestPayment('esewa')}
-            className="flex flex-col items-center transition-colors cursor-pointer hover:text-red-600"
-          >
-            <CreditCard size={36} />
-            <span className="mt-1 text-sm">eSewa</span>
-          </div>
-          <div
-            onClick={() => handleRequestPayment('khalti')}
-            className="flex flex-col items-center transition-colors cursor-pointer hover:text-purple-600"
-          >
-            <CreditCard size={36} />
-            <span className="mt-1 text-sm">Khalti</span>
-          </div>
-        </div>
-      )}
-      {/* Media Card */}
-      <div className="w-full max-w-2xl bg-gradient-to-br from-green-500 via-teal-600 to-blue-600 rounded-2xl p-6 shadow-lg flex flex-col justify-between min-h-[450px]">
-        <h2 className="mb-2 text-2xl font-semibold text-white">
-          {currentMedia?.title}
-        </h2>
-        <p className="mb-4 text-sm text-green-100">
-          You currently have
-          <span className="font-bold text-yellow-300">
-            {' '}
-            {Number(userDetails?.current_balance).toFixed(2)} ADES
-          </span>
-          .
-        </p>
-
-        {/* Video Quality Selector
-        {isVideo && (
-          <div className="self-end mb-3">
-            <label className="mr-2 font-semibold text-white">Quality:</label>
-            <select
-              value={selectedQuality}
-              onChange={handleQualityChange}
-              className="px-3 py-2 font-semibold text-black rounded-md"
-            >
-              {['360p', '720p', '1080p', '4K'].map((q) => (
-                <option key={q} value={q}>
-                  {q === '4K' ? '4K Ultra HD' : q + ' HD'}
-                </option>
-              ))}
-            </select>
-          </div>
-        )} */}
-
-        {/* Media Display */}
-        {mediaList && mediaList?.length > 0 ? (
-          <>
-            {isVideo && currentMedia ? (
-              <video
-                ref={videoRef}
-                className="rounded-lg w-full h-[400px] object-cover"
-                src={
-                  import.meta.env.VITE_BACKEND_URL + currentMedia.content_url
-                }
-                controls
-                autoPlay
-                onEnded={handleSendAdView}
-              />
-            ) : (
+      <header
+        className={`${
+          isDark ? 'bg-slate-800 border-slate-700' : 'bg-white border-slate-200'
+        } border-b sticky top-0 z-40`}
+      >
+        <div className="flex items-center justify-between h-16 px-4 lg:px-6">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center justify-center w-10 h-10 lg:h-12 lg:w-12 rounded-xl">
               <img
-                src={
-                  import.meta.env.VITE_BACKEND_URL + currentMedia?.content_url
-                }
-                alt={currentMedia?.title}
-                className="rounded-lg w-full h-[400px] object-cover"
-                onLoad={handleSendAdView}
+                src="/FAD-Logo.png"
+                alt="FAD"
+                className="object-contain w-6 h-6 lg:h-12 lg:w-12"
               />
-            )}
-          </>
-        ) : (
-          <div className="text-center">No Ads Available</div>
-        )}
+            </div>
+            <div className="hidden sm:block">
+              <h1
+                className={`font-bold text-base lg:text-lg ${
+                  isDark ? 'text-white' : 'text-slate-900'
+                }`}
+              >
+                Followers Advertisement Platform
+              </h1>
+            </div>
+          </div>
 
-        {mediaList && mediaList.length > 0 && (
-          <button
-            onClick={handleNextMedia}
-            className="flex items-center self-center gap-2 px-4 py-2 mt-6 font-semibold text-green-600 transition bg-white rounded-xl hover:bg-gray-100"
+          <div className="flex items-center gap-2 lg:gap-3">
+            <button
+              onClick={() => setIsReferralOpen(true)}
+              className="flex items-center gap-2 px-3 py-2 text-sm font-medium text-white transition-all rounded-lg lg:px-4 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700"
+            >
+              <Share2 className="w-4 h-4" />
+              <span className="hidden sm:inline">Refer</span>
+            </button>
+            <button
+              onClick={() => setIsWalletOpen(true)}
+              className={`flex items-center gap-2 px-3 lg:px-4 py-2 rounded-lg font-medium transition-all border text-sm ${
+                isDark
+                  ? 'bg-slate-700 text-white hover:bg-slate-600 border-slate-600'
+                  : 'bg-slate-100 text-slate-900 hover:bg-slate-200 border-slate-300'
+              }`}
+            >
+              <Wallet className="w-4 h-4" />
+              <span className="hidden sm:inline">Wallet</span>
+            </button>
+            <button
+              onClick={() => setIsDark(!isDark)}
+              className={`p-2 rounded-lg transition-all ${
+                isDark
+                  ? 'bg-slate-700 text-white hover:bg-slate-600'
+                  : 'bg-slate-100 text-slate-900 hover:bg-slate-200'
+              }`}
+            >
+              {isDark ? (
+                <Sun className="w-4 h-4" />
+              ) : (
+                <Moon className="w-4 h-4" />
+              )}
+            </button>
+            <button
+              onClick={handleLogout}
+              className={`hidden lg:flex items-center gap-2 px-4 py-2 rounded-lg font-medium transition-all text-sm ${
+                isDark
+                  ? 'bg-red-900 text-red-100 hover:bg-red-800'
+                  : 'bg-red-100 text-red-900 hover:bg-red-200'
+              }`}
+            >
+              <LogOut className="w-4 h-4" />
+              Logout
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <div className="grid grid-cols-1 gap-4 p-4 lg:p-6 lg:grid-cols-12 lg:gap-6">
+        {/* Left Column - Stats */}
+        <div className="space-y-4 lg:col-span-3">
+          <div
+            className={`${
+              isDark
+                ? 'bg-slate-800 border-slate-700'
+                : 'bg-white border-slate-200'
+            } border rounded-xl p-4`}
           >
-            <Play size={18} /> Play Next
-          </button>
-        )}
+            <h2
+              className={`text-lg font-bold mb-2 ${
+                isDark ? 'text-white' : 'text-slate-900'
+              }`}
+            >
+              Welcome, {userDetails?.name}! 👋
+            </h2>
+            <p className="text-xs text-gray-600">{userDetails?.email}</p>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-1">
+            <div
+              className={`${
+                isDark
+                  ? 'bg-slate-800 border-slate-700'
+                  : 'bg-white border-slate-200'
+              } border rounded-xl p-4`}
+            >
+              <div className="flex items-center justify-between">
+                <div>
+                  <p
+                    className={`text-xs ${
+                      isDark ? 'text-slate-400' : 'text-slate-600'
+                    }`}
+                  >
+                    Current Balance
+                  </p>
+                  <p
+                    className={`text-xl lg:text-2xl font-bold ${
+                      isDark ? 'text-white' : 'text-slate-900'
+                    }`}
+                  >
+                    {userDetails?.current_balance}
+                  </p>
+                </div>
+                <div className="flex items-center justify-center w-10 h-10 rounded-full lg:h-12 lg:w-12 bg-gradient-to-br from-indigo-600 to-purple-600">
+                  <DollarSign className="w-5 h-5 text-white lg:h-6 lg:w-6" />
+                </div>
+              </div>
+            </div>
+
+            <div
+              className={`${
+                isDark
+                  ? 'bg-slate-800 border-slate-700'
+                  : 'bg-white border-slate-200'
+              } border rounded-xl p-4`}
+            >
+              <div className="flex items-center justify-between">
+                <div>
+                  <p
+                    className={`text-xs ${
+                      isDark ? 'text-slate-400' : 'text-slate-600'
+                    }`}
+                  >
+                    Total Earned
+                  </p>
+                  <p
+                    className={`text-xl lg:text-2xl font-bold ${
+                      isDark ? 'text-white' : 'text-slate-900'
+                    }`}
+                  >
+                    {userDetails?.total_earned}
+                  </p>
+                </div>
+                <div
+                  className={`h-10 w-10 lg:h-12 lg:w-12 rounded-full flex items-center justify-center ${
+                    isDark ? 'bg-slate-700' : 'bg-slate-100'
+                  }`}
+                >
+                  <TrendingUp
+                    className={`h-5 w-5 lg:h-6 lg:w-6 ${
+                      isDark ? 'text-slate-300' : 'text-slate-700'
+                    }`}
+                  />
+                </div>
+              </div>
+            </div>
+            <div
+              className={`${
+                isDark
+                  ? 'bg-slate-800 border-slate-700'
+                  : 'bg-white border-slate-200'
+              } border rounded-xl p-4`}
+            >
+              <div className="flex items-center justify-between">
+                <div>
+                  <p
+                    className={`text-xs ${
+                      isDark ? 'text-slate-400' : 'text-slate-600'
+                    }`}
+                  >
+                    Total Watched
+                  </p>
+                  <p
+                    className={`text-xl lg:text-2xl font-bold ${
+                      isDark ? 'text-white' : 'text-slate-900'
+                    }`}
+                  >
+                    {userDetails?.ads_watched_count}
+                  </p>
+                </div>
+                <div
+                  className={`h-10 w-10 lg:h-12 lg:w-12 rounded-full flex items-center justify-center ${
+                    isDark ? 'bg-slate-700' : 'bg-slate-100'
+                  }`}
+                >
+                  <Eye
+                    className={`h-5 w-5 lg:h-6 lg:w-6 ${
+                      isDark ? 'text-slate-300' : 'text-slate-700'
+                    }`}
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Center Column - Ad Watching */}
+        <div className="lg:col-span-6 ">
+          <div
+            className={`${
+              isDark
+                ? 'bg-slate-800 border-slate-700'
+                : 'bg-white border-slate-200'
+            } border rounded-xl p-4 lg:p-6 lg:h-[80vh]`}
+          >
+            <div className="flex flex-col items-start justify-between gap-4 mb-6 sm:flex-row sm:items-center">
+              <div className="flex items-center gap-3">
+                <Play
+                  className={`h-5 w-5 lg:h-6 lg:w-6 ${
+                    isDark ? 'text-white' : 'text-slate-900'
+                  }`}
+                />
+                <h3
+                  className={`text-lg lg:text-xl font-bold ${
+                    isDark ? 'text-white' : 'text-slate-900'
+                  }`}
+                >
+                  Watch Ads & Earn
+                </h3>
+              </div>
+
+              <div className="flex items-center w-full gap-2 sm:w-auto">
+                <button
+                  onClick={() => setAdFilter('all')}
+                  className={`px-3 lg:px-4 py-2 rounded-lg text-sm font-medium transition-all flex-1 sm:flex-none ${
+                    adFilter === 'all'
+                      ? 'bg-gradient-to-r from-indigo-600 to-purple-600 text-white'
+                      : isDark
+                      ? 'bg-slate-700 text-slate-300 hover:bg-slate-600'
+                      : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                  }`}
+                >
+                  All
+                </button>
+                <button
+                  onClick={() => setAdFilter('video')}
+                  className={`px-3 lg:px-4 py-2 rounded-lg text-sm font-medium transition-all flex items-center gap-2 flex-1 sm:flex-none ${
+                    adFilter === 'video'
+                      ? 'bg-gradient-to-r from-indigo-600 to-purple-600 text-white'
+                      : isDark
+                      ? 'bg-slate-700 text-slate-300 hover:bg-slate-600'
+                      : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                  }`}
+                >
+                  <Play className="w-4 h-4" />
+                  <span className="hidden sm:inline">Video</span>
+                </button>
+                <button
+                  onClick={() => setAdFilter('image')}
+                  className={`px-3 lg:px-4 py-2 rounded-lg text-sm font-medium transition-all flex items-center gap-2 flex-1 sm:flex-none ${
+                    adFilter === 'image'
+                      ? 'bg-gradient-to-r from-indigo-600 to-purple-600 text-white'
+                      : isDark
+                      ? 'bg-slate-700 text-slate-300 hover:bg-slate-600'
+                      : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                  }`}
+                >
+                  <ImageIcon className="w-4 h-4" />
+                  <span className="hidden sm:inline">Image</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="flex flex-col h-full">
+              {currentFilteredAds.length === 0 ? (
+                <>Flappy Bird</>
+              ) : displayAd ? (
+                <div className="flex flex-col flex-1">
+                  <div className="relative mb-6 overflow-hidden aspect-video rounded-xl bg-slate-900">
+                    {displayAd.ad_type === 'video' ? (
+                      <>
+                        <video
+                          ref={videoRef}
+                          src={
+                            import.meta.env.VITE_BACKEND_URL +
+                            displayAd.content_url
+                          }
+                          className="object-cover w-full h-full"
+                          onClick={togglePlay}
+                          onLoadedMetadata={() => {
+                            if (videoRef.current) {
+                              setDuration(videoRef.current.duration);
+                            }
+                          }}
+                        />
+
+                        {/* Video Controls */}
+                        <div className="absolute bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-black/80 to-transparent">
+                          <div className="flex items-center justify-between gap-3 mb-2">
+                            <button
+                              onClick={togglePlay}
+                              className="text-white transition-colors hover:text-indigo-400"
+                            >
+                              {isPlaying ? (
+                                <Pause className="w-5 h-5" />
+                              ) : (
+                                <Play className="w-5 h-5" />
+                              )}
+                            </button>
+
+                            {/* <div className="flex-1">
+                              <input
+                                type="range"
+                                min="0"
+                                max={duration}
+                                value={currentTime}
+                                onChange={handleSeek}
+                                className="w-full h-1 rounded-lg appearance-none cursor-pointer bg-white/30 slider"
+                              />
+                            </div>
+
+                            <span className="text-sm text-white">
+                              {formatTime(currentTime)} / {formatTime(duration)}
+                            </span> */}
+
+                            <button
+                              onClick={toggleMute}
+                              className="text-white transition-colors hover:text-indigo-400"
+                            >
+                              {isMuted ? (
+                                <VolumeX className="w-5 h-5" />
+                              ) : (
+                                <Volume2 className="w-5 h-5" />
+                              )}
+                            </button>
+                          </div>
+                        </div>
+                      </>
+                    ) : (
+                      <img
+                        src={displayAd.content_url || '/placeholder.svg'}
+                        alt={displayAd.title}
+                        className="object-cover w-full h-full cursor-pointer"
+                        onClick={() => !isViewing && startViewing()}
+                      />
+                    )}
+                  </div>
+
+                  <div className="flex justify-center">
+                    <div>
+                      {isViewing ? (
+                        <div className="text-center">
+                          {timerCompleted ? (
+                            <div>
+                              <button
+                                onClick={proceedToNext}
+                                className="flex items-center justify-center gap-2 px-8 py-3 mx-auto font-medium text-white transition-all bg-gradient-to-r from-indigo-600 to-purple-600 rounded-xl hover:from-indigo-700 hover:to-purple-700"
+                              >
+                                <ArrowRight className="w-5 h-5" />
+                                Next Ad
+                              </button>
+                            </div>
+                          ) : (
+                            <>
+                              <div className="flex items-center justify-center gap-2 mb-3">
+                                <Timer
+                                  className={`h-5 w-5 ${
+                                    isDark ? 'text-white' : 'text-slate-900'
+                                  }`}
+                                />
+                                <span
+                                  className={`text-lg font-bold ${
+                                    isDark ? 'text-white' : 'text-slate-900'
+                                  }`}
+                                >
+                                  {timerCompleted
+                                    ? 'Timer Complete!'
+                                    : `${15 - viewTimer}s remaining`}
+                                </span>
+                              </div>
+                              <div
+                                className={`w-full rounded-full h-1 ${
+                                  isDark ? 'bg-slate-700' : 'bg-slate-200'
+                                }`}
+                              >
+                                <div
+                                  className="h-1 transition-all duration-1000 rounded-full bg-gradient-to-r from-indigo-600 to-purple-600"
+                                  style={{
+                                    width: `${(viewTimer / 15) * 100}%`,
+                                  }}
+                                ></div>
+                              </div>
+                              <p
+                                className={`text-xs mt-2 ${
+                                  isDark ? 'text-slate-400' : 'text-slate-600'
+                                }`}
+                              >
+                                Keep watching to earn ADES!
+                              </p>
+                            </>
+                          )}
+                        </div>
+                      ) : (
+                        <div className="text-center">
+                          <button
+                            onClick={startViewing}
+                            className="flex items-center justify-center gap-2 px-8 py-3 mx-auto font-medium text-white transition-all bg-gradient-to-r from-indigo-600 to-purple-600 rounded-xl hover:from-indigo-700 hover:to-purple-700"
+                          >
+                            <Play className="w-5 h-5" />
+                            Start Watching (15s)
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="mt-auto text-center">
+                    <p
+                      className={`text-sm ${
+                        isDark ? 'text-slate-400' : 'text-slate-600'
+                      }`}
+                    >
+                      Showing{' '}
+                      {adFilter === 'all' ? 'all ads' : `${adFilter} ads`} •{' '}
+                      {currentFilteredAds.length} available
+                    </p>
+                  </div>
+                </div>
+              ) : (
+                <div className="flex items-center justify-center flex-1">
+                  <div className="text-center">
+                    <div
+                      className={`h-16 w-16 rounded-full flex items-center justify-center mx-auto mb-4 ${
+                        isDark ? 'bg-slate-700' : 'bg-slate-200'
+                      }`}
+                    >
+                      <Filter
+                        className={`h-8 w-8 ${
+                          isDark ? 'text-slate-400' : 'text-slate-600'
+                        }`}
+                      />
+                    </div>
+                    <p
+                      className={`font-medium ${
+                        isDark ? 'text-white' : 'text-slate-900'
+                      }`}
+                    >
+                      No ads available
+                    </p>
+                    <p
+                      className={`text-sm ${
+                        isDark ? 'text-slate-400' : 'text-slate-600'
+                      }`}
+                    >
+                      Try changing the filter
+                    </p>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Right Column - Recent Activity */}
+        <div className="space-y-4 lg:col-span-3">
+          <div
+            className={`${
+              isDark
+                ? 'bg-slate-800 border-slate-700'
+                : 'bg-white border-slate-200'
+            } border rounded-xl p-4`}
+          >
+            <div className="flex items-center gap-2 mb-4">
+              <Gift
+                className={`h-5 w-5 ${
+                  isDark ? 'text-white' : 'text-slate-900'
+                }`}
+              />
+              <h3
+                className={`text-lg font-bold ${
+                  isDark ? 'text-white' : 'text-slate-900'
+                }`}
+              >
+                Referral History
+              </h3>
+            </div>
+            <div className="space-y-3">
+              {[
+                {
+                  action: 'Referral',
+                  amount: '+10.0',
+                  email: 'abc123@gmail.com',
+                  icon: Gift,
+                },
+                {
+                  action: 'Referral',
+                  amount: '+10.0',
+                  email: 'abc123@gmail.com',
+                  icon: Gift,
+                },
+                {
+                  action: 'Referral',
+                  amount: '+10.0',
+                  email: 'abc123@gmail.com',
+                  icon: Gift,
+                },
+                {
+                  action: 'Referral',
+                  amount: '+10.0',
+                  email: 'abc123@gmail.com',
+                  icon: Gift,
+                },
+              ].map((activity, index) => (
+                <div
+                  key={index}
+                  className={`flex items-center justify-between p-3 rounded-lg ${
+                    isDark ? 'bg-slate-700' : 'bg-slate-50'
+                  }`}
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="flex items-center justify-center w-8 h-8 rounded-full bg-gradient-to-br from-indigo-600 to-purple-600">
+                      <activity.icon className="w-4 h-4 text-white" />
+                    </div>
+                    <div>
+                      <p
+                        className={`font-medium text-sm ${
+                          isDark ? 'text-white' : 'text-slate-900'
+                        }`}
+                      >
+                        {activity.action}
+                      </p>
+                      <p
+                        className={`text-xs ${
+                          isDark ? 'text-slate-400' : 'text-slate-600'
+                        }`}
+                      >
+                        {activity.email} ago
+                      </p>
+                    </div>
+                  </div>
+                  <span className="text-sm font-bold text-purple-600">
+                    {activity.amount}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
       </div>
-      {/* Footer */}
-      <div className="mt-8 text-center">
-        <p className="font-medium text-green-400">
-          🎉 Welcome to your User Dashboard! Start earning ADES by viewing
-          media.
-        </p>
-      </div>
-      {/* Floating Animations */}
-      <style>{`
-        @keyframes floatUpEnhanced {
-          0% { transform: translateY(0) rotate(0deg) scale(1); }
-          25% { transform: translateY(-8px) rotate(2deg) scale(1.02); }
-          50% { transform: translateY(-15px) rotate(0deg) scale(1.05); }
-          75% { transform: translateY(-8px) rotate(-2deg) scale(1.02); }
-          100% { transform: translateY(0) rotate(0deg) scale(1); }
-        }
-        .animate-floatUpEnhanced {
-          animation: floatUpEnhanced 4s ease-in-out infinite;
-        }
-      `}</style>
+
+      {isWalletOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+          <div
+            className={`${
+              isDark
+                ? 'bg-slate-800 border-slate-700'
+                : 'bg-white border-slate-200'
+            } border rounded-2xl p-6 w-full max-w-md max-h-[80vh] overflow-y-auto`}
+          >
+            <div className="flex items-center justify-between mb-6">
+              <h3
+                className={`text-xl font-bold ${
+                  isDark ? 'text-white' : 'text-slate-900'
+                }`}
+              >
+                Your Wallet
+              </h3>
+              <button
+                onClick={() => setIsWalletOpen(false)}
+                className={`${
+                  isDark
+                    ? 'text-slate-400 hover:text-white'
+                    : 'text-slate-600 hover:text-slate-900'
+                } text-xl`}
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="p-6 mb-6 text-center text-white bg-gradient-to-br from-indigo-600 to-purple-600 rounded-xl">
+              <p className="text-3xl font-bold">{balance.toFixed(2)}</p>
+              <p className="text-indigo-100">ADES Balance</p>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4 mb-6">
+              <div
+                className={`text-center p-4 rounded-lg ${
+                  isDark ? 'bg-slate-700' : 'bg-slate-100'
+                }`}
+              >
+                <p
+                  className={`text-lg font-semibold ${
+                    isDark ? 'text-white' : 'text-slate-900'
+                  }`}
+                >
+                  {totalEarnings.toFixed(2)}
+                </p>
+                <p
+                  className={`text-xs ${
+                    isDark ? 'text-slate-400' : 'text-slate-600'
+                  }`}
+                >
+                  Total Earned
+                </p>
+              </div>
+              <div
+                className={`text-center p-4 rounded-lg ${
+                  isDark ? 'bg-slate-700' : 'bg-slate-100'
+                }`}
+              >
+                <p
+                  className={`text-lg font-semibold ${
+                    isDark ? 'text-white' : 'text-slate-900'
+                  }`}
+                >
+                  {userDetails?.referals_earned || 0}
+                </p>
+                <p
+                  className={`text-xs ${
+                    isDark ? 'text-slate-400' : 'text-slate-600'
+                  }`}
+                >
+                  From Referrals
+                </p>
+              </div>
+            </div>
+
+            <div className="space-y-3">
+              <button
+                onClick={() => handleRequestPayment('esewa')}
+                className={`w-full rounded-lg p-4 flex items-center gap-3 transition-all border ${
+                  isDark
+                    ? 'bg-slate-700 border-slate-600 hover:bg-slate-600 text-white'
+                    : 'bg-slate-50 border-slate-200 hover:bg-slate-100 text-slate-900'
+                }`}
+              >
+                <CreditCard className="w-5 h-5 text-red-600" />
+                <span className="font-medium">Withdraw to eSewa</span>
+              </button>
+              <button
+                onClick={() => handleRequestPayment('khalti')}
+                className={`w-full rounded-lg p-4 flex items-center gap-3 transition-all border ${
+                  isDark
+                    ? 'bg-slate-700 border-slate-600 hover:bg-slate-600 text-white'
+                    : 'bg-slate-50 border-slate-200 hover:bg-slate-100 text-slate-900'
+                }`}
+              >
+                <CreditCard className="w-5 h-5 text-purple-600" />
+                <span className="font-medium">Withdraw to Khalti</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {isReferralOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+          <div
+            className={`${
+              isDark
+                ? 'bg-slate-800 border-slate-700'
+                : 'bg-white border-slate-200'
+            } border rounded-2xl p-6 w-full max-w-md max-h-[80vh] overflow-y-auto`}
+          >
+            <div className="flex items-center justify-between mb-6">
+              <h3
+                className={`text-xl font-bold ${
+                  isDark ? 'text-white' : 'text-slate-900'
+                }`}
+              >
+                Refer & Earn
+              </h3>
+              <button
+                onClick={() => setIsReferralOpen(false)}
+                className={`${
+                  isDark
+                    ? 'text-slate-400 hover:text-white'
+                    : 'text-slate-600 hover:text-slate-900'
+                } text-xl`}
+              >
+                ✕
+              </button>
+            </div>
+
+            <div
+              className={`p-4 rounded-lg mb-6 ${
+                isDark ? 'bg-slate-700' : 'bg-slate-100'
+              }`}
+            >
+              <p
+                className={`text-sm font-medium mb-3 ${
+                  isDark ? 'text-white' : 'text-slate-900'
+                }`}
+              >
+                Your Referral Link
+              </p>
+              <div className="flex items-center gap-2">
+                <code
+                  className={`flex-1 p-3 rounded text-xs ${
+                    isDark
+                      ? 'bg-slate-800 text-slate-300'
+                      : 'bg-white text-slate-700'
+                  }`}
+                >
+                  {referralLink}
+                </code>
+                <button
+                  onClick={copyReferralLink}
+                  className="p-3 text-white transition-all rounded bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700"
+                >
+                  <Copy className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+
+            <div className="mb-6 space-y-4">
+              <p
+                className={`text-sm font-medium ${
+                  isDark ? 'text-white' : 'text-slate-900'
+                }`}
+              >
+                Share on Social Media
+              </p>
+              <div className="grid grid-cols-2 gap-3">
+                <button
+                  onClick={() => shareToSocial('facebook')}
+                  className="flex items-center gap-2 px-4 py-3 text-sm font-medium text-white transition-all bg-blue-600 rounded-lg hover:bg-blue-700"
+                >
+                  <Facebook className="w-4 h-4" />
+                  Facebook
+                </button>
+                <button
+                  onClick={() => shareToSocial('instagram')}
+                  className="flex items-center gap-2 px-4 py-3 text-sm font-medium text-white transition-all bg-pink-600 rounded-lg hover:bg-pink-700"
+                >
+                  <Instagram className="w-4 h-4" />
+                  Instagram
+                </button>
+                <button
+                  onClick={() => shareToSocial('tiktok')}
+                  className="flex items-center gap-2 px-4 py-3 text-sm font-medium text-white transition-all rounded-lg bg-slate-900 hover:bg-slate-800"
+                >
+                  <Video className="w-4 h-4" />
+                  TikTok
+                </button>
+                <button
+                  onClick={() => shareToSocial('youtube')}
+                  className="flex items-center gap-2 px-4 py-3 text-sm font-medium text-white transition-all bg-red-600 rounded-lg hover:bg-red-700"
+                >
+                  <Play className="w-4 h-4" />
+                  YouTube
+                </button>
+              </div>
+            </div>
+
+            <div className="p-4 text-white rounded-lg bg-gradient-to-br from-indigo-600 to-purple-600">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="font-medium">Total Referrals</p>
+                  <p className="text-2xl font-bold">{0}</p>
+                </div>
+                <div className="text-right">
+                  <p className="text-sm text-indigo-100">Earned</p>
+                  <p className="font-bold">
+                    {userDetails?.referals_earned || 0} ADES
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

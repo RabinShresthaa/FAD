@@ -84,7 +84,6 @@ export class Database {
       await pool.execute(
         `UPDATE users 
        SET is_verified = 1, 
-           is_email_verified = 1, 
            verification_code = NULL, 
            verification_expires_at = NULL 
        WHERE id = ?`,
@@ -315,26 +314,12 @@ export class Database {
     }
   }
 
-  static async createFacility(name: string) {
-    const [result] = await pool.execute(
-      `INSERT INTO facilities (name, description, business_type, contact_person, email, phone, address, website, logo, status) 
-       VALUES (?, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'active')`,
-      [name]
-    );
-
-    return (result as any).insertId;
-  }
-
   static async getAllAds() {
     const [rows] = await pool.execute(
       `SELECT 
-        a.*, 
-        f.id AS facility_id,
-        f.name AS facility_name
-        FROM ad_campaigns a
-        JOIN facilities f ON a.facility_id = f.id
-        ORDER BY a.created_at DESC;
-`
+        a.* 
+     FROM ad_campaigns a
+     ORDER BY a.created_at DESC;`
     );
     return rows as any[];
   }
@@ -348,7 +333,7 @@ export class Database {
   }
 
   static async createAdCampaign(data: {
-    facility_id: number;
+    facility_name: number;
     title: string;
     description?: string;
     ad_type: "image" | "video";
@@ -361,7 +346,7 @@ export class Database {
     created_by?: number;
   }) {
     const {
-      facility_id,
+      facility_name,
       title,
       description,
       ad_type,
@@ -376,10 +361,10 @@ export class Database {
 
     const [result] = await pool.execute(
       `INSERT INTO ad_campaigns
-      (facility_id, title, description, ad_type, content_url, file_size, budget, target_views, status, start_date, end_date, created_by) 
+      (facility_name, title, description, ad_type, content_url, file_size, budget, target_views, status, start_date, end_date, created_by) 
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'draft', ?, ?, ?)`,
       [
-        facility_id,
+        facility_name,
         title,
         description || null,
         ad_type,
@@ -399,6 +384,7 @@ export class Database {
   static async updateAd(id: number, data: any) {
     const {
       title,
+      description,
       ad_type,
       budget,
       target_views,
@@ -409,9 +395,19 @@ export class Database {
 
     const [result] = await pool.execute(
       `UPDATE ad_campaigns 
-       SET title = ?, ad_type = ?, budget = ?, target_views = ?, status = ?, content_url = ?, file_size = ? 
+       SET title = ?, description=?, ad_type = ?, budget = ?, target_views = ?, status = ?, content_url = ?, file_size = ? 
        WHERE id = ?`,
-      [title, ad_type, budget, target_views, status, content_url, file_size, id]
+      [
+        title,
+        description,
+        ad_type,
+        budget,
+        target_views,
+        status,
+        content_url,
+        file_size,
+        id,
+      ]
     );
 
     return (result as any).affectedRows > 0;
@@ -441,7 +437,6 @@ export class Database {
     device_type?: string;
     ip_address?: string;
     completion_percentage: number;
-    quality_watched?: string | null;
     is_completed: boolean;
   }) {
     const {
@@ -452,7 +447,6 @@ export class Database {
       device_type,
       ip_address,
       completion_percentage,
-      quality_watched = "1080P",
       is_completed,
     } = data;
 
@@ -463,14 +457,14 @@ export class Database {
 
     if ((campaignRows as any[]).length === 0)
       throw new Error("Campaign not found");
-    const campaign = (campaignRows as any)[0];
+    // const campaign = (campaignRows as any)[0];
 
-    const earnings = (campaign.cost_per_view * completion_percentage) / 100;
+    const earnings = 2;
 
     await pool.execute(
       `INSERT INTO user_ad_views 
-       (user_id, campaign_id, view_duration, full_duration, completion_percentage, device_type, ip_address, is_completed, earnings, view_date,quality_watched)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, CURDATE(),?)`,
+       (user_id, campaign_id, view_duration, full_duration, completion_percentage, device_type, ip_address, is_completed, earnings, view_date)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, CURDATE())`,
       [
         user_id,
         campaign_id,
@@ -481,7 +475,6 @@ export class Database {
         ip_address || null,
         is_completed,
         earnings,
-        quality_watched,
       ]
     );
 
@@ -821,8 +814,7 @@ export class Database {
   }
 
   static async updateSettings(
-    settings: Record<string, string>,
-    category: string,
+    settings: Record<string, any>,
     updatedBy: number
   ) {
     if (!settings || Object.keys(settings).length === 0) return;
@@ -830,43 +822,28 @@ export class Database {
     const keys = Object.keys(settings);
     const values = Object.values(settings);
 
+    const setClause = keys.map((key) => `${key} = ?`).join(", ");
+
     const sql = `
-      UPDATE system_settings
-      SET setting_value = CASE setting_key
-        ${keys.map(() => `WHEN ? THEN ?`).join(" ")}
-      END,
-      updated_by = ?,
-      updated_at = CURRENT_TIMESTAMP
-      WHERE setting_key IN (${keys.map(() => "?").join(", ")})
-        AND category = '${category}'
-    `;
+    UPDATE system_settings
+    SET ${setClause},
+        updated_by = ?,
+        updated_at = CURRENT_TIMESTAMP
+    WHERE id = 1
+  `;
 
-    const params = [];
-    keys.forEach((key, idx) => {
-      params.push(key, values[idx]);
-    });
-    params.push(updatedBy);
-    keys.forEach((key) => params.push(key));
+    // push updatedBy at the end
+    values.push(updatedBy);
 
-    await pool.execute(sql, params);
+    await pool.execute(sql, values);
   }
 
   static async getSettings() {
-    const [rows] = await pool.execute(
-      "SELECT setting_key, setting_value FROM system_settings"
-    );
+    const [rows] = await pool.execute("SELECT * FROM system_settings LIMIT 1");
 
-    const settingsArray = rows as {
-      setting_key: string;
-      setting_value: string;
-    }[];
+    const settings = (rows as any[])[0]; // single row with all columns
 
-    const settingsObj = settingsArray.reduce((acc, curr) => {
-      acc[curr.setting_key] = curr.setting_value;
-      return acc;
-    }, {} as Record<string, string>);
-
-    return settingsObj;
+    return settings;
   }
 
   static async getNotificationPreferences() {

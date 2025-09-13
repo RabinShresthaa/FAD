@@ -16,13 +16,7 @@ const router = express.Router();
 
 router.get("/", isAuth, isAdmin, getSettings);
 router.get("/notification", isAuth, isAdmin, getNotification);
-router.patch(
-  "/general",
-  isAuth,
-  isAdmin,
-  createUploader("logo").single("file"),
-  updateGeneral
-);
+router.patch("/general", isAuth, isAdmin, updateGeneral);
 router.patch(
   "/profile",
   isAuth,

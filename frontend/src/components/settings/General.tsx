@@ -1,4 +1,4 @@
-import { Save, Upload } from 'lucide-react';
+import { Save } from 'lucide-react';
 import { ChangeEvent, useState } from 'react';
 import toast from 'react-hot-toast';
 import { updateGeneral } from '../../actions/settings';
@@ -10,7 +10,6 @@ interface GeneralSettings {
   platform_description: string;
   default_currency: string;
   timezone: string;
-  platform_logo: string | File | null;
 }
 
 export default function General({
@@ -25,7 +24,6 @@ export default function General({
     platform_description: systemSettings.platform_description,
     default_currency: systemSettings.default_currency,
     timezone: systemSettings.timezone,
-    platform_logo: systemSettings.platform_logo || null,
   });
 
   const [loading, setLoading] = useState(false);
@@ -39,12 +37,6 @@ export default function General({
     setSettings((prev) => ({ ...prev, [name]: value }));
   };
 
-  const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files[0]) {
-      setSettings((prev) => ({ ...prev, platform_logo: e.target.files![0] }));
-    }
-  };
-
   const handleSave = async () => {
     try {
       setLoading(true);
@@ -53,9 +45,6 @@ export default function General({
       formData.append('platform_description', settings.platform_description);
       formData.append('default_currency', settings.default_currency);
       formData.append('timezone', settings.timezone);
-      if (settings.platform_logo instanceof File) {
-        formData.append('file', settings.platform_logo);
-      }
 
       const res = (await updateGeneral(formData, accessToken!)) as {
         success: boolean;
@@ -138,37 +127,6 @@ export default function General({
             <option value="UTC">UTC</option>
             <option value="America/New_York">America/New_York (EST)</option>
           </select>
-        </div>
-      </div>
-
-      <div>
-        <label className="block mb-2 text-sm font-medium text-gray-700 dark:text-gray-300">
-          Platform Logo
-        </label>
-        <div className="flex items-center space-x-4">
-          <div className="flex items-center justify-center w-16 h-16 bg-blue-100 rounded-lg dark:bg-blue-900">
-            {typeof settings.platform_logo === 'string' ? (
-              <img
-                src={import.meta.env.VITE_BACKEND_URL + settings.platform_logo}
-                alt="Logo"
-                className="object-cover w-full h-full rounded-lg"
-              />
-            ) : (
-              <span className="text-xl font-bold text-blue-600 dark:text-blue-400">
-                FAD
-              </span>
-            )}
-          </div>
-          <label className="flex items-center px-4 py-2 space-x-2 text-gray-700 transition-colors border border-gray-300 rounded-lg cursor-pointer dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700 dark:text-gray-300">
-            <Upload className="w-4 h-4" />
-            <span>Upload New Logo</span>
-            <input
-              type="file"
-              accept="image/*"
-              onChange={handleFileChange}
-              className="hidden"
-            />
-          </label>
         </div>
       </div>
 

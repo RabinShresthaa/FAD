@@ -15,20 +15,40 @@ export const getAllAds = async (req: Request, res: Response) => {
 
 export const createAd = async (req: Request, res: Response) => {
   try {
-    const { facility_name, title, ad_type, budget, target_views } = req.body;
+    const { facility_name, description, title, budget, target_views } =
+      req.body;
 
-    const facilityId = await Database.createFacility(facility_name);
-
-    let content_url: string | undefined;
-    let file_size: number | undefined;
-    if (req.file) {
-      content_url = path.join(req.file.destination, req.file.filename);
-      file_size = req.file.size;
+    if (!req.file) {
+      return res
+        .status(400)
+        .json({ success: false, message: "Ad file is required" });
     }
 
-    const adId = await Database.createAdCampaign({
-      facility_id: facilityId,
-      title: title,
+    const fileExt = path.extname(req.file.originalname).toLowerCase();
+    let ad_type: "image" | "video";
+
+    const imageExtensions = [".jpg", ".jpeg", ".png", ".gif"];
+    const videoExtensions = [".mp4", ".mov", ".avi", ".mkv"];
+
+    if (imageExtensions.includes(fileExt)) {
+      ad_type = "image";
+    } else if (videoExtensions.includes(fileExt)) {
+      ad_type = "video";
+    } else {
+      return res.json({
+        success: false,
+        message: "Unsupported file type. Only images and videos are allowed.",
+      });
+    }
+
+    const content_url = path.join(req.file.destination, req.file.filename);
+    const file_size = req.file.size;
+
+    const ad_id = await Database.createAdCampaign({
+      facility_name,
+
+      title,
+      description,
       ad_type,
       content_url,
       file_size,
@@ -38,13 +58,14 @@ export const createAd = async (req: Request, res: Response) => {
 
     res.status(201).json({
       success: true,
-      message: "Facility and Ad Campaign created successfully",
-      facilityId,
-      adId,
+      message: "Ad Campaign created successfully",
+      ad_id,
     });
   } catch (error: any) {
     console.error(error);
-    res.json({ success: false, message: "Server error", error: error.message });
+    res
+      .status(500)
+      .json({ success: false, message: "Server error", error: error.message });
   }
 };
 
@@ -57,7 +78,6 @@ export const createAdViewRecord = async (req: Request, res: Response) => {
     device_type,
     ip_address,
     completion_percentage,
-    quality_watched,
     is_completed,
   } = req.body;
 
@@ -78,7 +98,6 @@ export const createAdViewRecord = async (req: Request, res: Response) => {
       device_type,
       ip_address,
       completion_percentage,
-      quality_watched,
       is_completed,
     });
     res.json({ success: true, message: "Ad view recorded", ...result });
@@ -91,7 +110,7 @@ export const createAdViewRecord = async (req: Request, res: Response) => {
 export const updateAd = async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
-    const { title, ad_type, budget, target_views, status } = req.body;
+    const { title, description, budget, target_views, status } = req.body;
 
     const ad = await Database.getAdById(parseInt(id));
     if (!ad) {
@@ -100,6 +119,7 @@ export const updateAd = async (req: Request, res: Response) => {
 
     let content_url = ad.content_url;
     let file_size = ad.file_size;
+    let ad_type = ad.ad_type;
 
     if (req.file) {
       if (ad.content_url && fs.existsSync(ad.content_url)) {
@@ -108,10 +128,26 @@ export const updateAd = async (req: Request, res: Response) => {
 
       content_url = path.join(req.file.destination, req.file.filename);
       file_size = req.file.size;
+
+      const fileExt = path.extname(req.file.originalname).toLowerCase();
+      const imageExtensions = [".jpg", ".jpeg", ".png", ".gif"];
+      const videoExtensions = [".mp4", ".mov", ".avi", ".mkv"];
+
+      if (imageExtensions.includes(fileExt)) {
+        ad_type = "image";
+      } else if (videoExtensions.includes(fileExt)) {
+        ad_type = "video";
+      } else {
+        return res.status(400).json({
+          success: false,
+          message: "Unsupported file type. Only images and videos are allowed.",
+        });
+      }
     }
 
     const updated = await Database.updateAd(parseInt(id), {
-      title,
+      title: title || ad.title,
+      description,
       ad_type,
       budget: budget ? parseFloat(budget) : ad.budget,
       target_views: target_views ? parseInt(target_views) : ad.target_views,
@@ -130,7 +166,6 @@ export const updateAd = async (req: Request, res: Response) => {
     res.status(500).json({ message: "Server error", error: error.message });
   }
 };
-
 export const updateAdStatus = async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
