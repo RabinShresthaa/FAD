@@ -198,13 +198,13 @@ export class Database {
   }
 
   static async updateUser(id: number, data: any) {
-    const { name, username, email, phone, bio, profile_picture } = data;
+    const { name, email, bio, profile_picture } = data;
 
     const [result] = await pool.execute(
       `UPDATE users 
-       SET name = ?, username = ?, email = ?, phone = ?, bio = ?, profile_picture = ? 
+       SET name = ?, email = ?, bio = ?, profile_picture = ? 
        WHERE id = ?`,
-      [name, username, email, phone, bio, profile_picture, id]
+      [name, email, bio, profile_picture, id]
     );
 
     return (result as any).affectedRows > 0;
@@ -313,14 +313,38 @@ export class Database {
       connection.release();
     }
   }
+  static async getAllAds(role: string, userId: number) {
+    let sql = `
+    SELECT a.* 
+    FROM ad_campaigns a
+  `;
+    let params: any[] = [];
 
-  static async getAllAds() {
+    if (role === "admin") {
+      sql += ` WHERE a.created_by = ?`;
+      params.push(userId);
+    }
+
+    sql += ` ORDER BY a.created_at DESC`;
+
+    const [rows] = await pool.execute(sql, params);
+
+    return rows as any[];
+  }
+
+  static async getAvailableAds(userId: number, maxAdsPerDay: number) {
     const [rows] = await pool.execute(
-      `SELECT 
-        a.* 
+      `SELECT a.*
      FROM ad_campaigns a
-     ORDER BY a.created_at DESC;`
+     LEFT JOIN user_ad_views v
+       ON a.id = v.campaign_id AND v.user_id = ?
+     WHERE v.id IS NULL
+       AND a.status = 'active'
+     ORDER BY a.created_at DESC
+     LIMIT ${maxAdsPerDay};`,
+      [userId]
     );
+
     return rows as any[];
   }
 
@@ -832,7 +856,6 @@ export class Database {
     WHERE id = 1
   `;
 
-    // push updatedBy at the end
     values.push(updatedBy);
 
     await pool.execute(sql, values);
@@ -841,7 +864,7 @@ export class Database {
   static async getSettings() {
     const [rows] = await pool.execute("SELECT * FROM system_settings LIMIT 1");
 
-    const settings = (rows as any[])[0]; // single row with all columns
+    const settings = (rows as any[])[0];
 
     return settings;
   }
@@ -1181,5 +1204,73 @@ export class Database {
     const [result] = await pool.execute(sql, values);
 
     return result;
+  }
+
+  static async getMyReferrals(userId: number) {
+    const [rows] = await pool.execute<RowDataPacket[]>(
+      `
+    SELECT 
+      r.id,
+      r.earned_amount,
+      r.created_at,
+      u.*
+    FROM referrals r
+    JOIN users u ON r.new_user_id = u.id
+    WHERE r.referred_by = ?
+    ORDER BY r.created_at DESC
+    `,
+      [userId]
+    );
+
+    return rows.map((r) => {
+      const { id, earned_amount, created_at, ...new_user } = r;
+      return {
+        id,
+        earned_amount,
+        created_at,
+        new_user,
+      };
+    });
+  }
+
+  static async addReferral(referredBy: number, newUserId: number) {
+    const conn = await pool.getConnection();
+    try {
+      await conn.beginTransaction();
+
+      const [settings] = await conn.execute<RowDataPacket[]>(
+        `SELECT referral_bonus FROM system_settings LIMIT 1`
+      );
+
+      const referralBonus = settings[0]?.referral_bonus || 10;
+
+      const [insertResult] = await conn.execute(
+        `INSERT INTO referrals (referred_by, new_user_id, earned_amount)
+         VALUES (?, ?, ?)`,
+        [referredBy, newUserId, referralBonus]
+      );
+
+      await conn.execute(
+        `UPDATE users 
+         SET referals_earned = referals_earned + ?,
+             total_earned = total_earned + ?,
+             current_balance = current_balance + ?
+         WHERE id = ?`,
+        [referralBonus, referralBonus, referralBonus, referredBy]
+      );
+
+      await conn.commit();
+
+      return {
+        success: true,
+        referralId: (insertResult as any).insertId,
+        bonus: referralBonus,
+      };
+    } catch (err) {
+      await conn.rollback();
+      throw err;
+    } finally {
+      conn.release();
+    }
   }
 }

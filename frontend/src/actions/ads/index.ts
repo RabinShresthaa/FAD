@@ -3,7 +3,7 @@ import axiosInstance from '../../utils/axios.util';
 
 export const getAds = async (token: string) => {
   try {
-    const response = await axiosInstance.get(`/ads`, {
+    const response = await axiosInstance.get(`/ads/available`, {
       headers: { Authorization: `Bearer ${token}` },
     });
     return response.data;

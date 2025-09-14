@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { z } from 'zod';
 import {
   loginUser,
@@ -97,6 +97,11 @@ export default function Login() {
   const [timer, setTimer] = useState(300);
   const [canResend, setCanResend] = useState(false);
 
+  const [searchParams] = useSearchParams();
+
+  const ref = searchParams.get('ref');
+  console.log(ref);
+
   const { login } = useAuth();
 
   const {
@@ -185,7 +190,8 @@ export default function Login() {
       const result = (await registerUser(
         data.name,
         data.email,
-        data.password
+        data.password,
+        ref
       )) as { success: boolean; message?: string };
 
       if (result.success) {

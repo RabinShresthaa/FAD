@@ -31,8 +31,9 @@ import { createViewAd, getAds } from '../actions/ads';
 import { requestPayment } from '../actions/payments';
 import { getUser } from '../actions/users';
 import { useAuth } from '../contexts/AuthContext';
-import { User, ViewAdType } from '../types';
+import { Referral, User, ViewAdType } from '../types';
 import Loader from './Loader';
+import { getMyReferrals } from '../actions/referrals';
 
 interface Ad {
   id: string;
@@ -45,7 +46,7 @@ interface Ad {
 export default function UserDashboard() {
   const [balance, setBalance] = useState(0);
   const [totalEarnings, setTotalEarnings] = useState(0);
-  // const [referralEarnings, setReferralEarnings] = useState(680.25);
+  const [referrals, setReferrals] = useState<Referral[] | null>(null);
   const [isWalletOpen, setIsWalletOpen] = useState(false);
   const [isReferralOpen, setIsReferralOpen] = useState(false);
   const [isDark, setIsDark] = useState(false);
@@ -76,7 +77,7 @@ export default function UserDashboard() {
 
   const videoRef = useRef<HTMLVideoElement>(null);
   const timerRef = useRef<NodeJS.Timeout | null>(null);
-  const referralLink = 'https://ades.app/ref/user123';
+  const referralLink = `${import.meta.env.VITE_FRONTEND_URL}?ref=${user?.id}`;
 
   const handleRequestPayment = async (payment_method: string) => {
     try {
@@ -428,12 +429,24 @@ export default function UserDashboard() {
   }, []);
 
   useEffect(() => {
+    const fetchReferrals = async () => {
+      const res = (await getMyReferrals(accessToken!)) as Referral[];
+      if (!res) {
+        toast.error('Something went wrong. Please try again.');
+        return;
+      }
+      setReferrals(res);
+    };
+    fetchReferrals();
+  }, []);
+
+  useEffect(() => {
     setFilteredAds(filterAds(adFilter));
   }, [adFilter, mediaList]);
 
   const copyReferralLink = () => {
     navigator.clipboard.writeText(referralLink);
-    alert('Referral link copied!');
+    toast.success('Referral link copied!');
   };
 
   const shareToSocial = (platform: string) => {
@@ -717,7 +730,7 @@ export default function UserDashboard() {
                 </button>
                 <button
                   onClick={() => setAdFilter('video')}
-                  className={`px-3 lg:px-4 py-2 rounded-lg text-sm font-medium transition-all flex items-center gap-2 flex-1 sm:flex-none ${
+                  className={`px-3 lg:px-4 py-2  rounded-lg text-sm font-medium transition-all flex items-center gap-2 flex-1 sm:flex-none ${
                     adFilter === 'video'
                       ? 'bg-gradient-to-r from-indigo-600 to-purple-600 text-white'
                       : isDark
@@ -726,7 +739,7 @@ export default function UserDashboard() {
                   }`}
                 >
                   <Play className="w-4 h-4" />
-                  <span className="hidden sm:inline">Video</span>
+                  <span className="inline">Video</span>
                 </button>
                 <button
                   onClick={() => setAdFilter('image')}
@@ -739,14 +752,22 @@ export default function UserDashboard() {
                   }`}
                 >
                   <ImageIcon className="w-4 h-4" />
-                  <span className="hidden sm:inline">Image</span>
+                  <span className="inline">Image</span>
                 </button>
               </div>
             </div>
 
             <div className="flex flex-col h-full">
               {currentFilteredAds.length === 0 ? (
-                <>Flappy Bird</>
+                <div className="w-full max-w-screen-sm mx-auto bg-blue-100">
+                  <div className="relative" style={{ paddingTop: '65%' }}>
+                    <iframe
+                      src="https://funhtml5games.com?embed=flappy"
+                      className="absolute top-0 left-0 w-full h-full border-0"
+                      scrolling="no"
+                    ></iframe>
+                  </div>
+                </div>
               ) : displayAd ? (
                 <div className="flex flex-col flex-1">
                   <div className="relative mb-6 overflow-hidden aspect-video rounded-xl bg-slate-900">
@@ -930,11 +951,14 @@ export default function UserDashboard() {
                   </div>
                 </div>
               )}
+              <span className="py-1 text-xs text-center text-gray-700">
+                No Ads Left for Today. Play Games
+              </span>
             </div>
           </div>
         </div>
 
-        {/* Right Column - Recent Activity */}
+        {/* Right Column - Referrals Activity */}
         <div className="space-y-4 lg:col-span-3">
           <div
             className={`${
@@ -958,64 +982,48 @@ export default function UserDashboard() {
               </h3>
             </div>
             <div className="space-y-3">
-              {[
-                {
-                  action: 'Referral',
-                  amount: '+10.0',
-                  email: 'abc123@gmail.com',
-                  icon: Gift,
-                },
-                {
-                  action: 'Referral',
-                  amount: '+10.0',
-                  email: 'abc123@gmail.com',
-                  icon: Gift,
-                },
-                {
-                  action: 'Referral',
-                  amount: '+10.0',
-                  email: 'abc123@gmail.com',
-                  icon: Gift,
-                },
-                {
-                  action: 'Referral',
-                  amount: '+10.0',
-                  email: 'abc123@gmail.com',
-                  icon: Gift,
-                },
-              ].map((activity, index) => (
-                <div
-                  key={index}
-                  className={`flex items-center justify-between p-3 rounded-lg ${
-                    isDark ? 'bg-slate-700' : 'bg-slate-50'
-                  }`}
-                >
-                  <div className="flex items-center gap-3">
-                    <div className="flex items-center justify-center w-8 h-8 rounded-full bg-gradient-to-br from-indigo-600 to-purple-600">
-                      <activity.icon className="w-4 h-4 text-white" />
+              {referrals && referrals.length > 0 ? (
+                referrals.map((referral, index) => (
+                  <div
+                    key={index}
+                    className={`flex items-center justify-between p-3 rounded-lg ${
+                      isDark ? 'bg-slate-700' : 'bg-slate-50'
+                    }`}
+                  >
+                    <div className="flex items-center gap-3">
+                      <div className="flex items-center justify-center w-8 h-8 rounded-full bg-gradient-to-br from-indigo-600 to-purple-600">
+                        <Gift className="w-4 h-4 text-white" />
+                      </div>
+                      <div>
+                        <p
+                          className={`font-medium text-sm ${
+                            isDark ? 'text-white' : 'text-slate-900'
+                          }`}
+                        >
+                          Referrals
+                        </p>
+                        <p
+                          className={`text-xs ${
+                            isDark ? 'text-slate-400' : 'text-slate-600'
+                          }`}
+                        >
+                          {referral.new_user.email}
+                        </p>
+                      </div>
                     </div>
-                    <div>
-                      <p
-                        className={`font-medium text-sm ${
-                          isDark ? 'text-white' : 'text-slate-900'
-                        }`}
-                      >
-                        {activity.action}
-                      </p>
-                      <p
-                        className={`text-xs ${
-                          isDark ? 'text-slate-400' : 'text-slate-600'
-                        }`}
-                      >
-                        {activity.email} ago
-                      </p>
-                    </div>
+                    <span className="flex items-center space-x-1 text-sm font-bold text-purple-600">
+                      <span>
+                        {Number(referral.earned_amount).toFixed(2) || 0}{' '}
+                      </span>
+                      <span className="text-xs">ADES</span>
+                    </span>
                   </div>
-                  <span className="text-sm font-bold text-purple-600">
-                    {activity.amount}
-                  </span>
-                </div>
-              ))}
+                ))
+              ) : (
+                <p className="text-xs text-center text-gray-700">
+                  No referrals found
+                </p>
+              )}
             </div>
           </div>
         </div>
@@ -1051,7 +1059,9 @@ export default function UserDashboard() {
             </div>
 
             <div className="p-6 mb-6 text-center text-white bg-gradient-to-br from-indigo-600 to-purple-600 rounded-xl">
-              <p className="text-3xl font-bold">{balance.toFixed(2)}</p>
+              <p className="text-3xl font-bold">
+                {userDetails?.total_earned || 0}
+              </p>
               <p className="text-indigo-100">ADES Balance</p>
             </div>
 
@@ -1066,14 +1076,14 @@ export default function UserDashboard() {
                     isDark ? 'text-white' : 'text-slate-900'
                   }`}
                 >
-                  {totalEarnings.toFixed(2)}
+                  {userDetails?.current_balance}
                 </p>
                 <p
                   className={`text-xs ${
                     isDark ? 'text-slate-400' : 'text-slate-600'
                   }`}
                 >
-                  Total Earned
+                  Current Balance
                 </p>
               </div>
               <div
@@ -1230,12 +1240,12 @@ export default function UserDashboard() {
               <div className="flex items-center justify-between">
                 <div>
                   <p className="font-medium">Total Referrals</p>
-                  <p className="text-2xl font-bold">{0}</p>
+                  <p className="text-2xl font-bold">{referrals?.length || 0}</p>
                 </div>
                 <div className="text-right">
                   <p className="text-sm text-indigo-100">Earned</p>
                   <p className="font-bold">
-                    {userDetails?.referals_earned || 0} ADES
+                    {userDetails?.referals_earned} ADES
                   </p>
                 </div>
               </div>

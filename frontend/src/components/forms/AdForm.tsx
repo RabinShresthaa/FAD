@@ -1,5 +1,6 @@
-import { Image, Upload, Video, X } from 'lucide-react';
+import { Upload, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { BiMoney, BiPaperPlane } from 'react-icons/bi';
 import { Ad } from '../../types';
 
 type AdFormProps = {
@@ -17,9 +18,7 @@ export default function AdForm({
   initialData,
   mode,
 }: AdFormProps) {
-  const [selectedAdType, setSelectedAdType] = useState(
-    initialData?.ad_type || ''
-  );
+  const [selectedAdType, setSelectedAdType] = useState('esewa');
   const [formData, setFormData] = useState<{
     title: string;
     facility_name: string;
@@ -44,7 +43,6 @@ export default function AdForm({
         uploadedFile: null,
         id: initialData.id,
       });
-      setSelectedAdType(initialData.ad_type || '');
     }
   }, [initialData]);
 
@@ -61,7 +59,6 @@ export default function AdForm({
 
     const adData: Partial<Ad> = {
       ...formData,
-      ad_type: selectedAdType as 'image' | 'video' | undefined,
       budget: formData.budget,
       target_views: formData.target_views,
     };
@@ -192,40 +189,6 @@ export default function AdForm({
 
           <div>
             <label className="block mb-3 text-sm font-medium text-gray-700 dark:text-gray-300">
-              Ad Type *
-            </label>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
-              <button
-                onClick={() => setSelectedAdType('image')}
-                className={`flex items-center justify-center space-x-2 sm:space-x-3 p-3 sm:p-4 border-2 rounded-lg transition-all duration-200 min-h-[56px] sm:min-h-[64px] ${
-                  selectedAdType === 'image'
-                    ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300 shadow-md'
-                    : 'border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:border-blue-400 hover:bg-blue-50/50 dark:hover:bg-blue-900/20 hover:shadow-sm'
-                }`}
-              >
-                <Image className="w-5 h-5 text-blue-600 sm:w-6 sm:h-6 dark:text-blue-400" />
-                <span className="text-sm font-medium sm:text-base">
-                  Image Ad
-                </span>
-              </button>
-              <button
-                onClick={() => setSelectedAdType('video')}
-                className={`flex items-center justify-center space-x-2 sm:space-x-3 p-3 sm:p-4 border-2 rounded-lg transition-all duration-200 min-h-[56px] sm:min-h-[64px] ${
-                  selectedAdType === 'video'
-                    ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300 shadow-md'
-                    : 'border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:border-blue-400 hover:bg-blue-50/50 dark:hover:bg-blue-900/20 hover:shadow-sm'
-                }`}
-              >
-                <Video className="w-5 h-5 text-blue-600 sm:w-6 sm:h-6 dark:text-blue-400" />
-                <span className="text-sm font-medium sm:text-base">
-                  Video Ad
-                </span>
-              </button>
-            </div>
-          </div>
-
-          <div>
-            <label className="block mb-3 text-sm font-medium text-gray-700 dark:text-gray-300">
               Upload Content
             </label>
             <div
@@ -325,6 +288,35 @@ export default function AdForm({
                 className="w-full px-3 py-2 text-gray-900 bg-white border border-gray-300 rounded-lg dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                 placeholder="5000"
               />
+            </div>
+          </div>
+          <div>
+            <label className="block mb-3 text-sm font-medium text-gray-700 dark:text-gray-300">
+              Pay Via
+            </label>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
+              <button
+                onClick={() => setSelectedAdType('esewa')}
+                className={`flex items-center justify-center space-x-2 sm:space-x-3 p-3 sm:p-4 border-2 rounded-lg transition-all duration-200 min-h-[56px] sm:min-h-[64px] ${
+                  selectedAdType === 'esewa'
+                    ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300 shadow-md'
+                    : 'border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:border-blue-400 hover:bg-blue-50/50 dark:hover:bg-blue-900/20 hover:shadow-sm'
+                }`}
+              >
+                <BiMoney className="w-5 h-5 text-blue-600 sm:w-6 sm:h-6 dark:text-blue-400" />
+                <span className="text-sm font-medium sm:text-base">Esewa</span>
+              </button>
+              <button
+                onClick={() => setSelectedAdType('khalti')}
+                className={`flex items-center justify-center space-x-2 sm:space-x-3 p-3 sm:p-4 border-2 rounded-lg transition-all duration-200 min-h-[56px] sm:min-h-[64px] ${
+                  selectedAdType === 'khalti'
+                    ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300 shadow-md'
+                    : 'border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:border-blue-400 hover:bg-blue-50/50 dark:hover:bg-blue-900/20 hover:shadow-sm'
+                }`}
+              >
+                <BiPaperPlane className="w-5 h-5 text-blue-600 sm:w-6 sm:h-6 dark:text-blue-400" />
+                <span className="text-sm font-medium sm:text-base">Khalti</span>
+              </button>
             </div>
           </div>
         </div>

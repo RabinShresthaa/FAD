@@ -5,7 +5,17 @@ import fs from "fs";
 
 export const getAllAds = async (req: Request, res: Response) => {
   try {
-    const ads = await Database.getAllAds();
+    const ads = await Database.getAllAds(req.user!.role, req.user!.id);
+    res.status(200).json(ads);
+  } catch (error: any) {
+    console.error(error);
+    res.status(500).json({ message: "Server error", error: error.message });
+  }
+};
+
+export const getAvailableAds = async (req: Request, res: Response) => {
+  try {
+    const ads = await Database.getAvailableAds(req.user!.id, 15);
     res.status(200).json(ads);
   } catch (error: any) {
     console.error(error);

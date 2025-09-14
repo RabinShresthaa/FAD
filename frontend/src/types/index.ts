@@ -151,12 +151,13 @@ export interface SystemSettings {
   platform_description: string;
   default_currency: string;
   timezone: string;
+  referral_bonus: string;
   daily_ad_limit: string;
   min_view_duration: string;
   cost_per_view: string;
   ip_tracking_enabled: string;
   multiple_account_detection: string;
-  api_rate_limit: string;
+  minimum_withdrawal: string;
   session_timeout: string;
   backup_frequency: string;
   platform_logo: string;
@@ -182,12 +183,11 @@ export interface NotificationState {
 }
 
 export interface SystemState {
-  database_type: string;
   backup_frequency: string;
-  api_rate_limit: number;
+  minimum_withdrawal: number;
   session_timeout: number;
+  referral_bonus: number;
   maintenance_mode: boolean;
-  debug_mode: boolean;
 }
 
 export interface SettingSecurityState {
@@ -245,4 +245,11 @@ export interface Report {
   date_range_end: string;
   generated_by: number;
   generated_at: string;
+}
+
+export interface Referral {
+  id: number;
+  earned_amount: number;
+  created_at: string;
+  new_user: User;
 }

@@ -49,12 +49,12 @@ export const updateGeneral = async (req: Request, res: Response) => {
 };
 export const updateProfile = async (req: Request, res: Response) => {
   try {
-    const { name, username, email, phone, bio } = req.body;
+    const { name, email, bio } = req.body;
 
-    if (!name || !username || !email || !phone || !bio) {
+    if (!name || !email || !bio) {
       return res.status(400).json({
         success: false,
-        message: "All fields (name, username, email, phone, bio) are required",
+        message: "All fields (name, email, phone, bio) are required",
       });
     }
 
@@ -75,9 +75,7 @@ export const updateProfile = async (req: Request, res: Response) => {
 
     const updated = await Database.updateUser(req.user!.id, {
       name,
-      username,
       email,
-      phone,
       bio,
       profile_picture,
     });
@@ -132,30 +130,32 @@ export const updateSystem = async (req: Request, res: Response) => {
   try {
     const {
       backup_frequency,
-      api_rate_limit,
+      minimum_withdrawal,
       session_timeout,
+      referral_bonus,
       maintenance_mode,
     } = req.body;
 
     if (
       !backup_frequency ||
-      !api_rate_limit ||
+      !minimum_withdrawal ||
       !session_timeout ||
-      !maintenance_mode
+      !referral_bonus
     ) {
       return res.status(400).json({
         success: false,
         message:
-          "All fields ( database_type,backup_frequency,api_rate_limit,session_timeout,maintenance_mode) are required",
+          "All fields ( backup_frequency,minimum_withdrawal,session_timeout,maintenance_mode) are required",
       });
     }
 
     await Database.updateSettings(
       {
         backup_frequency,
-        api_rate_limit,
+        minimum_withdrawal,
         session_timeout,
         maintenance_mode,
+        referral_bonus,
       },
       req.user!.id
     );

@@ -18,7 +18,6 @@ CREATE TABLE users (
     id INT AUTO_INCREMENT PRIMARY KEY,
     name VARCHAR(100) NOT NULL,
     email VARCHAR(255) UNIQUE NOT NULL,
-    phone VARCHAR(20) UNIQUE,
     password_hash VARCHAR(255) NOT NULL,
     role ENUM('user','moderator', 'admin','super_admin') DEFAULT 'user',
     is_verified BOOLEAN DEFAULT FALSE,
@@ -237,10 +236,11 @@ CREATE TABLE system_settings (
     anti_fraud_detection BOOLEAN DEFAULT TRUE,
     
     -- System
-    api_rate_limit INT DEFAULT 1000,
+    minimum_withdrawal INT DEFAULT 1000,
     session_timeout INT DEFAULT 30,
     backup_frequency VARCHAR(20) DEFAULT 'daily',
     maintenance_mode BOOLEAN DEFAULT FALSE,
+    referral_bonus INT DEFAULT 10,
     
     -- Audit fields
     updated_by INT,
@@ -320,6 +320,21 @@ CREATE TABLE notification_preferences (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 );
+
+CREATE TABLE referrals (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    referred_by INT NOT NULL,
+    new_user_id INT NOT NULL,
+    earned_amount DECIMAL(10,2) DEFAULT 0.00,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    
+    CONSTRAINT fk_referrals_referred_by FOREIGN KEY (referred_by) REFERENCES users(id) ON DELETE CASCADE,
+    CONSTRAINT fk_referrals_new_user FOREIGN KEY (new_user_id) REFERENCES users(id) ON DELETE CASCADE,
+    
+    UNIQUE KEY unique_referral (referred_by, new_user_id)
+);
+
+
 
 
 INSERT INTO notification_preferences (

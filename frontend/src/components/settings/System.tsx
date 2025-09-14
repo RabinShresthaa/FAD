@@ -15,12 +15,12 @@ export default function System({ systemSettings }: SystemProps) {
   const { accessToken } = useAuth();
 
   const [config, setConfig] = useState<SystemState>({
-    database_type: systemSettings.database_type || 'postgresql',
     backup_frequency: systemSettings.backup_frequency || 'daily',
-    api_rate_limit: Number(systemSettings.api_rate_limit) || 1000,
+    minimum_withdrawal: Number(systemSettings.minimum_withdrawal) || 1000,
     session_timeout: Number(systemSettings.session_timeout) || 30,
-    maintenance_mode: systemSettings.maintenance_mode === '1' ? true : false,
-    debug_mode: systemSettings.debug_mode === '1' ? true : false,
+    referral_bonus: Number(systemSettings.referral_bonus) || 10,
+    maintenance_mode:
+      Number(systemSettings.maintenance_mode) === 1 ? true : false,
   });
 
   const [loading, setLoading] = useState(false);
@@ -36,9 +36,7 @@ export default function System({ systemSettings }: SystemProps) {
     }
   };
 
-  const handleToggle = (
-    field: keyof Pick<SystemState, 'maintenance_mode' | 'debug_mode'>
-  ) => {
+  const handleToggle = (field: keyof Pick<SystemState, 'maintenance_mode'>) => {
     setConfig((prev) => ({ ...prev, [field]: !prev[field] }));
   };
 
@@ -74,22 +72,6 @@ export default function System({ systemSettings }: SystemProps) {
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
         <div>
           <label className="block mb-2 text-sm font-medium text-gray-700 dark:text-gray-300">
-            Database Type
-          </label>
-          <select
-            name="database_type"
-            value={config.database_type}
-            onChange={handleInputChange}
-            className="w-full px-3 py-2 text-gray-900 bg-white border border-gray-300 rounded-lg dark:border-gray-600 focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-700 dark:text-gray-100"
-          >
-            <option value="postgresql">PostgreSQL</option>
-            <option value="mongodb">MongoDB</option>
-            <option value="mysql">MySQL</option>
-          </select>
-        </div>
-
-        <div>
-          <label className="block mb-2 text-sm font-medium text-gray-700 dark:text-gray-300">
             Backup Frequency
           </label>
           <select
@@ -103,23 +85,33 @@ export default function System({ systemSettings }: SystemProps) {
             <option value="monthly">Monthly</option>
           </select>
         </div>
+        <div>
+          <label className="block mb-2 text-sm font-medium text-gray-700 dark:text-gray-300">
+            Referral Bonus
+          </label>
+          <input
+            type="number"
+            name="referral_bonus"
+            value={config.referral_bonus}
+            onChange={handleInputChange}
+            className="w-full px-3 py-2 text-gray-900 bg-white border border-gray-300 rounded-lg dark:border-gray-600 focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-700 dark:text-gray-100"
+          />
+        </div>
       </div>
 
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
         <div>
           <label className="block mb-2 text-sm font-medium text-gray-700 dark:text-gray-300">
-            API Rate Limit
+            Minimum Withdrawal Amount
           </label>
           <input
             type="number"
-            name="api_rate_limit"
-            value={config.api_rate_limit}
+            name="minimum_withdrawal"
+            value={config.minimum_withdrawal}
             onChange={handleInputChange}
             className="w-full px-3 py-2 text-gray-900 bg-white border border-gray-300 rounded-lg dark:border-gray-600 focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-700 dark:text-gray-100"
           />
-          <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-            Requests per hour
-          </p>
+          <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">ADES</p>
         </div>
 
         <div>
@@ -140,34 +132,25 @@ export default function System({ systemSettings }: SystemProps) {
       </div>
 
       <div className="space-y-4">
-        {(['maintenance_mode', 'debug_mode'] as const).map((field) => (
-          <div
-            key={field}
-            className="flex items-center justify-between p-4 border border-gray-200 rounded-lg dark:border-gray-700"
-          >
-            <div>
-              <div className="font-medium text-gray-900 dark:text-gray-100">
-                {field === 'maintenance_mode'
-                  ? 'Maintenance Mode'
-                  : 'Debug Mode'}
-              </div>
-              <div className="text-sm text-gray-500 dark:text-gray-400">
-                {field === 'maintenance_mode'
-                  ? 'Enable maintenance mode for system updates'
-                  : 'Enable detailed logging for debugging'}
-              </div>
+        <div className="flex items-center justify-between p-4 border border-gray-200 rounded-lg dark:border-gray-700">
+          <div>
+            <div className="font-medium text-gray-900 dark:text-gray-100">
+              Maintenance Mode
             </div>
-            <label className="relative inline-flex items-center cursor-pointer">
-              <input
-                type="checkbox"
-                checked={config[field]}
-                onChange={() => handleToggle(field)}
-                className="sr-only peer"
-              />
-              <div className="w-11 h-6 bg-gray-200 dark:bg-gray-700 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
-            </label>
+            <div className="text-sm text-gray-500 dark:text-gray-400">
+              Enable maintenance mode for system updates
+            </div>
           </div>
-        ))}
+          <label className="relative inline-flex items-center cursor-pointer">
+            <input
+              type="checkbox"
+              checked={config.maintenance_mode}
+              onChange={() => handleToggle('maintenance_mode')}
+              className="sr-only peer"
+            />
+            <div className="w-11 h-6 bg-gray-200 dark:bg-gray-700 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
+          </label>
+        </div>
       </div>
 
       <div className="flex justify-end pt-6 mt-8 border-t border-gray-200">

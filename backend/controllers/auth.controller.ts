@@ -12,7 +12,7 @@ const JWT_SECRET = process.env.JWT_SECRET || "supersecretjwtkey";
 const TOKEN_EXPIRES_IN = "7d";
 
 export async function register(req: Request, res: Response) {
-  const { name, email, password } = req.body;
+  const { name, email, password, ref } = req.body;
 
   if (!name || !email || !password)
     return res.json({
@@ -35,6 +35,7 @@ export async function register(req: Request, res: Response) {
       Database.saveVerificationCode(userId, code),
       sendVerificationEmail(email, code),
     ]);
+    if (ref) await Database.addReferral(ref, userId);
     return res.json({
       success: true,
       message:

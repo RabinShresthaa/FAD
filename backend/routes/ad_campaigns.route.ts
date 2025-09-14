@@ -5,13 +5,15 @@ import {
   createAdViewRecord,
   deleteAd,
   getAllAds,
+  getAvailableAds,
   updateAd,
   updateAdStatus,
 } from "../controllers/ad_campaigns.controller";
 import { isAdmin, isAuth } from "../middlewares/auth.middleware";
 import { createUploader } from "../middlewares/upload.middleware";
 
-router.get("/", isAuth, getAllAds);
+router.get("/", isAuth, isAdmin, getAllAds);
+router.get("/available", isAuth, getAvailableAds);
 
 router.post(
   "/create",

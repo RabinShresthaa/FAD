@@ -15,13 +15,15 @@ export const loginUser = async (email: string, password: string) => {
 export const registerUser = async (
   name: string,
   email: string,
-  password: string
+  password: string,
+  ref: string | null
 ) => {
   try {
     const response = await axiosInstance.post(`/auth/register`, {
       name,
       email,
       password,
+      ref,
     });
     return response.data;
   } catch (error) {

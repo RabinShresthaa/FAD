@@ -12,10 +12,11 @@ const analyticsRoutes = require("./routes/analytic.route");
 const paymentRoutes = require("./routes/payment.route");
 const settingRoutes = require("./routes/setting.route");
 const reportRoutes = require("./routes/report.route");
+const referralRoutes = require("./routes/referral.route");
 
 const app = express();
 
-app.use(cors());
+app.use(cors({ origin: "*" }));
 app.use(express.json());
 // app.use("/uploads", express.static("uploads"));
 
@@ -34,6 +35,7 @@ app.use("/api/analytics", analyticsRoutes);
 app.use("/api/payment", paymentRoutes);
 app.use("/api/setting", settingRoutes);
 app.use("/api/report", reportRoutes);
+app.use("/api/referral", referralRoutes);
 
 // Health check
 app.get("/api/health-check", (req, res) => {

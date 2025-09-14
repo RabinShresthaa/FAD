@@ -1,4 +1,4 @@
-import { Mail, Phone, Save, Upload } from 'lucide-react';
+import { Mail, Save, Upload } from 'lucide-react';
 import { ChangeEvent, useState } from 'react';
 import toast from 'react-hot-toast';
 import { updateProfile } from '../../actions/settings';
@@ -11,9 +11,7 @@ interface ProfileProps {
 
 interface ProfileState {
   name: string;
-  username: string;
   email: string;
-  phone: string;
   bio: string;
   avatar: string | File | null;
 }
@@ -24,9 +22,7 @@ export default function Profile({ user }: ProfileProps) {
   const { accessToken } = useAuth();
   const [profile, setProfile] = useState<ProfileState>({
     name: user.name,
-    username: user.username,
     email: user.email,
-    phone: user.phone || '',
     bio: user.bio || '',
     avatar: user.profile_picture || null,
   });
@@ -51,9 +47,7 @@ export default function Profile({ user }: ProfileProps) {
       setLoading(true);
       const formData = new FormData();
       formData.append('name', profile.name);
-      formData.append('username', profile.username);
       formData.append('email', profile.email);
-      formData.append('phone', profile.phone);
       formData.append('bio', profile.bio);
       if (profile.avatar instanceof File) {
         formData.append('file', profile.avatar);
@@ -127,21 +121,6 @@ export default function Profile({ user }: ProfileProps) {
         </div>
         <div>
           <label className="block mb-2 text-sm font-medium text-gray-700 dark:text-gray-300">
-            Username
-          </label>
-          <input
-            type="text"
-            name="username"
-            value={profile.username}
-            onChange={handleInputChange}
-            className="w-full px-3 py-2 text-gray-900 bg-white border border-gray-300 rounded-lg dark:border-gray-600 focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-700 dark:text-gray-100"
-          />
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-        <div>
-          <label className="block mb-2 text-sm font-medium text-gray-700 dark:text-gray-300">
             Email Address
           </label>
           <div className="relative">
@@ -150,21 +129,6 @@ export default function Profile({ user }: ProfileProps) {
               type="email"
               name="email"
               value={profile.email}
-              onChange={handleInputChange}
-              className="w-full py-2 pl-10 pr-4 text-gray-900 bg-white border border-gray-300 rounded-lg dark:border-gray-600 focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-700 dark:text-gray-100"
-            />
-          </div>
-        </div>
-        <div>
-          <label className="block mb-2 text-sm font-medium text-gray-700 dark:text-gray-300">
-            Phone Number
-          </label>
-          <div className="relative">
-            <Phone className="absolute w-5 h-5 text-gray-400 transform -translate-y-1/2 left-3 top-1/2 dark:text-gray-500" />
-            <input
-              type="tel"
-              name="phone"
-              value={profile.phone}
               onChange={handleInputChange}
               className="w-full py-2 pl-10 pr-4 text-gray-900 bg-white border border-gray-300 rounded-lg dark:border-gray-600 focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-700 dark:text-gray-100"
             />

@@ -69,8 +69,7 @@ const AdView = ({
             {adData.status!.charAt(0).toUpperCase() + adData.status!.slice(1)}
           </span>
         </div>
-
-        {/* Ad Type */}
+        Ad Type
         <div className="flex items-center p-4 space-x-3 rounded-lg bg-gray-50 dark:bg-gray-700">
           {adData.ad_type === 'video' ? (
             <Video className="w-6 h-6 text-blue-600 dark:text-blue-400" />
@@ -86,7 +85,6 @@ const AdView = ({
             </p>
           </div>
         </div>
-
         {/* Performance Metrics */}
         <div>
           <h4 className="mb-4 text-lg font-semibold text-gray-900 dark:text-gray-100">
@@ -156,7 +154,6 @@ const AdView = ({
             </div>
           </div>
         </div>
-
         {/* Budget Progress */}
         <div>
           <h4 className="mb-3 text-lg font-semibold text-gray-900 dark:text-gray-100">
@@ -191,7 +188,6 @@ const AdView = ({
             </p>
           </div>
         </div>
-
         {/* Campaign Details */}
         <div>
           <h4 className="mb-3 text-lg font-semibold text-gray-900 dark:text-gray-100">
