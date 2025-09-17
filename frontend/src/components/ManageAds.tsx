@@ -365,8 +365,6 @@ const ManageAds = () => {
     const formData = new FormData();
     formData.append('title', adData.title!);
     formData.append('facility_name', adData.facility_name!);
-
-    formData.append('ad_type', adData.ad_type!);
     formData.append('budget', adData.budget!);
     formData.append('payment_method', payment_method!);
 
@@ -397,7 +395,6 @@ const ManageAds = () => {
     formData.append('title', adData.title!);
     formData.append('facility_name', adData.facility_name!);
 
-    formData.append('ad_type', adData.ad_type!);
     formData.append('budget', adData.budget!);
 
     formData.append('target_views', adData.target_views!);
@@ -425,6 +422,7 @@ const ManageAds = () => {
         return ad;
       })
     );
+    setSelectedAd(null);
   };
 
   const handleDeleteAd = async (id: number) => {

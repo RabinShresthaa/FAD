@@ -11,7 +11,7 @@ export interface User {
   verification_expires_at: string | null;
   reset_token: string | null;
   reset_token_expires_at: string | null;
-  status: 'active' | 'pending' | 'suspended';
+  status: 'active' | 'pending' | 'suspended' | 'blocked';
   current_balance: string;
   total_earned: string;
   referals_earned: string;

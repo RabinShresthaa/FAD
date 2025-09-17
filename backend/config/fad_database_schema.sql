@@ -74,7 +74,7 @@ CREATE TABLE ad_campaigns (
     created_by INT,
     
     -- transaction-related columns merged here
-    payment_method VARCHAR(20) CHECK (payment_method IN ('esewa', 'khalti')),
+    payment_method VARCHAR(20) CHECK (payment_method IN ('esewa', 'khalti','admin_approved')),
     transaction_amount DECIMAL(10, 2),
     transaction_status VARCHAR(20) DEFAULT 'pending' CHECK (transaction_status IN ('pending', 'requested', 'approved', 'rejected')),
     transaction_code VARCHAR(100) UNIQUE DEFAULT NULL,
@@ -132,7 +132,7 @@ CREATE TABLE transactions (
     type ENUM('payout', 'revenue', 'refund', 'bonus') NOT NULL,
     amount DECIMAL(10, 2) NOT NULL,
     currency VARCHAR(3) DEFAULT 'NPR',
-    payment_method ENUM('esewa', 'khalti', 'bank_transfer', 'digital_wallet') NOT NULL,
+    payment_method ENUM('esewa', 'khalti','admin_approved', 'bank_transfer', 'digital_wallet') NOT NULL,
     payment_reference VARCHAR(200),
     status ENUM('pending', 'completed', 'failed', 'cancelled') DEFAULT 'pending',
     description TEXT,

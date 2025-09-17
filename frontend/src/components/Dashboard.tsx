@@ -14,7 +14,7 @@ const Dashboard = () => {
   const [loading, setLoading] = useState(false);
 
   const { darkMode, toggleDarkMode } = useDarkMode();
-  const { accessToken } = useAuth();
+  const { accessToken, user } = useAuth();
 
   const stats = [
     {
@@ -23,6 +23,7 @@ const Dashboard = () => {
       icon: Users,
       bgColor: 'bg-blue-50 dark:bg-blue-900',
       iconColor: 'text-blue-600 dark:text-blue-400',
+      hidden: user!.role !== 'super_admin',
     },
     {
       title: 'Active Ads',
@@ -32,7 +33,7 @@ const Dashboard = () => {
       iconColor: 'text-green-600 dark:text-green-400',
     },
     {
-      title: 'Total Revenue',
+      title: user!.role === 'super_admin' ? 'Total Revenue' : 'Total Budget',
       value: analytics ? `Rs ${analytics.totalRevenue}` : '-',
       icon: DollarSign,
       bgColor: 'bg-purple-50 dark:bg-purple-900',
@@ -81,7 +82,7 @@ const Dashboard = () => {
       <button
         onClick={() => toggleDarkMode()}
         aria-label="Toggle Dark Mode"
-        className={`fixed top-6 right-[280px] flex items-center space-x-3 px-4 py-3 rounded-xl shadow-2xl border-2 transition-all duration-300 z-50 transform hover:scale-105 ${
+        className={`fixed top-6 right-[40px] flex items-center space-x-3 px-4 py-3 rounded-xl shadow-2xl border-2 transition-all duration-300 z-50 transform hover:scale-105 ${
           darkMode
             ? 'bg-gray-800 border-gray-600 text-yellow-400 shadow-yellow-400/20'
             : 'bg-white border-gray-300 text-gray-700 shadow-gray-400/30'
@@ -103,33 +104,6 @@ const Dashboard = () => {
           </>
         )}
       </button>
-
-      {/* Enhanced Floating FAD Logo with Background Loop Animation */}
-      <div className="fixed z-40 top-6 right-6">
-        {/* Background animated circle */}
-        <div
-          className={`absolute inset-0 rounded-full animate-ping opacity-20 ${
-            darkMode ? 'bg-blue-400' : 'bg-blue-500'
-          }`}
-          style={{ animationDuration: '3s' }}
-        ></div>
-
-        {/* Secondary rotating ring */}
-        <div
-          className={`absolute inset-0 rounded-full border-4 border-dashed animate-spin opacity-30 ${
-            darkMode ? 'border-blue-400' : 'border-blue-500'
-          }`}
-          style={{ animationDuration: '10s' }}
-        ></div>
-
-        {/* Main logo with enhanced floating animation */}
-        <img
-          src="/logo.jpeg"
-          alt="FAD Logo"
-          className="relative object-cover w-32 h-32 border-4 border-white rounded-full shadow-2xl animate-floatUpEnhanced dark:border-gray-700"
-          style={{ pointerEvents: 'none' }}
-        />
-      </div>
 
       {/* Header with video and text */}
       <div className="flex flex-col gap-6 mb-8 md:flex-row md:items-center md:justify-between">
@@ -157,8 +131,13 @@ const Dashboard = () => {
       </div>
 
       {/* Stats Grid */}
-      <div className="grid grid-cols-1 gap-6 mb-8 md:grid-cols-2 lg:grid-cols-4">
+      <div
+        className={`grid grid-cols-1 gap-6 mb-8 md:grid-cols-3 ${
+          user!.role === 'super_admin' && 'lg:grid-cols-4'
+        }`}
+      >
         {stats.map((stat, index) => {
+          if (stat.hidden) return null;
           const Icon = stat.icon;
           return (
             <div
@@ -184,7 +163,11 @@ const Dashboard = () => {
       </div>
 
       {/* Recent Activity */}
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
+      <div
+        className={`grid grid-cols-1 gap-8 ${
+          user!.role === 'super_admin' && 'lg:grid-cols-2'
+        }`}
+      >
         {/* Recent Ads Performance */}
         <div className="p-6 transition-colors bg-white border border-gray-100 shadow-sm dark:bg-gray-800 rounded-xl dark:border-gray-700">
           <div className="flex items-center justify-between mb-6">
@@ -220,7 +203,7 @@ const Dashboard = () => {
                     </span>
                   </div>
                   <div>
-                    Revenue:{' '}
+                    Budget:{' '}
                     <span className="font-medium text-gray-900 dark:text-white">
                       Rs {ad.budget || 0}
                     </span>
@@ -244,55 +227,59 @@ const Dashboard = () => {
         </div>
 
         {/* System Status */}
-        <div className="p-6 transition-colors bg-white border border-gray-100 shadow-sm dark:bg-gray-800 rounded-xl dark:border-gray-700">
-          <h2 className="mb-6 text-xl font-semibold text-gray-900 transition-colors dark:text-white">
-            System Status
-          </h2>
-          <div className="space-y-4">
-            <div className="flex items-center justify-between p-3 transition-colors border border-green-200 rounded-lg bg-green-50 dark:bg-green-900/30 dark:border-green-800">
-              <div className="flex items-center space-x-3">
-                <div className="w-3 h-3 bg-green-500 rounded-full animate-pulse"></div>
-                <span className="font-medium text-gray-900 transition-colors dark:text-white">
-                  Mobile App
+        {user!.role === 'super_admin' && (
+          <div className="p-6 transition-colors bg-white border border-gray-100 shadow-sm dark:bg-gray-800 rounded-xl dark:border-gray-700">
+            <h2 className="mb-6 text-xl font-semibold text-gray-900 transition-colors dark:text-white">
+              System Status
+            </h2>
+            <div className="space-y-4">
+              <div className="flex items-center justify-between p-3 transition-colors border border-green-200 rounded-lg bg-green-50 dark:bg-green-900/30 dark:border-green-800">
+                <div className="flex items-center space-x-3">
+                  <div className="w-3 h-3 bg-green-500 rounded-full animate-pulse"></div>
+                  <span className="font-medium text-gray-900 transition-colors dark:text-white">
+                    Mobile App
+                  </span>
+                </div>
+                <span className="text-sm font-medium text-green-600 dark:text-green-400">
+                  Online
                 </span>
               </div>
-              <span className="text-sm font-medium text-green-600 dark:text-green-400">
-                Online
-              </span>
-            </div>
-            <div className="flex items-center justify-between p-3 transition-colors border border-red-200 rounded-lg bg-red-50 dark:bg-red-900/30 dark:border-red-800">
-              <div className="flex items-center space-x-3">
-                <div className="w-3 h-3 bg-red-500 rounded-full"></div>
-                <span className="font-medium text-gray-900 dark:text-gray-100">
-                  Backend API
+              <div className="flex items-center justify-between p-3 transition-colors border border-red-200 rounded-lg bg-red-50 dark:bg-red-900/30 dark:border-red-800">
+                <div className="flex items-center space-x-3">
+                  <div className="w-3 h-3 bg-red-500 rounded-full"></div>
+                  <span className="font-medium text-gray-900 dark:text-gray-100">
+                    Backend API
+                  </span>
+                </div>
+                <span className="text-sm font-medium text-red-600">
+                  Not Made
                 </span>
               </div>
-              <span className="text-sm font-medium text-red-600">Not Made</span>
-            </div>
-            <div className="flex items-center justify-between p-3 transition-colors border border-green-200 rounded-lg bg-green-50 dark:bg-green-900/30 dark:border-green-800">
-              <div className="flex items-center space-x-3">
-                <div className="w-3 h-3 bg-green-500 rounded-full animate-pulse"></div>
-                <span className="font-medium text-gray-900 transition-colors dark:text-white">
-                  Payment System
+              <div className="flex items-center justify-between p-3 transition-colors border border-green-200 rounded-lg bg-green-50 dark:bg-green-900/30 dark:border-green-800">
+                <div className="flex items-center space-x-3">
+                  <div className="w-3 h-3 bg-green-500 rounded-full animate-pulse"></div>
+                  <span className="font-medium text-gray-900 transition-colors dark:text-white">
+                    Payment System
+                  </span>
+                </div>
+                <span className="text-sm font-medium text-green-600 dark:text-green-400">
+                  Online
                 </span>
               </div>
-              <span className="text-sm font-medium text-green-600 dark:text-green-400">
-                Online
-              </span>
-            </div>
-            <div className="flex items-center justify-between p-3 transition-colors border border-yellow-200 rounded-lg bg-yellow-50 dark:bg-yellow-900/30 dark:border-yellow-800">
-              <div className="flex items-center space-x-3">
-                <div className="w-3 h-3 bg-yellow-500 rounded-full animate-pulse"></div>
-                <span className="font-medium text-gray-900 transition-colors dark:text-white">
-                  Database
+              <div className="flex items-center justify-between p-3 transition-colors border border-yellow-200 rounded-lg bg-yellow-50 dark:bg-yellow-900/30 dark:border-yellow-800">
+                <div className="flex items-center space-x-3">
+                  <div className="w-3 h-3 bg-yellow-500 rounded-full animate-pulse"></div>
+                  <span className="font-medium text-gray-900 transition-colors dark:text-white">
+                    Database
+                  </span>
+                </div>
+                <span className="text-sm font-medium text-yellow-600 dark:text-yellow-400">
+                  Maintenance
                 </span>
               </div>
-              <span className="text-sm font-medium text-yellow-600 dark:text-yellow-400">
-                Maintenance
-              </span>
             </div>
           </div>
-        </div>
+        )}
       </div>
 
       {/* Enhanced Animation Styles */}

@@ -340,17 +340,27 @@ export class Database {
     return rows as any[];
   }
 
-  static async getAvailableAds(userId: number, maxAdsPerDay: number) {
+  static async getAvailableAds(userId: number) {
+    const [settingsRows] = await pool.execute(
+      "SELECT daily_ad_limit FROM system_settings LIMIT 1"
+    );
+
+    if ((settingsRows as any[]).length === 0)
+      throw new Error("System settings not found");
+
+    const systemSettings = (settingsRows as any[])[0];
+    const maxAdsPerDay = parseInt(systemSettings.daily_ad_limit, 10);
+
     const [rows] = await pool.execute(
       `SELECT a.*
-     FROM ad_campaigns a
-     LEFT JOIN user_ad_views v
-       ON a.id = v.campaign_id AND v.user_id = ?
-     WHERE v.id IS NULL
-       AND a.status = 'active'
-     ORDER BY a.created_at DESC
-     LIMIT ${maxAdsPerDay};`,
-      [userId]
+       FROM ad_campaigns a
+       LEFT JOIN user_ad_views v
+         ON a.id = v.campaign_id AND v.user_id = ?
+       WHERE v.id IS NULL
+         AND a.status = 'active'
+       ORDER BY a.created_at DESC
+       LIMIT ?;`,
+      [userId, maxAdsPerDay]
     );
 
     return rows as any[];
@@ -422,26 +432,24 @@ export class Database {
   static async updateAd(id: number, data: any) {
     const {
       title,
-      description,
+      facility_name,
       ad_type,
       budget,
       target_views,
-      status,
       content_url,
       file_size,
     } = data;
 
     const [result] = await pool.execute(
       `UPDATE ad_campaigns 
-       SET title = ?, description=?, ad_type = ?, budget = ?, target_views = ?, status = ?, content_url = ?, file_size = ? 
+       SET title = ?, facility_name=?, ad_type = ?, budget = ?, target_views = ?, content_url = ?, file_size = ? 
        WHERE id = ?`,
       [
         title,
-        description,
+        facility_name,
         ad_type,
         budget,
         target_views,
-        status,
         content_url,
         file_size,
         id,
@@ -510,9 +518,16 @@ export class Database {
 
     if ((campaignRows as any[]).length === 0)
       throw new Error("Campaign not found");
-    // const campaign = (campaignRows as any)[0];
 
-    const earnings = 2;
+    const [settingsRows] = await pool.execute(
+      "SELECT cost_per_view FROM system_settings LIMIT 1"
+    );
+
+    if ((settingsRows as any[]).length === 0)
+      throw new Error("System settings not found");
+
+    const systemSettings = (settingsRows as any[])[0];
+    const earnings = parseFloat(systemSettings.cost_per_view);
 
     await pool.execute(
       `INSERT INTO user_ad_views 

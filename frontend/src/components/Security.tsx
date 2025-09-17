@@ -183,9 +183,11 @@ const Security = () => {
           daily_ad_limit: response.daily_ad_limit,
           min_view_duration: response.min_view_duration,
           ip_tracking_enabled:
-            response.ip_tracking_enabled === '1' ? true : false,
+            response.ip_tracking_enabled.toString() === '1' ? true : false,
           multiple_account_detection:
-            response.multiple_account_detection === '1' ? true : false,
+            response.multiple_account_detection.toString() === '1'
+              ? true
+              : false,
         });
       } catch (error) {
         console.error('Error fetching users:', error);
@@ -308,17 +310,7 @@ const Security = () => {
                         Operational
                       </span>
                     </div>
-                    <div className="flex items-center justify-between p-3 rounded-lg bg-green-50 dark:bg-green-900">
-                      <div className="flex items-center space-x-3">
-                        <CheckCircle className="w-5 h-5 text-green-500 dark:text-green-400" />
-                        <span className="font-medium text-gray-900 dark:text-gray-100">
-                          Rate Limiting
-                        </span>
-                      </div>
-                      <span className="text-sm font-medium text-green-600 dark:text-green-400">
-                        Active
-                      </span>
-                    </div>
+
                     <div className="flex items-center justify-between p-3 rounded-lg bg-green-50 dark:bg-green-900">
                       <div className="flex items-center space-x-3">
                         <CheckCircle className="w-5 h-5 text-green-500 dark:text-green-400" />
@@ -643,9 +635,6 @@ const Security = () => {
               </div>
 
               <div className="flex justify-end pt-6 space-x-4 border-t border-gray-200 dark:border-gray-700">
-                <button className="px-4 py-2 text-gray-700 transition-colors border border-gray-300 rounded-lg dark:border-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700">
-                  Reset to Default
-                </button>
                 <button
                   onClick={handleSave}
                   className="px-4 py-2 text-white transition-colors bg-blue-600 rounded-lg hover:bg-blue-700 dark:bg-blue-700 dark:hover:bg-blue-800"

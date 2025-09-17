@@ -2,6 +2,7 @@ import { Upload, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { BiMoney, BiPaperPlane } from 'react-icons/bi';
 import { Ad } from '../../types';
+import { useAuth } from '../../contexts/AuthContext';
 
 type AdFormProps = {
   isOpen: boolean;
@@ -23,6 +24,8 @@ export default function AdForm({
   mode,
 }: AdFormProps) {
   const [paymentMethod, setPaymentMethod] = useState('esewa');
+  const [thumbnailUrl, setThumbnailUrl] = useState<string | null>(null);
+  const { user } = useAuth();
   const [formData, setFormData] = useState<{
     title: string;
     facility_name: string;
@@ -47,16 +50,16 @@ export default function AdForm({
         uploadedFile: null,
         id: initialData.id,
       });
+      setThumbnailUrl(initialData.content_url!);
     }
   }, [initialData]);
 
+  useEffect(() => {
+    if (user!.role === 'super_admin') setPaymentMethod('admin_approved');
+  }, []);
+
   const handleSubmit = () => {
-    if (
-      !formData.title ||
-      !formData.facility_name ||
-      !formData.budget ||
-      !paymentMethod
-    ) {
+    if (!formData.title || !formData.facility_name || !formData.budget) {
       alert('Please fill in all required fields');
       return;
     }
@@ -199,7 +202,9 @@ export default function AdForm({
               onDragOver={handleDragOver}
               onDrop={handleDrop}
               onClick={() => {
-                const fileInput = document.getElementById('fileInput');
+                const fileInput = document.getElementById(
+                  'fileInput'
+                ) as HTMLInputElement;
                 if (fileInput) fileInput.click();
               }}
               className="p-4 text-center transition-all duration-200 border-2 border-gray-300 border-dashed rounded-lg cursor-pointer dark:border-gray-600 sm:p-6 lg:p-8 hover:border-blue-400 dark:hover:border-blue-500 group"
@@ -221,19 +226,70 @@ export default function AdForm({
                       />
                     </svg>
                   </div>
+
                   <p className="mb-1 text-sm font-medium text-green-600 dark:text-green-400 sm:text-base lg:text-lg sm:mb-2">
                     File uploaded successfully!
                   </p>
+
+                  {formData.uploadedFile && (
+                    <div className="mb-2">
+                      {formData.uploadedFile.type.startsWith('image/') ? (
+                        <img
+                          src={URL.createObjectURL(formData.uploadedFile)}
+                          alt="Preview"
+                          className="object-contain w-32 h-20 rounded-md shadow"
+                        />
+                      ) : formData.uploadedFile.type.startsWith('video/') ? (
+                        <video
+                          src={URL.createObjectURL(formData.uploadedFile)}
+                          controls
+                          className="w-32 h-20 rounded-md shadow"
+                        />
+                      ) : null}
+                    </div>
+                  )}
+
                   <p className="px-2 mb-2 text-xs text-gray-600 sm:text-sm dark:text-gray-400">
                     {formData.uploadedFile.name} (
                     {(formData.uploadedFile.size / (1024 * 1024)).toFixed(2)}{' '}
                     MB)
                   </p>
+
                   <button
                     type="button"
                     onClick={(e) => {
                       e.stopPropagation();
                       setFormData({ ...formData, uploadedFile: null });
+                    }}
+                    className="text-xs text-red-600 underline sm:text-sm dark:text-red-400 hover:text-red-800 dark:hover:text-red-300"
+                  >
+                    Remove file
+                  </button>
+                </div>
+              ) : thumbnailUrl ? (
+                <div className="flex flex-col items-center">
+                  {thumbnailUrl.match(/\.(mp4|mov)$/i) ? (
+                    <video
+                      src={import.meta.env.VITE_BACKEND_URL + thumbnailUrl}
+                      controls
+                      className="w-40 mb-3 rounded-lg shadow h-28"
+                    />
+                  ) : (
+                    <img
+                      src={import.meta.env.VITE_BACKEND_URL + thumbnailUrl}
+                      alt="Uploaded preview"
+                      className="object-cover w-40 mb-3 rounded-lg shadow h-28"
+                    />
+                  )}
+                  <p className="mb-2 text-xs text-gray-600 dark:text-gray-400">
+                    Previously uploaded file
+                  </p>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setFormData({ ...formData });
+                      setThumbnailUrl(null);
                     }}
                     className="text-xs text-red-600 underline sm:text-sm dark:text-red-400 hover:text-red-800 dark:hover:text-red-300"
                   >
@@ -252,6 +308,7 @@ export default function AdForm({
                 </div>
               )}
             </div>
+
             <input
               id="fileInput"
               type="file"
@@ -294,35 +351,41 @@ export default function AdForm({
               />
             </div>
           </div>
-          <div>
-            <label className="block mb-3 text-sm font-medium text-gray-700 dark:text-gray-300">
-              Pay Via
-            </label>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
-              <button
-                onClick={() => setPaymentMethod('esewa')}
-                className={`flex items-center justify-center space-x-2 sm:space-x-3 p-3 sm:p-4 border-2 rounded-lg transition-all duration-200 min-h-[56px] sm:min-h-[64px] ${
-                  paymentMethod === 'esewa'
-                    ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300 shadow-md'
-                    : 'border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:border-blue-400 hover:bg-blue-50/50 dark:hover:bg-blue-900/20 hover:shadow-sm'
-                }`}
-              >
-                <BiMoney className="w-5 h-5 text-blue-600 sm:w-6 sm:h-6 dark:text-blue-400" />
-                <span className="text-sm font-medium sm:text-base">Esewa</span>
-              </button>
-              <button
-                onClick={() => setPaymentMethod('khalti')}
-                className={`flex items-center justify-center space-x-2 sm:space-x-3 p-3 sm:p-4 border-2 rounded-lg transition-all duration-200 min-h-[56px] sm:min-h-[64px] ${
-                  paymentMethod === 'khalti'
-                    ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300 shadow-md'
-                    : 'border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:border-blue-400 hover:bg-blue-50/50 dark:hover:bg-blue-900/20 hover:shadow-sm'
-                }`}
-              >
-                <BiPaperPlane className="w-5 h-5 text-blue-600 sm:w-6 sm:h-6 dark:text-blue-400" />
-                <span className="text-sm font-medium sm:text-base">Khalti</span>
-              </button>
+          {user!.role !== 'super_admin' && mode === 'create' && (
+            <div>
+              <label className="block mb-3 text-sm font-medium text-gray-700 dark:text-gray-300">
+                Pay Via
+              </label>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
+                <button
+                  onClick={() => setPaymentMethod('esewa')}
+                  className={`flex items-center justify-center space-x-2 sm:space-x-3 p-3 sm:p-4 border-2 rounded-lg transition-all duration-200 min-h-[56px] sm:min-h-[64px] ${
+                    paymentMethod === 'esewa'
+                      ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300 shadow-md'
+                      : 'border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:border-blue-400 hover:bg-blue-50/50 dark:hover:bg-blue-900/20 hover:shadow-sm'
+                  }`}
+                >
+                  <BiMoney className="w-5 h-5 text-blue-600 sm:w-6 sm:h-6 dark:text-blue-400" />
+                  <span className="text-sm font-medium sm:text-base">
+                    Esewa
+                  </span>
+                </button>
+                <button
+                  onClick={() => setPaymentMethod('khalti')}
+                  className={`flex items-center justify-center space-x-2 sm:space-x-3 p-3 sm:p-4 border-2 rounded-lg transition-all duration-200 min-h-[56px] sm:min-h-[64px] ${
+                    paymentMethod === 'khalti'
+                      ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300 shadow-md'
+                      : 'border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:border-blue-400 hover:bg-blue-50/50 dark:hover:bg-blue-900/20 hover:shadow-sm'
+                  }`}
+                >
+                  <BiPaperPlane className="w-5 h-5 text-blue-600 sm:w-6 sm:h-6 dark:text-blue-400" />
+                  <span className="text-sm font-medium sm:text-base">
+                    Khalti
+                  </span>
+                </button>
+              </div>
             </div>
-          </div>
+          )}
         </div>
         <div className="flex flex-col p-4 space-y-2 border-t border-gray-200 sm:p-6 dark:border-gray-700 sm:flex-row sm:justify-end sm:space-y-0 sm:space-x-4">
           <button

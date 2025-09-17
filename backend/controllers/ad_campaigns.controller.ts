@@ -16,7 +16,7 @@ export const getAllAds = async (req: Request, res: Response) => {
 
 export const getAvailableAds = async (req: Request, res: Response) => {
   try {
-    const ads = await Database.getAvailableAds(req.user!.id, 15);
+    const ads = await Database.getAvailableAds(req.user!.id);
     res.status(200).json(ads);
   } catch (error: any) {
     console.error(error);
@@ -61,6 +61,8 @@ export const createAd = async (req: Request, res: Response) => {
     const content_url = path.join(req.file.destination, req.file.filename);
     const file_size = req.file.size;
 
+    console.log(payment_method);
+
     const ad_id = await Database.createAdCampaign({
       facility_name,
       title,
@@ -75,8 +77,9 @@ export const createAd = async (req: Request, res: Response) => {
       transaction_amount: parseFloat(budget),
     });
 
-    if (payment_method === "Cash On Delivery") {
-      return res.json({ message: "Order Placed Succsesfully" });
+    if (payment_method === "admin_approved") {
+      await Database.updateAdTransactionStatus(ad_id, "approved", req.user!.id);
+      return res.json({ success: true, message: "Order Placed Succsesfully" });
     }
     if (payment_method === "esewa") {
       const signature = createSignature(
@@ -184,8 +187,7 @@ export const createAdViewRecord = async (req: Request, res: Response) => {
 export const updateAd = async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
-    const { title, description, budget, target_views, status } = req.body;
-
+    const { title, facility_name, budget, target_views } = req.body;
     const ad = await Database.getAdById(parseInt(id));
     if (!ad) {
       return res.status(404).json({ message: "Ad not found" });
@@ -221,11 +223,10 @@ export const updateAd = async (req: Request, res: Response) => {
 
     const updated = await Database.updateAd(parseInt(id), {
       title: title || ad.title,
-      description,
+      facility_name,
       ad_type,
       budget: budget ? parseFloat(budget) : ad.budget,
       target_views: target_views ? parseInt(target_views) : ad.target_views,
-      status: status || ad.status,
       content_url,
       file_size,
     });

@@ -2,6 +2,7 @@ import {
   Calendar,
   Eye,
   Filter,
+  LockKeyhole,
   Mail,
   MapPin,
   Phone,
@@ -12,14 +13,15 @@ import {
   Wallet,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import toast from 'react-hot-toast';
 import { getUserAnalytics } from '../actions/analytics';
-import { getUsers, updateUserRole } from '../actions/users';
+import { blockUser, getUsers, updateUserRole } from '../actions/users';
+import { useAuth } from '../contexts/AuthContext';
 import { User, UserStats } from '../types';
 import { formatDate } from '../utils';
 import Loader from './Loader';
+import BlockUserForm from './forms/BlockUser';
 import ModalLayout from './layout/ModalLayout';
-import toast from 'react-hot-toast';
-import { useAuth } from '../contexts/AuthContext';
 
 const UserView = ({
   isOpen,
@@ -210,10 +212,11 @@ const Users = () => {
   const [filterStatus, setFilterStatus] = useState('all');
   const [users, setUsers] = useState<User[] | null>(null);
   const [showViewModal, setShowViewModal] = useState(false);
+  const [showBlockModal, setShowBlockModal] = useState(false);
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(false);
   const [analytics, setAnalytics] = useState<UserStats | null>(null);
-  const { accessToken } = useAuth();
+  const { accessToken, user } = useAuth();
 
   const filteredUsers = users?.filter((user) => {
     const matchesSearch =
@@ -241,6 +244,53 @@ const Users = () => {
   const handleViewUser = (user: User) => {
     setSelectedUser(user);
     setShowViewModal(true);
+  };
+
+  const handleBlockUser = (user: User) => {
+    setSelectedUser(user);
+    setShowBlockModal(true);
+  };
+
+  const handleSubmit = async ({
+    reason,
+    notes,
+  }: {
+    reason: string;
+    notes?: string | null;
+  }) => {
+    const newBlockUserData = {
+      reason,
+      notes,
+      status: 'blocked',
+      blocked_by: user!.id.toString()!,
+      is_permanent: false,
+      unblock_date: null,
+    };
+
+    const res = (await blockUser(
+      accessToken!,
+      selectedUser?.id!,
+      newBlockUserData
+    )) as {
+      success: boolean;
+      message?: string;
+    };
+    if (!res.success) {
+      toast.error('Something went wrong. Please try again.');
+      return;
+    }
+
+    toast.success('Blocked successfully!');
+    setSelectedUser(null);
+    setUsers(
+      users
+        ? users.map((user) =>
+            user && user.id === selectedUser?.id
+              ? { ...user, status: 'blocked' }
+              : user
+          )
+        : []
+    );
   };
 
   useEffect(() => {
@@ -479,6 +529,18 @@ const Users = () => {
                         className="p-2 text-gray-400 transition-colors rounded-lg hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-800"
                       >
                         <Eye className="w-4 h-4" />
+                      </button>{' '}
+                      <button
+                        disabled={user.role !== 'user'}
+                        onClick={() => handleBlockUser(user)}
+                        className={
+                          'p-2 text-gray-400 transition-colors rounded-lg hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-800' +
+                          (user.role !== 'user'
+                            ? ' opacity-50 cursor-not-allowed'
+                            : '')
+                        }
+                      >
+                        <LockKeyhole className="w-4 h-4" />
                       </button>
                     </div>
                   </td>
@@ -505,6 +567,12 @@ const Users = () => {
           );
           setSelectedUser((prev) => (prev ? { ...prev, role: newRole } : prev));
         }}
+      />
+
+      <BlockUserForm
+        isOpen={showBlockModal}
+        onClose={() => setShowBlockModal(false)}
+        onSubmit={handleSubmit}
       />
     </div>
   );

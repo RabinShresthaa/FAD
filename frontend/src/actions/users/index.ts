@@ -47,6 +47,28 @@ export const changeUserStatus = async (token: string, id: number) => {
   }
 };
 
+export const blockUser = async (
+  token: string,
+  id: number,
+  body: {
+    status: string;
+    reason: string;
+    blocked_by: string;
+    is_permanent: boolean;
+    unblock_date: null;
+    notes?: string | null;
+  }
+) => {
+  try {
+    const response = await axiosInstance.patch(`/user/${id}/status`, body, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    return response.data;
+  } catch (error) {
+    throw error;
+  }
+};
+
 export const updateUserRole = async (
   token: string,
   id: number,

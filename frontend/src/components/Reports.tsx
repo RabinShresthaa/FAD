@@ -168,6 +168,17 @@ const Reports = () => {
     }
   };
 
+  const handleDownloadReport = (path: string) => {
+    const url = import.meta.env.VITE_BACKEND_URL + path;
+
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = '';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
   useEffect(() => {
     const fetchAnalytics = async () => {
       try {
@@ -300,7 +311,10 @@ const Reports = () => {
                       </div>
                     </div>
                   </div>
-                  <button className="flex items-center space-x-1 text-sm font-medium text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300">
+                  <button
+                    onClick={() => handleDownloadReport(report.file_path)}
+                    className="flex items-center space-x-1 text-sm font-medium text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300"
+                  >
                     <Download className="w-4 h-4" />
                     <span>Download</span>
                   </button>

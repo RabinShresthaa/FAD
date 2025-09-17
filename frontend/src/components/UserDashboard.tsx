@@ -32,8 +32,9 @@ import { requestPayment } from '../actions/payments';
 import { getMyReferrals } from '../actions/referrals';
 import { getUser } from '../actions/users';
 import { useAuth } from '../contexts/AuthContext';
-import { Referral, User, ViewAdType } from '../types';
+import { Referral, SystemSettings, User, ViewAdType } from '../types';
 import Loader from './Loader';
+import { getSettings } from '../actions/settings';
 
 interface Ad {
   id: string;
@@ -58,6 +59,7 @@ export default function UserDashboard() {
 
   const [userDetails, setUserDetails] = useState<User | null>(null);
   const [loading, setLoading] = useState(false);
+  const [settings, setSettings] = useState<null | SystemSettings>(null);
   const [viewDuration, setViewDuration] = useState(0);
   const [ipAddress, setIpAddress] = useState('');
   const [mediaList, setMediaList] = useState<Ad[] | null>(null);
@@ -137,8 +139,13 @@ export default function UserDashboard() {
           if (!prev) return prev;
           return {
             ...prev,
-            current_balance: (Number(prev.current_balance || 0) + 2).toString(),
-            total_earned: (Number(prev.total_earned || 0) + 2).toString(),
+            current_balance: (
+              Number(prev.current_balance || 0) +
+              Number(settings?.cost_per_view!)
+            ).toString(),
+            total_earned: (
+              Number(prev.total_earned || 0) + Number(settings?.cost_per_view!)
+            ).toString(),
           };
         });
         console.log('ADES earned successfully!');
@@ -383,16 +390,29 @@ export default function UserDashboard() {
   }, []);
 
   useEffect(() => {
+    const fetchSettings = async () => {
+      try {
+        setLoading(true);
+        const response = (await getSettings(accessToken!)) as SystemSettings;
+        setLoading(false);
+        if (!response) return;
+        setSettings(response);
+      } catch (error) {
+        console.error('Error fetching users:', error);
+      }
+    };
+    fetchSettings();
+  }, []);
+
+  console.log(settings);
+
+  useEffect(() => {
     const currentMedia = mediaList && mediaList[currentMediaIndex];
     const isVideo = currentMedia && currentMedia.ad_type === 'video';
 
     if (!isVideo) return;
     const video = videoRef.current;
     if (!video) return;
-
-    // const handleLoadedMetadata = () => {
-    //   setDuration(video.duration);
-    // };
 
     let interval: ReturnType<typeof setInterval>;
 

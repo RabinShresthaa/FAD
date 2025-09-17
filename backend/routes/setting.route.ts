@@ -14,7 +14,7 @@ import { createUploader } from "../middlewares/upload.middleware";
 const express = require("express");
 const router = express.Router();
 
-router.get("/", isAuth, isAdmin, getSettings);
+router.get("/", isAuth, getSettings);
 router.get("/notification", isAuth, isAdmin, getNotification);
 router.patch("/general", isAuth, isAdmin, updateGeneral);
 router.patch(
