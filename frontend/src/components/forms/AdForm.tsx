@@ -6,7 +6,11 @@ import { Ad } from '../../types';
 type AdFormProps = {
   isOpen: boolean;
   onClose: () => void;
-  onSubmit: (adData: Partial<Ad>, uploadedFile?: File) => void;
+  onSubmit: (
+    adData: Partial<Ad>,
+    uploadedFile?: File,
+    payment_method?: string
+  ) => void;
   initialData?: Partial<Ad> | null;
   mode?: 'create' | 'update';
 };
@@ -18,7 +22,7 @@ export default function AdForm({
   initialData,
   mode,
 }: AdFormProps) {
-  const [selectedAdType, setSelectedAdType] = useState('esewa');
+  const [paymentMethod, setPaymentMethod] = useState('esewa');
   const [formData, setFormData] = useState<{
     title: string;
     facility_name: string;
@@ -51,7 +55,7 @@ export default function AdForm({
       !formData.title ||
       !formData.facility_name ||
       !formData.budget ||
-      !selectedAdType
+      !paymentMethod
     ) {
       alert('Please fill in all required fields');
       return;
@@ -67,7 +71,7 @@ export default function AdForm({
       adData.id = initialData.id;
     }
 
-    onSubmit(adData, formData.uploadedFile || undefined);
+    onSubmit(adData, formData.uploadedFile || undefined, paymentMethod);
     handleClose();
   };
 
@@ -79,7 +83,7 @@ export default function AdForm({
       target_views: '',
       uploadedFile: null,
     });
-    setSelectedAdType('');
+    setPaymentMethod('');
     onClose();
   };
 
@@ -296,9 +300,9 @@ export default function AdForm({
             </label>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
               <button
-                onClick={() => setSelectedAdType('esewa')}
+                onClick={() => setPaymentMethod('esewa')}
                 className={`flex items-center justify-center space-x-2 sm:space-x-3 p-3 sm:p-4 border-2 rounded-lg transition-all duration-200 min-h-[56px] sm:min-h-[64px] ${
-                  selectedAdType === 'esewa'
+                  paymentMethod === 'esewa'
                     ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300 shadow-md'
                     : 'border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:border-blue-400 hover:bg-blue-50/50 dark:hover:bg-blue-900/20 hover:shadow-sm'
                 }`}
@@ -307,9 +311,9 @@ export default function AdForm({
                 <span className="text-sm font-medium sm:text-base">Esewa</span>
               </button>
               <button
-                onClick={() => setSelectedAdType('khalti')}
+                onClick={() => setPaymentMethod('khalti')}
                 className={`flex items-center justify-center space-x-2 sm:space-x-3 p-3 sm:p-4 border-2 rounded-lg transition-all duration-200 min-h-[56px] sm:min-h-[64px] ${
-                  selectedAdType === 'khalti'
+                  paymentMethod === 'khalti'
                     ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300 shadow-md'
                     : 'border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:border-blue-400 hover:bg-blue-50/50 dark:hover:bg-blue-900/20 hover:shadow-sm'
                 }`}

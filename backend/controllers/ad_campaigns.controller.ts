@@ -2,6 +2,7 @@ import { Request, Response } from "express";
 import path from "path";
 import { Database } from "../config/db";
 import fs from "fs";
+import createSignature from "../utils";
 
 export const getAllAds = async (req: Request, res: Response) => {
   try {
@@ -25,8 +26,14 @@ export const getAvailableAds = async (req: Request, res: Response) => {
 
 export const createAd = async (req: Request, res: Response) => {
   try {
-    const { facility_name, description, title, budget, target_views } =
-      req.body;
+    const {
+      facility_name,
+      description,
+      title,
+      budget,
+      target_views,
+      payment_method,
+    } = req.body;
 
     if (!req.file) {
       return res
@@ -56,7 +63,6 @@ export const createAd = async (req: Request, res: Response) => {
 
     const ad_id = await Database.createAdCampaign({
       facility_name,
-
       title,
       description,
       ad_type,
@@ -64,16 +70,74 @@ export const createAd = async (req: Request, res: Response) => {
       file_size,
       budget: parseFloat(budget),
       target_views: target_views ? parseInt(target_views) : undefined,
+      payment_method,
+      created_by: req.user!.id,
+      transaction_amount: parseFloat(budget),
     });
 
-    res.status(201).json({
-      success: true,
-      message: "Ad Campaign created successfully",
-      ad_id,
-    });
+    if (payment_method === "Cash On Delivery") {
+      return res.json({ message: "Order Placed Succsesfully" });
+    }
+    if (payment_method === "esewa") {
+      const signature = createSignature(
+        `total_amount=${budget},transaction_uuid=${
+          ad_id + "PDA"
+        },product_code=EPAYTEST`
+      );
+
+      const formData = {
+        amount: budget,
+        failure_url: process.env.FE_URL,
+        product_delivery_charge: "0",
+        product_service_charge: "0",
+        product_code: "EPAYTEST",
+        signature: signature,
+        signed_field_names: "total_amount,transaction_uuid,product_code",
+        success_url: process.env.BE_URL + "/api/webhook/esewa/success",
+        tax_amount: "0",
+        total_amount: budget,
+        transaction_uuid: ad_id + "PDA",
+      };
+      return res.json({
+        success: true,
+        message: "Order Placed Successfully",
+        formData,
+      });
+    }
+
+    if (payment_method === "khalti") {
+      const formData = {
+        return_url: process.env.BE_URL + "/api/webhook/khalti/callback",
+        website_url: process.env.FE_URL,
+        amount: budget * 100, //paisa
+        purchase_order_id: ad_id,
+        purchase_order_name: "test",
+      };
+
+      const fetchResponse = await fetch(
+        "https://a.khalti.com/api/v2/epayment/initiate/",
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Key ${process.env.KHALTI_KEY}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(formData),
+        }
+      );
+
+      const response = await fetchResponse.json();
+      let redirectUrl = response.payment_url;
+      return res.json({
+        success: true,
+        message: "Order Placed Successfully",
+        payment_method: "khalti",
+        redirectUrl,
+      });
+    }
   } catch (error: any) {
     console.error(error);
-    res
+    return res
       .status(500)
       .json({ success: false, message: "Server error", error: error.message });
   }
@@ -186,6 +250,34 @@ export const updateAdStatus = async (req: Request, res: Response) => {
     }
 
     const updated = await Database.updateAdStatus(parseInt(id), status);
+
+    if (!updated) {
+      return res.json({ message: "Ad not found" });
+    }
+
+    res.json({ success: true, message: "Ad status updated successfully" });
+  } catch (error: any) {
+    res.status(500).json({ message: "Server error", error: error.message });
+  }
+};
+
+export const updateAdTransactionStatus = async (
+  req: Request,
+  res: Response
+) => {
+  try {
+    const { id } = req.params;
+    const { status, approved_by } = req.body;
+
+    if (!["approved", "requested", "rejected"].includes(status)) {
+      return res.json({ message: "Invalid status value" });
+    }
+
+    const updated = await Database.updateAdTransactionStatus(
+      parseInt(id),
+      status,
+      approved_by
+    );
 
     if (!updated) {
       return res.json({ message: "Ad not found" });

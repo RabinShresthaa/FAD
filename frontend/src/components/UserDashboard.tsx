@@ -29,11 +29,11 @@ import toast from 'react-hot-toast';
 import { useNavigate } from 'react-router-dom';
 import { createViewAd, getAds } from '../actions/ads';
 import { requestPayment } from '../actions/payments';
+import { getMyReferrals } from '../actions/referrals';
 import { getUser } from '../actions/users';
 import { useAuth } from '../contexts/AuthContext';
 import { Referral, User, ViewAdType } from '../types';
 import Loader from './Loader';
-import { getMyReferrals } from '../actions/referrals';
 
 interface Ad {
   id: string;
@@ -135,7 +135,6 @@ export default function UserDashboard() {
       if (res?.success) {
         setUserDetails((prev) => {
           if (!prev) return prev;
-          console.log(prev.current_balance);
           return {
             ...prev,
             current_balance: (Number(prev.current_balance || 0) + 2).toString(),

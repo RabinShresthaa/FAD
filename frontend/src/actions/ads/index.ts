@@ -1,6 +1,17 @@
 import { ViewAdType } from '../../types';
 import axiosInstance from '../../utils/axios.util';
 
+export const getAdsList = async (token: string) => {
+  try {
+    const response = await axiosInstance.get(`/ads/`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    return response.data;
+  } catch (error) {
+    throw error;
+  }
+};
+
 export const getAds = async (token: string) => {
   try {
     const response = await axiosInstance.get(`/ads/available`, {
@@ -33,7 +44,6 @@ export const createViewAd = async (viewAd: ViewAdType, token: string) => {
         Authorization: `Bearer ${token}`,
       },
     });
-    console.log(response.data);
     return response.data;
   } catch (error) {
     throw error;
@@ -78,7 +88,27 @@ export const updateAdStatus = async (
     throw error;
   }
 };
-
+export const updateAdTransactionStatus = async (
+  id: number,
+  status: string,
+  approved_by: number,
+  token: string
+) => {
+  try {
+    const response = await axiosInstance.patch(
+      `/ads/${id}/transaction-status`,
+      { status, approved_by },
+      {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      }
+    );
+    return response.data;
+  } catch (error) {
+    throw error;
+  }
+};
 export const deleteAds = async (id: number, token: string) => {
   try {
     const response = await axiosInstance.delete(`/ads/` + id, {

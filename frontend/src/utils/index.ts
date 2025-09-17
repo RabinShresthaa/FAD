@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 export const formatTime = (seconds: number) => {
   const mins = Math.floor(seconds / 60);
   const secs = seconds % 60;
@@ -15,4 +16,17 @@ export function formatDate(isoString: string): string {
     minute: '2-digit',
     second: '2-digit',
   });
+}
+
+export function createSignature(message: string): string {
+  try {
+    const secret = '8gBm/:&EnhH.1/q';
+    const hmac = crypto.createHmac('sha256', secret);
+    hmac.update(message, 'utf8');
+    const base64Format = hmac.digest('base64');
+    return base64Format;
+  } catch (error) {
+    console.error('Error generating signature:', error);
+    throw error;
+  }
 }

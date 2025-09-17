@@ -43,7 +43,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     setUser(user);
     setAccessToken(accessToken);
 
-    // Save to cookies (expire in 7 days)
     Cookies.set('accessToken', accessToken, { expires: 7, sameSite: 'Strict' });
     Cookies.set('user', JSON.stringify(user), {
       expires: 7,

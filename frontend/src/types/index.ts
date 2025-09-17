@@ -47,6 +47,11 @@ export interface Ad {
   actual_views: number;
   click_through_rate: string;
   completion_rate: string;
+  approved_by: string;
+  transaction_code: string;
+  transaction_amount: string;
+  transaction_status: string;
+  payment_method: string;
   status: 'active' | 'paused' | 'completed' | 'draft';
   start_date: string | null;
   end_date: string | null;
@@ -185,7 +190,7 @@ export interface NotificationState {
 export interface SystemState {
   backup_frequency: string;
   minimum_withdrawal: number;
-  session_timeout: number;
+  cost_per_view: number;
   referral_bonus: number;
   maintenance_mode: boolean;
 }

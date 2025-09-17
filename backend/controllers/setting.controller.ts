@@ -131,7 +131,7 @@ export const updateSystem = async (req: Request, res: Response) => {
     const {
       backup_frequency,
       minimum_withdrawal,
-      session_timeout,
+      cost_per_view,
       referral_bonus,
       maintenance_mode,
     } = req.body;
@@ -139,13 +139,13 @@ export const updateSystem = async (req: Request, res: Response) => {
     if (
       !backup_frequency ||
       !minimum_withdrawal ||
-      !session_timeout ||
+      !cost_per_view ||
       !referral_bonus
     ) {
       return res.status(400).json({
         success: false,
         message:
-          "All fields ( backup_frequency,minimum_withdrawal,session_timeout,maintenance_mode) are required",
+          "All fields ( backup_frequency,minimum_withdrawal,cost_per_view,maintenance_mode) are required",
       });
     }
 
@@ -153,7 +153,7 @@ export const updateSystem = async (req: Request, res: Response) => {
       {
         backup_frequency,
         minimum_withdrawal,
-        session_timeout,
+        cost_per_view,
         maintenance_mode,
         referral_bonus,
       },

@@ -8,6 +8,7 @@ import {
   getAvailableAds,
   updateAd,
   updateAdStatus,
+  updateAdTransactionStatus,
 } from "../controllers/ad_campaigns.controller";
 import { isAdmin, isAuth } from "../middlewares/auth.middleware";
 import { createUploader } from "../middlewares/upload.middleware";
@@ -31,6 +32,12 @@ router.patch(
   updateAd
 );
 router.patch("/:id/status", isAuth, isAdmin, updateAdStatus);
+router.patch(
+  "/:id/transaction-status",
+  isAuth,
+  isAdmin,
+  updateAdTransactionStatus
+);
 router.delete("/:id", isAuth, isAdmin, deleteAd);
 
 module.exports = router;

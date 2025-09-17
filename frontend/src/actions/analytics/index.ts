@@ -1,6 +1,10 @@
 import axiosInstance from '../../utils/axios.util';
 
-export const getAnalytics = async (timeframe: string, token: string) => {
+export const getAnalytics = async (
+  timeframe: string,
+
+  token: string
+) => {
   try {
     const response = await axiosInstance.get(`/analytics/` + timeframe, {
       headers: { Authorization: `Bearer ${token}` },

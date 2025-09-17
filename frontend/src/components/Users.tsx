@@ -39,7 +39,6 @@ const UserView = ({
 }) => {
   if (!isOpen || !userData) return null;
 
-  // Local role state for dropdown (user/admin/super_admin)
   const [role, setRole] = useState<'user' | 'admin' | 'super_admin'>(
     userData.role as 'user' | 'admin' | 'super_admin'
   );

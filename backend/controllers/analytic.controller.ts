@@ -7,9 +7,20 @@ export const getAnalytics = async (req: Request, res: Response) => {
   };
 
   try {
-    const stats = await Database.getStats(timeframe);
-    const weeklyEngagement = await Database.getWeeklyEngagement();
-    const topAds = await Database.getTopAds(timeframe);
+    const stats = await Database.getStats(
+      timeframe,
+      req.user!.role,
+      req.user!.id
+    );
+    const weeklyEngagement = await Database.getWeeklyEngagement(
+      req.user!.role,
+      req.user!.id
+    );
+    const topAds = await Database.getTopAds(
+      timeframe,
+      req.user!.role,
+      req.user!.id
+    );
     const recentAds = await Database.getRecentAds();
     const revenueBreakdown = await Database.getRevenueBreakdown(timeframe);
 
@@ -73,7 +84,11 @@ export const getReportMetrics = async (req: Request, res: Response) => {
     const { timeframe } = req.params as {
       timeframe: "7d" | "30d" | "90d" | "1yr";
     };
-    const data = await Database.getKeyMetrics(timeframe);
+    const data = await Database.getKeyMetrics(
+      req.user!.role,
+      req.user!.id,
+      timeframe
+    );
     res.json(data);
   } catch (error: any) {
     console.error(error);

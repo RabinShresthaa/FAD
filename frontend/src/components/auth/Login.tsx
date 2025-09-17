@@ -27,7 +27,6 @@ const resetSchema = z.object({
 
 type ResetForm = z.infer<typeof resetSchema>;
 
-// Static words used by the rotating headline
 const ROTATING_WORDS = [
   'Next Level',
   'Next Generation',
@@ -100,7 +99,6 @@ export default function Login() {
   const [searchParams] = useSearchParams();
 
   const ref = searchParams.get('ref');
-  console.log(ref);
 
   const { login } = useAuth();
 
@@ -157,7 +155,6 @@ export default function Login() {
           email: result.user.email,
         });
         toast.success('Login successful!');
-        console.log(result.user.role);
         if (
           result.user.role === 'admin' ||
           result.user.role === 'super_admin'

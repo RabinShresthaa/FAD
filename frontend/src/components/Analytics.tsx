@@ -8,15 +8,15 @@ import {
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { getAnalytics } from '../actions/analytics';
+import { useAuth } from '../contexts/AuthContext';
 import { Analytics as AnalyticsType } from '../types';
 import Loader from './Loader';
-import { useAuth } from '../contexts/AuthContext';
 
 const Analytics = () => {
   const [timeframe, setTimeframe] = useState('7d');
   const [analytics, setAnalytics] = useState<AnalyticsType | null>(null);
   const [loading, setLoading] = useState(false);
-  const { accessToken } = useAuth();
+  const { accessToken, user } = useAuth();
 
   const metrics = [
     {
@@ -110,10 +110,6 @@ const Analytics = () => {
             <option value="90d">Last 90 days</option>
             <option value="1yr">Last year</option>
           </select>
-          <button className="flex items-center px-4 py-2 space-x-2 text-white transition-colors bg-blue-600 rounded-lg hover:bg-blue-700">
-            <Download className="w-4 h-4" />
-            <span>Export</span>
-          </button>
         </div>
       </div>
 
@@ -216,30 +212,35 @@ const Analytics = () => {
       </div>
 
       {/* Revenue Analytics */}
-      <div className="p-6 bg-white border border-gray-100 shadow-sm dark:bg-gray-800 rounded-xl dark:border-gray-700">
-        <div className="flex items-center justify-between mb-6">
-          <h2 className="text-xl font-semibold text-gray-900 dark:text-gray-100">
-            Revenue Breakdown
-          </h2>
-          <div className="flex items-center space-x-2 text-sm text-gray-600 dark:text-gray-300">
-            <Calendar className="w-4 h-4" />
-            <span>Last 30 days</span>
+      {user!.role === 'super_admin' && (
+        <div className="p-6 bg-white border border-gray-100 shadow-sm dark:bg-gray-800 rounded-xl dark:border-gray-700">
+          <div className="flex items-center justify-between mb-6">
+            <h2 className="text-xl font-semibold text-gray-900 dark:text-gray-100">
+              Revenue Breakdown
+            </h2>
+            <div className="flex items-center space-x-2 text-sm text-gray-600 dark:text-gray-300">
+              <Calendar className="w-4 h-4" />
+              <span>Last 30 days</span>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
+            {revenueBreakdown.map((stat, idx) => (
+              <div
+                key={idx}
+                className={`p-6 text-center rounded-lg ${stat.bg}`}
+              >
+                <div className={`mb-2 text-2xl font-bold ${stat.text}`}>
+                  Rs {stat.value.toLocaleString('en-IN')}
+                </div>
+                <div className="text-sm text-gray-600 dark:text-gray-300">
+                  {stat.label}
+                </div>
+              </div>
+            ))}
           </div>
         </div>
-
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
-          {revenueBreakdown.map((stat, idx) => (
-            <div key={idx} className={`p-6 text-center rounded-lg ${stat.bg}`}>
-              <div className={`mb-2 text-2xl font-bold ${stat.text}`}>
-                Rs {stat.value.toLocaleString('en-IN')}
-              </div>
-              <div className="text-sm text-gray-600 dark:text-gray-300">
-                {stat.label}
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
+      )}
     </div>
   );
 };

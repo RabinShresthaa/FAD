@@ -72,16 +72,26 @@ CREATE TABLE ad_campaigns (
     start_date DATE,
     end_date DATE,
     created_by INT,
+    
+    -- transaction-related columns merged here
+    payment_method VARCHAR(20) CHECK (payment_method IN ('esewa', 'khalti')),
+    transaction_amount DECIMAL(10, 2),
+    transaction_status VARCHAR(20) DEFAULT 'pending' CHECK (transaction_status IN ('pending', 'requested', 'approved', 'rejected')),
+    transaction_code VARCHAR(100) UNIQUE DEFAULT NULL,
+    approved_by INT DEFAULT NULL,
+
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     
     FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL,
+    FOREIGN KEY (approved_by) REFERENCES users(id) ON DELETE SET NULL,
     
     INDEX idx_status (status),
     INDEX idx_ad_type (ad_type),
     INDEX idx_start_date (start_date),
     INDEX idx_end_date (end_date)
 );
+
 
 -- ===================================================
 -- 5. USER AD VIEWS TABLE
@@ -293,22 +303,23 @@ INSERT INTO system_settings (
 CREATE TABLE reports (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
     report_name VARCHAR(200) NOT NULL,
-    report_type ENUM('overview', 'revenue', 'user_activity', 'ad_performance', 'financial') NOT NULL,
+    report_type VARCHAR(50) NOT NULL,          
     file_path VARCHAR(1000),
     file_size BIGINT,
-    status ENUM('generating', 'completed', 'failed') DEFAULT 'generating',
+    status VARCHAR(20) DEFAULT 'generating',   
     date_range_start DATE,
     date_range_end DATE,
     generated_by INT NOT NULL,
     generated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    
+
     FOREIGN KEY (generated_by) REFERENCES users(id) ON DELETE CASCADE,
-    
+
     INDEX idx_report_type (report_type),
     INDEX idx_status (status),
     INDEX idx_generated_by (generated_by),
     INDEX idx_generated_at (generated_at)
 );
+
 
 
 CREATE TABLE notification_preferences (
@@ -348,7 +359,6 @@ INSERT INTO notification_preferences (
     TRUE,
     FALSE
 );
-
 
 
 

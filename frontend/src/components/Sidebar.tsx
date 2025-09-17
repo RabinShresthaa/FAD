@@ -20,6 +20,7 @@ interface SidebarProps {
 
 const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab }) => {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const { logout } = useAuth();
 
   const menuItems = [
@@ -78,7 +79,6 @@ const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab }) => {
             alt="FAD Logo"
             className="object-contain w-auto h-24 transition-transform duration-300 animate-floatUp hover:scale-105"
             onError={(e) => {
-              // Fallback if logo doesn't load
               (e.target as HTMLImageElement).style.display = 'none';
               (e.target as HTMLImageElement).parentElement!.innerHTML = `
                 <div class="h-24 w-24 bg-gradient-to-br from-blue-500 to-blue-700 rounded-xl flex items-center justify-center">
@@ -99,6 +99,15 @@ const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab }) => {
       <nav className="flex-1 p-4 overflow-y-auto">
         <ul className="space-y-1">
           {menuItems.map((item, index) => {
+            if (
+              user?.role !== 'super_admin' &&
+              (item.label === 'Users' ||
+                item.label === 'Payments' ||
+                item.label === 'Security')
+            ) {
+              return null;
+            }
+
             const Icon = item.icon;
             const isActive = activeTab === item.id;
 

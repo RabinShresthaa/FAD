@@ -17,7 +17,7 @@ export default function System({ systemSettings }: SystemProps) {
   const [config, setConfig] = useState<SystemState>({
     backup_frequency: systemSettings.backup_frequency || 'daily',
     minimum_withdrawal: Number(systemSettings.minimum_withdrawal) || 1000,
-    session_timeout: Number(systemSettings.session_timeout) || 30,
+    cost_per_view: Number(systemSettings.cost_per_view) || 30,
     referral_bonus: Number(systemSettings.referral_bonus) || 10,
     maintenance_mode:
       Number(systemSettings.maintenance_mode) === 1 ? true : false,
@@ -116,18 +116,16 @@ export default function System({ systemSettings }: SystemProps) {
 
         <div>
           <label className="block mb-2 text-sm font-medium text-gray-700 dark:text-gray-300">
-            Session Timeout
+            Cost Per View
           </label>
           <input
             type="number"
-            name="session_timeout"
-            value={config.session_timeout}
+            name="cost_per_view"
+            value={config.cost_per_view}
             onChange={handleInputChange}
             className="w-full px-3 py-2 text-gray-900 bg-white border border-gray-300 rounded-lg dark:border-gray-600 focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-700 dark:text-gray-100"
           />
-          <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-            Minutes
-          </p>
+          <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">ADES</p>
         </div>
       </div>
 

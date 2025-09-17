@@ -13,7 +13,12 @@ import { getReportAnalytics, getReports } from '../actions/analytics';
 import { useAuth } from '../contexts/AuthContext';
 import { KeyMetrics, Report } from '../types';
 import Loader from './Loader';
-import { generateReport } from '../actions/reports';
+import {
+  generateAdsReport,
+  generateFinanceReport,
+  generateReport,
+  generateUserReport,
+} from '../actions/reports';
 import { formatDate } from '../utils';
 
 const defaultKeyMetrics: KeyMetrics = {
@@ -72,7 +77,82 @@ const Reports = () => {
   const handleGenerateReport = async () => {
     try {
       setLoading(true);
-      const res = (await generateReport(accessToken!, analytics)) as {
+      const res = (await generateReport(accessToken!, timeframe)) as {
+        success: boolean;
+        report: { file_path: string };
+      };
+      if (res.success) {
+        window.open(
+          import.meta.env.VITE_BACKEND_URL + res.report.file_path,
+          '_blank'
+        );
+      }
+      setLoading(false);
+    } catch (error) {
+      console.error('Error generating report:', error);
+    }
+  };
+  const handleGenerate30DReport = async () => {
+    try {
+      setLoading(true);
+      const res = (await generateReport(accessToken!, '7d')) as {
+        success: boolean;
+        report: { file_path: string };
+      };
+      if (res.success) {
+        window.open(
+          import.meta.env.VITE_BACKEND_URL + res.report.file_path,
+          '_blank'
+        );
+      }
+      setLoading(false);
+    } catch (error) {
+      console.error('Error generating report:', error);
+    }
+  };
+
+  const handleGenerateUserReport = async () => {
+    try {
+      setLoading(true);
+      const res = (await generateUserReport(accessToken!)) as {
+        success: boolean;
+        report: { file_path: string };
+      };
+      if (res.success) {
+        window.open(
+          import.meta.env.VITE_BACKEND_URL + res.report.file_path,
+          '_blank'
+        );
+      }
+      setLoading(false);
+    } catch (error) {
+      console.error('Error generating report:', error);
+    }
+  };
+
+  const handleGenerateFinanceReport = async () => {
+    try {
+      setLoading(true);
+      const res = (await generateFinanceReport(accessToken!, timeframe)) as {
+        success: boolean;
+        report: { file_path: string };
+      };
+      if (res.success) {
+        window.open(
+          import.meta.env.VITE_BACKEND_URL + res.report.file_path,
+          '_blank'
+        );
+      }
+      setLoading(false);
+    } catch (error) {
+      console.error('Error generating report:', error);
+    }
+  };
+
+  const handleGenerateAdsReport = async () => {
+    try {
+      setLoading(true);
+      const res = (await generateAdsReport(accessToken!, timeframe)) as {
         success: boolean;
         report: { file_path: string };
       };
@@ -238,7 +318,10 @@ const Reports = () => {
             Quick Export Options
           </h2>
           <div className="space-y-4">
-            <button className="flex items-center justify-between w-full p-4 transition-colors border border-gray-200 rounded-lg dark:border-gray-700 hover:bg-blue-50 dark:hover:bg-blue-900 hover:border-blue-300 dark:hover:border-blue-600">
+            <button
+              onClick={handleGenerate30DReport}
+              className="flex items-center justify-between w-full p-4 transition-colors border border-gray-200 rounded-lg dark:border-gray-700 hover:bg-blue-50 dark:hover:bg-blue-900 hover:border-blue-300 dark:hover:border-blue-600"
+            >
               <div className="flex items-center space-x-3">
                 <TrendingUp className="w-5 h-5 text-blue-600 dark:text-blue-300" />
                 <div className="text-left">
@@ -253,7 +336,10 @@ const Reports = () => {
               <Download className="w-4 h-4 text-gray-400 dark:text-gray-500" />
             </button>
 
-            <button className="flex items-center justify-between w-full p-4 transition-colors border border-gray-200 rounded-lg dark:border-gray-700 hover:bg-green-50 dark:hover:bg-green-900 hover:border-green-300 dark:hover:border-green-600">
+            <button
+              onClick={handleGenerateFinanceReport}
+              className="flex items-center justify-between w-full p-4 transition-colors border border-gray-200 rounded-lg dark:border-gray-700 hover:bg-green-50 dark:hover:bg-green-900 hover:border-green-300 dark:hover:border-green-600"
+            >
               <div className="flex items-center space-x-3">
                 <DollarSign className="w-5 h-5 text-green-600 dark:text-green-300" />
                 <div className="text-left">
@@ -268,7 +354,10 @@ const Reports = () => {
               <Download className="w-4 h-4 text-gray-400 dark:text-gray-500" />
             </button>
 
-            <button className="flex items-center justify-between w-full p-4 transition-colors border border-gray-200 rounded-lg dark:border-gray-700 hover:bg-purple-50 dark:hover:bg-purple-900 hover:border-purple-300 dark:hover:border-purple-600">
+            <button
+              onClick={handleGenerateUserReport}
+              className="flex items-center justify-between w-full p-4 transition-colors border border-gray-200 rounded-lg dark:border-gray-700 hover:bg-purple-50 dark:hover:bg-purple-900 hover:border-purple-300 dark:hover:border-purple-600"
+            >
               <div className="flex items-center space-x-3">
                 <Users className="w-5 h-5 text-purple-600 dark:text-purple-300" />
                 <div className="text-left">
@@ -283,7 +372,10 @@ const Reports = () => {
               <Download className="w-4 h-4 text-gray-400 dark:text-gray-500" />
             </button>
 
-            <button className="flex items-center justify-between w-full p-4 transition-colors border border-gray-200 rounded-lg dark:border-gray-700 hover:bg-orange-50 dark:hover:bg-orange-900 hover:border-orange-300 dark:hover:border-orange-600">
+            <button
+              onClick={handleGenerateAdsReport}
+              className="flex items-center justify-between w-full p-4 transition-colors border border-gray-200 rounded-lg dark:border-gray-700 hover:bg-orange-50 dark:hover:bg-orange-900 hover:border-orange-300 dark:hover:border-orange-600"
+            >
               <div className="flex items-center space-x-3">
                 <Eye className="w-5 h-5 text-orange-600 dark:text-orange-300" />
                 <div className="text-left">

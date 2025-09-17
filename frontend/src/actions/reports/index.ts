@@ -1,21 +1,60 @@
 import axiosInstance from '../../utils/axios.util';
 
-export const generateReport = async (token: string, data: any) => {
+export const generateReport = async (token: string, timeframe: string) => {
   try {
     const response = await axiosInstance.post(
       `/report`,
       {
-        reportType: 'overview',
-        dateRange: {
-          start: '2025-09-01',
-          end: '2025-09-11',
-        },
-        params: {
-          timeframe: '7d',
-          filter: 'all',
-        },
-        data,
+        timeframe,
       },
+      {
+        headers: { Authorization: `Bearer ${token}` },
+      }
+    );
+    return response.data;
+  } catch (error) {
+    throw error;
+  }
+};
+
+export const generateUserReport = async (token: string) => {
+  try {
+    const response = await axiosInstance.post(
+      `/report/users`,
+      {},
+      {
+        headers: { Authorization: `Bearer ${token}` },
+      }
+    );
+    return response.data;
+  } catch (error) {
+    throw error;
+  }
+};
+
+export const generateFinanceReport = async (
+  token: string,
+  timeframe: string
+) => {
+  try {
+    const response = await axiosInstance.post(
+      `/report/finance`,
+      { timeframe },
+      {
+        headers: { Authorization: `Bearer ${token}` },
+      }
+    );
+    return response.data;
+  } catch (error) {
+    throw error;
+  }
+};
+
+export const generateAdsReport = async (token: string, timeframe: string) => {
+  try {
+    const response = await axiosInstance.post(
+      `/report/ads`,
+      { timeframe },
       {
         headers: { Authorization: `Bearer ${token}` },
       }

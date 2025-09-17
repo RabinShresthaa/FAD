@@ -1,7 +1,9 @@
 import {
+  Check,
   Edit,
   Eye,
   Filter,
+  Hourglass,
   Image,
   Pause,
   Play,
@@ -9,20 +11,22 @@ import {
   Search,
   Trash2,
   Video,
+  X,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import {
   createAds,
   deleteAds,
-  getAds,
+  getAdsList,
   updateAds,
   updateAdStatus,
+  updateAdTransactionStatus,
 } from '../actions/ads';
+import { useAuth } from '../contexts/AuthContext';
 import { Ad } from '../types';
 import AdForm from './forms/AdForm';
 import ModalLayout from './layout/ModalLayout';
-import { useAuth } from '../contexts/AuthContext';
 
 const AdView = ({
   isOpen,
@@ -233,6 +237,8 @@ const ManageAds = () => {
 
   const [ads, setAds] = useState<Partial<Ad>[] | null>(null);
 
+  const { user } = useAuth();
+
   const { accessToken } = useAuth();
 
   const filteredAds = ads?.filter((ad) => {
@@ -269,6 +275,42 @@ const ManageAds = () => {
     );
   };
 
+  const handleToggleTransactionStatus = async (
+    id: number,
+    status: string,
+    approved_by: number
+  ) => {
+    if (!ads) return [];
+
+    setAds(
+      ads.map((ad) => {
+        if (ad.id === id) {
+          return {
+            ...ad,
+            transaction_status: status,
+            approved_by: approved_by.toString(),
+          };
+        }
+        return ad;
+      })
+    );
+
+    const res = (await updateAdTransactionStatus(
+      id,
+      status,
+      approved_by,
+      accessToken!
+    )) as {
+      success: boolean;
+      message?: string;
+    };
+    if (!res.success) {
+      toast.error('Something went wrong. Please try again.');
+      return;
+    }
+    toast.success('Ad status updated successfully!');
+  };
+
   const getStatusColor = (status: string) => {
     switch (status) {
       case 'active':
@@ -282,7 +324,32 @@ const ManageAds = () => {
     }
   };
 
-  const handleCreateAd = async (adData: Partial<Ad>, uploadedFile?: File) => {
+  const makePaymentViaEsewa = (formData: any) => {
+    var path = 'https://rc-epay.esewa.com.np/api/epay/main/v2/form';
+    var form = document.createElement('form');
+    form.setAttribute('method', 'POST');
+    form.setAttribute('action', path);
+
+    for (var key in formData) {
+      var hiddenField = document.createElement('input');
+      hiddenField.setAttribute('type', 'hidden');
+      hiddenField.setAttribute('name', key);
+      hiddenField.setAttribute('value', formData[key]);
+      form.appendChild(hiddenField);
+    }
+
+    document.body.appendChild(form);
+    form.submit();
+  };
+
+  const makePaymentViaKhalti = (redirectUrl: any) =>
+    (window.location.href = redirectUrl);
+
+  const handleCreateAd = async (
+    adData: Partial<Ad>,
+    uploadedFile?: File,
+    payment_method?: string
+  ) => {
     const newAd: Partial<Ad> = {
       title: adData.title,
       ad_type: adData.ad_type as 'image' | 'video' | undefined,
@@ -301,17 +368,24 @@ const ManageAds = () => {
 
     formData.append('ad_type', adData.ad_type!);
     formData.append('budget', adData.budget!);
+    formData.append('payment_method', payment_method!);
 
     formData.append('target_views', adData.target_views!);
     if (uploadedFile) formData.append('file', uploadedFile);
     const res = (await createAds(formData, accessToken!)) as {
       success: boolean;
       message?: string;
+      formData?: any;
+      redirectUrl?: any;
     };
     if (!res.success) {
       toast.error('Something went wrong. Please try again.');
       return;
     }
+
+    if (payment_method === 'esewa') makePaymentViaEsewa(res.formData);
+    if (payment_method === 'khalti') makePaymentViaKhalti(res.redirectUrl);
+
     toast.success('Ad created successfully!');
     setAds([...(ads ?? []), newAd]);
   };
@@ -379,7 +453,7 @@ const ManageAds = () => {
 
   useEffect(() => {
     const fetchAds = async () => {
-      const res = (await getAds(accessToken!)) as Partial<Ad>[];
+      const res = (await getAdsList(accessToken!)) as Partial<Ad>[];
       if (!res) {
         toast.error('Something went wrong. Please try again.');
         return;
@@ -514,12 +588,15 @@ const ManageAds = () => {
                   onClick={() => handleToggleStatus(ad.id!)}
                   className="p-2 text-gray-400 transition-colors rounded-lg hover:text-yellow-600 hover:bg-yellow-50 dark:hover:bg-yellow-800"
                 >
-                  {ad.status === 'active' ? (
+                  {ad?.transaction_status?.toLowerCase() === 'requested' ? (
+                    <>abc</>
+                  ) : ad?.status === 'active' ? (
                     <Pause className="w-4 h-4" />
                   ) : (
                     <Play className="w-4 h-4" />
                   )}
                 </button>
+
                 <button
                   onClick={() => handleDeleteAd(ad.id!)}
                   className="p-2 text-gray-400 transition-colors rounded-lg hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-800"
@@ -624,16 +701,97 @@ const ManageAds = () => {
                       >
                         <Edit className="w-4 h-4" />
                       </button>
-                      <button
-                        onClick={() => handleToggleStatus(ad.id!)}
-                        className="p-2 text-gray-400 transition-colors rounded-lg hover:text-yellow-600 hover:bg-yellow-50 dark:hover:bg-yellow-800"
-                      >
-                        {ad.status === 'active' ? (
-                          <Pause className="w-4 h-4" />
+                      <div className="flex space-x-2">
+                        {user!.role === 'super_admin' ? (
+                          <>
+                            {/* Transaction Buttons */}
+                            {ad?.transaction_status?.toLowerCase() ===
+                              'requested' && (
+                              <div className="flex space-x-1">
+                                <button
+                                  onClick={() =>
+                                    handleToggleTransactionStatus(
+                                      ad.id!,
+                                      'approved',
+                                      user!.id
+                                    )
+                                  }
+                                  className="p-2 text-green-500 rounded-lg hover:bg-green-50 dark:hover:bg-green-800"
+                                >
+                                  <Check className="w-4 h-4" />
+                                </button>
+
+                                <button
+                                  onClick={() =>
+                                    handleToggleTransactionStatus(
+                                      ad.id!,
+                                      'rejected',
+                                      user!.id
+                                    )
+                                  }
+                                  className="p-2 text-red-500 rounded-lg hover:bg-red-50 dark:hover:bg-red-800"
+                                >
+                                  <X className="w-4 h-4" />
+                                </button>
+                              </div>
+                            )}
+
+                            {/* Play/Pause Button */}
+                            {ad?.transaction_status?.toLowerCase() !==
+                              'requested' && (
+                              <button
+                                onClick={() => handleToggleStatus(ad.id!)}
+                                className="p-2 text-gray-400 transition-colors rounded-lg hover:text-yellow-600 hover:bg-yellow-50 dark:hover:bg-yellow-800"
+                              >
+                                {ad?.status === 'active' ? (
+                                  <Pause className="w-4 h-4" />
+                                ) : (
+                                  <Play className="w-4 h-4" />
+                                )}
+                              </button>
+                            )}
+                          </>
                         ) : (
-                          <Play className="w-4 h-4" />
+                          <>
+                            {ad?.transaction_status?.toLowerCase() ===
+                              'approved' && (
+                              <button
+                                onClick={() => handleToggleStatus(ad.id!)}
+                                className="p-2 text-gray-400 transition-colors rounded-lg hover:text-yellow-600 hover:bg-yellow-50 dark:hover:bg-yellow-800"
+                              >
+                                {ad?.status === 'active' ? (
+                                  <Pause className="w-4 h-4" />
+                                ) : (
+                                  <Play className="w-4 h-4" />
+                                )}
+                              </button>
+                            )}
+
+                            {ad?.transaction_status?.toLowerCase() ===
+                              'rejected' && (
+                              <button
+                                disabled
+                                className="p-2 text-red-500 rounded-lg cursor-not-allowed"
+                                title="Rejected"
+                              >
+                                <X className="w-4 h-4" />
+                              </button>
+                            )}
+
+                            {ad?.transaction_status?.toLowerCase() ===
+                              'requested' && (
+                              <button
+                                disabled
+                                className="p-2 text-gray-400 rounded-lg cursor-not-allowed"
+                                title="Pending approval"
+                              >
+                                <Hourglass className="w-4 h-4" />
+                              </button>
+                            )}
+                          </>
                         )}
-                      </button>
+                      </div>
+
                       <button
                         onClick={() => handleDeleteAd(ad.id!)}
                         className="p-2 text-gray-400 transition-colors rounded-lg hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-800"

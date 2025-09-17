@@ -144,6 +144,15 @@ export class Database {
     return { rows: rows as any[], total };
   }
 
+  static async getAllUsersNoFilter() {
+    const [rows] = await pool.execute(
+      `SELECT * FROM users ORDER BY created_at DESC`
+    );
+    const total = (rows as any[]).length;
+
+    return { rows: rows as any[], total };
+  }
+
   static async getBlockedUsers({
     page,
     limit,
@@ -314,21 +323,20 @@ export class Database {
     }
   }
   static async getAllAds(role: string, userId: number) {
-    let sql = `
-    SELECT a.* 
-    FROM ad_campaigns a
-  `;
-    let params: any[] = [];
+    let sql = `SELECT a.* FROM ad_campaigns a`;
+    const params: any[] = [];
 
     if (role === "admin") {
-      sql += ` WHERE a.created_by = ?`;
-      params.push(userId);
+      sql += ` WHERE a.created_by = ? AND a.transaction_status <> ?`;
+      params.push(userId, "pending");
+    } else if (role === "super_admin") {
+      sql += ` WHERE a.transaction_status <> ?`;
+      params.push("pending");
     }
 
     sql += ` ORDER BY a.created_at DESC`;
 
     const [rows] = await pool.execute(sql, params);
-
     return rows as any[];
   }
 
@@ -368,6 +376,8 @@ export class Database {
     start_date?: string;
     end_date?: string;
     created_by?: number;
+    payment_method?: string;
+    transaction_amount?: number;
   }) {
     const {
       facility_name,
@@ -381,12 +391,14 @@ export class Database {
       start_date,
       end_date,
       created_by,
+      payment_method,
+      transaction_amount,
     } = data;
 
     const [result] = await pool.execute(
       `INSERT INTO ad_campaigns
-      (facility_name, title, description, ad_type, content_url, file_size, budget, target_views, status, start_date, end_date, created_by) 
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'draft', ?, ?, ?)`,
+      (facility_name, title, description, ad_type, content_url, file_size, budget, target_views, status, start_date, end_date, created_by,payment_method,transaction_amount) 
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'draft', ?, ?, ?,?,?)`,
       [
         facility_name,
         title,
@@ -399,6 +411,8 @@ export class Database {
         start_date || null,
         end_date || null,
         created_by || null,
+        payment_method || null,
+        transaction_amount,
       ]
     );
 
@@ -442,6 +456,21 @@ export class Database {
       `UPDATE ad_campaigns SET status = ? WHERE id = ?`,
       [status, id]
     );
+    return (result as any).affectedRows > 0;
+  }
+
+  static async updateAdTransactionStatus(
+    id: number,
+    status: string,
+    approvedBy: number
+  ) {
+    const [result] = await pool.execute(
+      `UPDATE ad_campaigns 
+     SET transaction_status = ?, approved_by = ? 
+     WHERE id = ?`,
+      [status, approvedBy, id]
+    );
+
     return (result as any).affectedRows > 0;
   }
 
@@ -585,7 +614,11 @@ export class Database {
     };
   }
 
-  static async getStats(timeframe: "7d" | "30d" | "90d" | "1yr") {
+  static async getStats(
+    timeframe: "7d" | "30d" | "90d" | "1yr",
+    role: string,
+    userId: number
+  ) {
     const daysMap: Record<string, number> = {
       "7d": 7,
       "30d": 30,
@@ -594,33 +627,48 @@ export class Database {
     };
     const days = daysMap[timeframe] || 7;
 
+    const adFilter = role === "admin" ? " AND a.created_by = ?" : "";
+    const adParams = role === "admin" ? [userId] : [];
+
     const [views] = await pool.execute(
-      `SELECT COUNT(*) AS total_views 
-     FROM user_ad_views
-     WHERE view_date >= DATE_SUB(CURDATE(), INTERVAL ? DAY)`,
-      [days]
+      `
+      SELECT COUNT(*) AS total_views
+      FROM user_ad_views uv
+      JOIN ad_campaigns a ON uv.campaign_id = a.id
+      WHERE uv.view_date >= DATE_SUB(CURDATE(), INTERVAL ? DAY)
+      ${adFilter}
+    `,
+      [days, ...adParams]
     );
 
     const [users] = await pool.execute(
-      `SELECT COUNT(*) AS active_users 
-     FROM users 
-     WHERE status='active' 
-       AND created_at >= DATE_SUB(CURDATE(), INTERVAL ? DAY)`,
+      `
+      SELECT COUNT(*) AS active_users
+      FROM users
+      WHERE status='active' 
+        AND created_at >= DATE_SUB(CURDATE(), INTERVAL ? DAY)
+    `,
       [days]
     );
 
     const [revenue] = await pool.execute(
-      `SELECT SUM(spent_amount) AS revenue 
-     FROM ad_campaigns
-     WHERE created_at >= DATE_SUB(CURDATE(), INTERVAL ? DAY)`,
-      [days]
+      `
+      SELECT SUM(spent_amount) AS revenue
+      FROM ad_campaigns a
+      WHERE a.created_at >= DATE_SUB(CURDATE(), INTERVAL ? DAY)
+      ${adFilter}
+    `,
+      [days, ...adParams]
     );
 
     const [ctr] = await pool.execute(
-      `SELECT AVG(click_through_rate) AS avg_ctr 
-     FROM ad_campaigns
-     WHERE created_at >= DATE_SUB(CURDATE(), INTERVAL ? DAY)`,
-      [days]
+      `
+      SELECT AVG(click_through_rate) AS avg_ctr
+      FROM ad_campaigns a
+      WHERE a.created_at >= DATE_SUB(CURDATE(), INTERVAL ? DAY)
+      ${adFilter}
+    `,
+      [days, ...adParams]
     );
 
     return {
@@ -631,16 +679,24 @@ export class Database {
     };
   }
 
-  static async getWeeklyEngagement() {
+  static async getWeeklyEngagement(role: string, userId: number) {
+    const adFilter = role === "admin" ? " AND a.created_by = ?" : "";
+    const params = role === "admin" ? [userId] : [];
+
     const [rows] = await pool.execute(
-      `SELECT 
-        DATE(view_date) AS date, 
+      `
+      SELECT 
+        DATE(uv.view_date) AS date, 
         COUNT(*) AS total_views, 
-        COUNT(DISTINCT user_id) AS active_users 
-     FROM user_ad_views 
-     WHERE view_date >= DATE_SUB(CURDATE(), INTERVAL 6 DAY) 
-     GROUP BY DATE(view_date) 
-     ORDER BY date;`
+        COUNT(DISTINCT uv.user_id) AS active_users
+      FROM user_ad_views uv
+      JOIN ad_campaigns a ON uv.campaign_id = a.id
+      WHERE uv.view_date >= DATE_SUB(CURDATE(), INTERVAL 6 DAY)
+        ${adFilter}
+      GROUP BY DATE(uv.view_date)
+      ORDER BY date;
+    `,
+      params
     );
 
     const dataMap = new Map(
@@ -671,7 +727,11 @@ export class Database {
     return result;
   }
 
-  static async getTopAds(timeframe: "7d" | "30d" | "90d" | "1yr") {
+  static async getTopAds(
+    timeframe: "7d" | "30d" | "90d" | "1yr",
+    role: string,
+    userId: number
+  ) {
     const daysMap: Record<string, number> = {
       "7d": 7,
       "30d": 30,
@@ -680,19 +740,26 @@ export class Database {
     };
     const days = daysMap[timeframe] || 7;
 
-    const [rows] = await pool.execute(
-      `SELECT 
-       title,
-       actual_views AS views,
-       click_through_rate AS ctr,
-       spent_amount AS revenue
-     FROM ad_campaigns
-     WHERE start_date >= DATE_SUB(CURDATE(), INTERVAL ? DAY)
-     ORDER BY spent_amount DESC
-     LIMIT 5`,
-      [days]
-    );
+    let sql = `
+    SELECT 
+      title,
+      actual_views AS views,
+      click_through_rate AS ctr,
+      spent_amount AS revenue
+    FROM ad_campaigns
+    WHERE start_date >= DATE_SUB(CURDATE(), INTERVAL ? DAY)
+      AND transaction_status <> 'pending'
+  `;
+    const params: any[] = [days];
 
+    if (role === "admin") {
+      sql += " AND created_by = ?";
+      params.push(userId);
+    }
+
+    sql += " ORDER BY spent_amount DESC LIMIT 5";
+
+    const [rows] = await pool.execute(sql, params);
     return rows as any[];
   }
 
@@ -903,7 +970,11 @@ export class Database {
     return result;
   }
 
-  static async getKeyMetrics(timeframe: string = "7d") {
+  static async getKeyMetrics(
+    role: string,
+    userId: number,
+    timeframe: string = "7d"
+  ) {
     let dateCondition = "WHERE 1=1";
 
     switch (timeframe) {
@@ -923,6 +994,10 @@ export class Database {
         dateCondition = `WHERE view_date >= DATE_SUB(CURDATE(), INTERVAL 7 DAY)`;
     }
 
+    // Admin filter for ads
+    const adFilter = role === "admin" ? `AND created_by = ${userId}` : "";
+    const adViewFilter = role === "admin" ? `AND a.created_by = ${userId}` : "";
+
     // Overview metrics
     const [totalUsersRows] = await pool.execute<RowDataPacket[]>(
       `SELECT COUNT(*) as total FROM users`
@@ -930,17 +1005,22 @@ export class Database {
     const totalUsers = totalUsersRows[0]?.total || 0;
 
     const [activeAdsRows] = await pool.execute<RowDataPacket[]>(
-      `SELECT COUNT(*) as total FROM ad_campaigns WHERE status='active'`
+      `SELECT COUNT(*) as total FROM ad_campaigns WHERE status='active' ${adFilter}`
     );
     const activeAds = activeAdsRows[0]?.total || 0;
 
     const [totalRevenueRows] = await pool.execute<RowDataPacket[]>(
-      `SELECT SUM(amount) as total FROM transactions WHERE status='completed' AND type='revenue'`
+      `SELECT SUM(transaction_amount) as total 
+     FROM ad_campaigns 
+     WHERE transaction_status <> 'pending' ${adFilter}`
     );
     const totalRevenue = totalRevenueRows[0]?.total || 0;
 
     const [adViewsRows] = await pool.execute<RowDataPacket[]>(
-      `SELECT COUNT(*) as total FROM user_ad_views ${dateCondition}`
+      `SELECT COUNT(*) as total 
+     FROM user_ad_views uav
+     JOIN ad_campaigns a ON uav.campaign_id = a.id
+     ${dateCondition} AND a.transaction_status <> 'pending' ${adViewFilter}`
     );
     const adViews = adViewsRows[0]?.total || 0;
 
@@ -953,13 +1033,19 @@ export class Database {
     const netProfit = totalRevenue - userPayouts;
 
     const [avgRevenuePerAdRows] = await pool.execute<RowDataPacket[]>(
-      `SELECT AVG(earnings) as avg_per_ad FROM user_ad_views ${dateCondition}`
+      `SELECT AVG(earnings) as avg_per_ad 
+     FROM user_ad_views uav
+     JOIN ad_campaigns a ON uav.campaign_id = a.id
+     ${dateCondition} AND a.transaction_status <> 'pending' ${adViewFilter}`
     );
     const avgRevenuePerAd = avgRevenuePerAdRows[0]?.avg_per_ad || 0;
 
     // User activity metrics
     const [dailyActiveUsersRows] = await pool.execute<RowDataPacket[]>(
-      `SELECT COUNT(DISTINCT user_id) as total FROM user_ad_views ${dateCondition}`
+      `SELECT COUNT(DISTINCT uav.user_id) as total 
+     FROM user_ad_views uav
+     JOIN ad_campaigns a ON uav.campaign_id = a.id
+     ${dateCondition} AND a.transaction_status <> 'pending' ${adViewFilter}`
     );
     const dailyActiveUsers = dailyActiveUsersRows[0]?.total || 0;
 
@@ -974,34 +1060,51 @@ export class Database {
     const retentionRate = retentionRateRows[0]?.rate || 0;
 
     const [avgSessionDurationRows] = await pool.execute<RowDataPacket[]>(
-      `SELECT SEC_TO_TIME(AVG(view_duration)) as avg_time FROM user_ad_views ${dateCondition}`
+      `SELECT SEC_TO_TIME(AVG(view_duration)) as avg_time 
+     FROM user_ad_views uav
+     JOIN ad_campaigns a ON uav.campaign_id = a.id
+     ${dateCondition} AND a.transaction_status <> 'pending' ${adViewFilter}`
     );
     const avgSessionDuration = avgSessionDurationRows[0]?.avg_time || "0:00";
 
     // Ad performance metrics
     const [totalImpressionsRows] = await pool.execute<RowDataPacket[]>(
-      `SELECT COUNT(*) as total FROM user_ad_views ${dateCondition}`
+      `SELECT COUNT(*) as total 
+     FROM user_ad_views uav
+     JOIN ad_campaigns a ON uav.campaign_id = a.id
+     ${dateCondition} AND a.transaction_status <> 'pending' ${adViewFilter}`
     );
     const totalImpressions = totalImpressionsRows[0]?.total || 0;
 
     const [clickThroughRateRows] = await pool.execute<RowDataPacket[]>(
-      `SELECT ROUND(SUM(CASE WHEN completion_percentage>=50 THEN 1 ELSE 0 END)/COUNT(*)*100,2) as ctr FROM user_ad_views ${dateCondition}`
+      `SELECT ROUND(SUM(CASE WHEN completion_percentage>=50 THEN 1 ELSE 0 END)/COUNT(*)*100,2) as ctr 
+     FROM user_ad_views uav
+     JOIN ad_campaigns a ON uav.campaign_id = a.id
+     ${dateCondition} AND a.transaction_status <> 'pending' ${adViewFilter}`
     );
     const clickThroughRate = clickThroughRateRows[0]?.ctr || 0;
 
     const [completionRateRows] = await pool.execute<RowDataPacket[]>(
-      `SELECT ROUND(SUM(is_completed)/COUNT(*)*100,2) as rate FROM user_ad_views ${dateCondition}`
+      `SELECT ROUND(SUM(is_completed)/COUNT(*)*100,2) as rate 
+     FROM user_ad_views uav
+     JOIN ad_campaigns a ON uav.campaign_id = a.id
+     ${dateCondition} AND a.transaction_status <> 'pending' ${adViewFilter}`
     );
     const completionRate = completionRateRows[0]?.rate || 0;
 
     const [avgViewDurationRows] = await pool.execute<RowDataPacket[]>(
-      `SELECT SEC_TO_TIME(AVG(view_duration)) as avg_time FROM user_ad_views ${dateCondition}`
+      `SELECT SEC_TO_TIME(AVG(view_duration)) as avg_time 
+     FROM user_ad_views uav
+     JOIN ad_campaigns a ON uav.campaign_id = a.id
+     ${dateCondition} AND a.transaction_status <> 'pending' ${adViewFilter}`
     );
     const avgViewDuration = avgViewDurationRows[0]?.avg_time || "0:00";
 
     // Financial metrics
     const [operatingRevenueRows] = await pool.execute<RowDataPacket[]>(
-      `SELECT SUM(amount) as total FROM transactions WHERE status='completed' AND type='revenue'`
+      `SELECT SUM(transaction_amount) as total 
+     FROM ad_campaigns 
+     WHERE transaction_status <> 'pending' ${adFilter}`
     );
     const operatingRevenue = operatingRevenueRows[0]?.total || 0;
 
@@ -1019,70 +1122,183 @@ export class Database {
       overview: [
         { label: "Total Users", value: totalUsers },
         { label: "Active Ads", value: activeAds },
-        {
-          label: "Total Revenue",
-          value: `Rs ${totalRevenue}`,
-        },
+        { label: "Total Revenue", value: `Rs ${totalRevenue}` },
         { label: "Ad Views", value: adViews },
       ],
       revenue: [
-        {
-          label: "Gross Revenue",
-          value: `Rs ${totalRevenue}`,
-        },
+        { label: "Gross Revenue", value: `Rs ${totalRevenue}` },
         { label: "User Payouts", value: `Rs ${userPayouts}` },
         { label: "Net Profit", value: `Rs ${netProfit}` },
-        {
-          label: "Avg. Revenue/Ad",
-          value: `Rs ${avgRevenuePerAd}`,
-        },
+        { label: "Avg. Revenue/Ad", value: `Rs ${avgRevenuePerAd}` },
       ],
       "user-activity": [
-        {
-          label: "Daily Active Users",
-          value: dailyActiveUsers,
-        },
-        {
-          label: "Avg. Session Time",
-          value: avgSessionDuration,
-        },
+        { label: "Daily Active Users", value: dailyActiveUsers },
+        { label: "Avg. Session Time", value: avgSessionDuration },
         { label: "Ads per User", value: adsPerUser },
-        {
-          label: "Retention Rate",
-          value: `${retentionRate}%`,
-        },
+        { label: "Retention Rate", value: `${retentionRate}%` },
       ],
       "ad-performance": [
-        {
-          label: "Total Impressions",
-          value: totalImpressions,
-        },
-        {
-          label: "Click-through Rate",
-          value: `${clickThroughRate}%`,
-        },
-        {
-          label: "Completion Rate",
-          value: `${completionRate}%`,
-        },
-        {
-          label: "Avg. View Duration",
-          value: avgViewDuration,
-        },
+        { label: "Total Impressions", value: totalImpressions },
+        { label: "Click-through Rate", value: `${clickThroughRate}%` },
+        { label: "Completion Rate", value: `${completionRate}%` },
+        { label: "Avg. View Duration", value: avgViewDuration },
       ],
       financial: [
-        {
-          label: "Operating Revenue",
-          value: `Rs ${operatingRevenue}`,
-        },
-        {
-          label: "Operating Expenses",
-          value: `Rs ${operatingExpenses}`,
-        },
+        { label: "Operating Revenue", value: `Rs ${operatingRevenue}` },
+        { label: "Operating Expenses", value: `Rs ${operatingExpenses}` },
         { label: "EBITDA", value: `Rs ${ebitda}` },
         { label: "Profit Margin", value: `${profitMargin}%` },
       ],
     };
+  }
+
+  static async getFinancialOverview(
+    role: string,
+    userId: number,
+    timeframe: string = "7d"
+  ) {
+    let dateCondition = "WHERE 1=1";
+
+    switch (timeframe) {
+      case "7d":
+        dateCondition = `WHERE view_date >= DATE_SUB(CURDATE(), INTERVAL 7 DAY)`;
+        break;
+      case "30d":
+        dateCondition = `WHERE view_date >= DATE_SUB(CURDATE(), INTERVAL 30 DAY)`;
+        break;
+      case "90d":
+        dateCondition = `WHERE view_date >= DATE_SUB(CURDATE(), INTERVAL 90 DAY)`;
+        break;
+      case "1yr":
+        dateCondition = `WHERE view_date >= DATE_SUB(CURDATE(), INTERVAL 1 YEAR)`;
+        break;
+      default:
+        dateCondition = `WHERE view_date >= DATE_SUB(CURDATE(), INTERVAL 7 DAY)`;
+    }
+
+    const adFilter = role === "admin" ? `AND created_by = ${userId}` : "";
+
+    const [totalRevenueRows] = await pool.execute<RowDataPacket[]>(
+      `SELECT SUM(transaction_amount) as total 
+     FROM ad_campaigns 
+     WHERE transaction_status <> 'pending' ${adFilter}`
+    );
+    const totalRevenue = totalRevenueRows[0]?.total || 0;
+
+    const [userPayoutsRows] = await pool.execute<RowDataPacket[]>(
+      `SELECT SUM(amount) as total 
+     FROM transactions 
+     WHERE status='completed' AND type='payout'`
+    );
+    const userPayouts = userPayoutsRows[0]?.total || 0;
+
+    const netProfit = totalRevenue - userPayouts;
+
+    const [avgRevenuePerAdRows] = await pool.execute<RowDataPacket[]>(
+      `SELECT AVG(earnings) as avg_per_ad 
+     FROM user_ad_views uav
+     JOIN ad_campaigns a ON uav.campaign_id = a.id
+     ${dateCondition} AND a.transaction_status <> 'pending' ${
+        role === "admin" ? `AND a.created_by = ${userId}` : ""
+      }`
+    );
+    const avgRevenuePerAd = avgRevenuePerAdRows[0]?.avg_per_ad || 0;
+
+    const [operatingRevenueRows] = await pool.execute<RowDataPacket[]>(
+      `SELECT SUM(transaction_amount) as total 
+     FROM ad_campaigns 
+     WHERE transaction_status <> 'pending' ${adFilter}`
+    );
+    const operatingRevenue = operatingRevenueRows[0]?.total || 0;
+
+    const [operatingExpensesRows] = await pool.execute<RowDataPacket[]>(
+      `SELECT SUM(amount) as total 
+     FROM transactions 
+     WHERE status='completed' AND type='payout'`
+    );
+    const operatingExpenses = operatingExpensesRows[0]?.total || 0;
+
+    const ebitda = operatingRevenue - operatingExpenses;
+    const profitMargin = operatingRevenue
+      ? ((ebitda / operatingRevenue) * 100).toFixed(2)
+      : "0";
+
+    return [
+      { label: "Gross Revenue", value: `Rs ${totalRevenue}` },
+      { label: "User Payouts", value: `Rs ${userPayouts}` },
+      { label: "Net Profit", value: `Rs ${netProfit}` },
+      { label: "Avg. Revenue/Ad", value: `Rs ${avgRevenuePerAd}` },
+      { label: "Operating Revenue", value: `Rs ${operatingRevenue}` },
+      { label: "Operating Expenses", value: `Rs ${operatingExpenses}` },
+      { label: "EBITDA", value: `Rs ${ebitda}` },
+      { label: "Profit Margin", value: `${profitMargin}%` },
+    ];
+  }
+
+  static async getAdPerformance(
+    role: string,
+    userId: number,
+    timeframe: string = "7d"
+  ) {
+    let dateCondition = "WHERE 1=1";
+
+    switch (timeframe) {
+      case "7d":
+        dateCondition = `WHERE view_date >= DATE_SUB(CURDATE(), INTERVAL 7 DAY)`;
+        break;
+      case "30d":
+        dateCondition = `WHERE view_date >= DATE_SUB(CURDATE(), INTERVAL 30 DAY)`;
+        break;
+      case "90d":
+        dateCondition = `WHERE view_date >= DATE_SUB(CURDATE(), INTERVAL 90 DAY)`;
+        break;
+      case "1yr":
+        dateCondition = `WHERE view_date >= DATE_SUB(CURDATE(), INTERVAL 1 YEAR)`;
+        break;
+      default:
+        dateCondition = `WHERE view_date >= DATE_SUB(CURDATE(), INTERVAL 7 DAY)`;
+    }
+
+    const adViewFilter = role === "admin" ? `AND a.created_by = ${userId}` : "";
+
+    const [totalImpressionsRows] = await pool.execute<RowDataPacket[]>(
+      `SELECT COUNT(*) as total 
+     FROM user_ad_views uav
+     JOIN ad_campaigns a ON uav.campaign_id = a.id
+     ${dateCondition} AND a.transaction_status <> 'pending' ${adViewFilter}`
+    );
+    const totalImpressions = totalImpressionsRows[0]?.total || 0;
+
+    const [clickThroughRateRows] = await pool.execute<RowDataPacket[]>(
+      `SELECT ROUND(SUM(CASE WHEN completion_percentage>=50 THEN 1 ELSE 0 END)/COUNT(*)*100,2) as ctr 
+     FROM user_ad_views uav
+     JOIN ad_campaigns a ON uav.campaign_id = a.id
+     ${dateCondition} AND a.transaction_status <> 'pending' ${adViewFilter}`
+    );
+    const clickThroughRate = clickThroughRateRows[0]?.ctr || 0;
+
+    const [completionRateRows] = await pool.execute<RowDataPacket[]>(
+      `SELECT ROUND(SUM(is_completed)/COUNT(*)*100,2) as rate 
+     FROM user_ad_views uav
+     JOIN ad_campaigns a ON uav.campaign_id = a.id
+     ${dateCondition} AND a.transaction_status <> 'pending' ${adViewFilter}`
+    );
+    const completionRate = completionRateRows[0]?.rate || 0;
+
+    const [avgViewDurationRows] = await pool.execute<RowDataPacket[]>(
+      `SELECT SEC_TO_TIME(AVG(view_duration)) as avg_time 
+     FROM user_ad_views uav
+     JOIN ad_campaigns a ON uav.campaign_id = a.id
+     ${dateCondition} AND a.transaction_status <> 'pending' ${adViewFilter}`
+    );
+    const avgViewDuration = avgViewDurationRows[0]?.avg_time || "0:00";
+
+    return [
+      { label: "Total Impressions", value: totalImpressions },
+      { label: "Click-through Rate", value: `${clickThroughRate}%` },
+      { label: "Completion Rate", value: `${completionRate}%` },
+      { label: "Avg. View Duration", value: avgViewDuration },
+    ];
   }
 
   static async getReports() {
@@ -1096,22 +1312,20 @@ export class Database {
     filePath: string,
     fileSize: number,
     generatedBy: number,
-    params: any,
-    dateRange: { start: string; end: string }
+    dateRange?: { start: string; end: string }
   ) {
     const [result] = await pool.execute(
       `INSERT INTO reports 
-        (report_name, report_type, file_path, file_size, status, parameters, date_range_start, date_range_end, generated_by)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        (report_name, report_type, file_path, file_size, status, date_range_start, date_range_end, generated_by)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         reportName,
         reportType,
         filePath,
         fileSize,
         "completed",
-        JSON.stringify(params),
-        dateRange.start,
-        dateRange.end,
+        dateRange?.start || null,
+        dateRange?.end || null,
         generatedBy,
       ]
     );
@@ -1271,6 +1485,31 @@ export class Database {
       throw err;
     } finally {
       conn.release();
+    }
+  }
+
+  static async updateAdTransaction(
+    id: number,
+    status: "pending" | "requested" | "approved" | "rejected",
+    transaction_code?: string
+  ) {
+    let query = `UPDATE ad_campaigns SET transaction_status = ?`;
+    const values: (string | number | null)[] = [status];
+
+    if (transaction_code !== undefined) {
+      query += `, transaction_code = ?`;
+      values.push(transaction_code);
+    }
+
+    query += ` WHERE id = ?`;
+    values.push(id);
+
+    try {
+      const [result] = await pool.query(query, values);
+      return result;
+    } catch (error) {
+      console.error("Error updating ad transaction:", error);
+      throw error;
     }
   }
 }

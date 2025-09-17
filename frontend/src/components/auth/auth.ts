@@ -59,7 +59,6 @@ export const requestResetPassword = async (email: string) => {
     const response = await axiosInstance.post(`/auth/request-reset`, {
       email,
     });
-    console.log(response.data);
     return response.data;
   } catch (error) {
     throw error;

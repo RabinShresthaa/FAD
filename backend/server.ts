@@ -13,6 +13,7 @@ const paymentRoutes = require("./routes/payment.route");
 const settingRoutes = require("./routes/setting.route");
 const reportRoutes = require("./routes/report.route");
 const referralRoutes = require("./routes/referral.route");
+const webhookRoutes = require("./routes/webhook.route");
 
 const app = express();
 
@@ -36,6 +37,7 @@ app.use("/api/payment", paymentRoutes);
 app.use("/api/setting", settingRoutes);
 app.use("/api/report", reportRoutes);
 app.use("/api/referral", referralRoutes);
+app.use("/api/webhook", webhookRoutes);
 
 // Health check
 app.get("/api/health-check", (req, res) => {

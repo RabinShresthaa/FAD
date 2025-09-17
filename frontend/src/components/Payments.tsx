@@ -21,7 +21,6 @@ import { Payment, PaymentStats } from '../types';
 import { formatDate } from '../utils';
 import ModalLayout from './layout/ModalLayout';
 import Loader from './Loader';
-import { Router } from 'react-router-dom';
 
 interface TransactionViewProps {
   isOpen: boolean;
