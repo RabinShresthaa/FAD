@@ -349,18 +349,19 @@ export class Database {
       throw new Error("System settings not found");
 
     const systemSettings = (settingsRows as any[])[0];
-    const maxAdsPerDay = parseInt(systemSettings.daily_ad_limit, 10);
+    const maxAdsPerDay = parseInt(systemSettings.daily_ad_limit, 10) || 10;
 
     const [rows] = await pool.execute(
       `SELECT a.*
-       FROM ad_campaigns a
-       LEFT JOIN user_ad_views v
-         ON a.id = v.campaign_id AND v.user_id = ?
-       WHERE v.id IS NULL
-         AND a.status = 'active'
-       ORDER BY a.created_at DESC
-       LIMIT ?;`,
-      [userId, maxAdsPerDay]
+     FROM ad_campaigns a
+     LEFT JOIN user_ad_views v
+       ON a.id = v.campaign_id AND v.user_id = ?
+     WHERE v.id IS NULL
+       AND a.status = 'active'
+       AND a.transaction_status <> 'pending'
+     ORDER BY a.created_at DESC
+     LIMIT ${maxAdsPerDay};`,
+      [userId]
     );
 
     return rows as any[];
@@ -900,11 +901,13 @@ export class Database {
     amount: number,
     payment_method: "esewa" | "khalti"
   ) {
+    const netAmount = amount * 0.77;
+
     const [result] = await pool.execute(
       `INSERT INTO transactions 
-      (user_id, type, amount, currency, payment_method, status)
-     VALUES (?, 'payout', ?, 'NPR', ?, 'pending')`,
-      [user_id, amount, payment_method]
+    (user_id, type, amount, currency, payment_method, status)
+   VALUES (?, 'payout', ?, 'NPR', ?, 'pending')`,
+      [user_id, netAmount, payment_method]
     );
 
     const insertId = (result as any).insertId;

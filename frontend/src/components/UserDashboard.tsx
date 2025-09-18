@@ -30,11 +30,11 @@ import { useNavigate } from 'react-router-dom';
 import { createViewAd, getAds } from '../actions/ads';
 import { requestPayment } from '../actions/payments';
 import { getMyReferrals } from '../actions/referrals';
+import { getSettings } from '../actions/settings';
 import { getUser } from '../actions/users';
 import { useAuth } from '../contexts/AuthContext';
 import { Referral, SystemSettings, User, ViewAdType } from '../types';
 import Loader from './Loader';
-import { getSettings } from '../actions/settings';
 
 interface Ad {
   id: string;
@@ -89,7 +89,13 @@ export default function UserDashboard() {
       };
       if (!res.success)
         return toast.error(res.message || 'Payment Request Failed.');
-
+      setUserDetails((prev) => {
+        if (!prev) return prev;
+        return {
+          ...prev,
+          current_balance: (0).toString(),
+        };
+      });
       toast.success(res.message || 'Payment Request Successful.');
     } catch (error) {
       toast.error('Payment Request Failed. Please try again.');
@@ -851,7 +857,10 @@ export default function UserDashboard() {
                       </>
                     ) : (
                       <img
-                        src={displayAd.content_url || '/placeholder.svg'}
+                        src={
+                          import.meta.env.VITE_BACKEND_URL +
+                          displayAd.content_url
+                        }
                         alt={displayAd.title}
                         className="object-cover w-full h-full cursor-pointer"
                         onClick={() => !isViewing && startViewing()}
@@ -970,9 +979,11 @@ export default function UserDashboard() {
                   </div>
                 </div>
               )}
-              <span className="py-1 text-xs text-center text-gray-700">
-                No Ads Left for Today. Play Games
-              </span>
+              {filteredAds.length === 0 && (
+                <span className="py-1 text-xs text-center text-gray-700">
+                  No Ads Left for Today. Play Games
+                </span>
+              )}
             </div>
           </div>
         </div>

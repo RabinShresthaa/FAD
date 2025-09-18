@@ -190,6 +190,7 @@ export default function Login() {
         data.password,
         ref
       )) as { success: boolean; message?: string };
+      setIsLoading(false);
 
       if (result.success) {
         setCurrentEmail(data.email);
@@ -470,6 +471,7 @@ export default function Login() {
                 setShowResetForm(false);
                 setVerificationCode(defaultCodeSet);
               }}
+              isLoading={isLoading}
             />
           ) : showResetForm ? (
             <div className="space-y-4">

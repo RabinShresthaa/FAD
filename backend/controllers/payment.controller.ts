@@ -19,7 +19,8 @@ export const requestPayment = async (req: Request, res: Response) => {
   const { current_balance } = user;
 
   const { minimum_withdrawal } = await Database.getSettings();
-  if (current_balance < minimum_withdrawal)
+  console.log(current_balance, minimum_withdrawal);
+  if (Number(current_balance) < Number(minimum_withdrawal))
     return res.json({
       success: false,
       message: "Minimum amount is " + minimum_withdrawal,
