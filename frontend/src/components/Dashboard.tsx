@@ -153,7 +153,7 @@ const Dashboard = () => {
                 <p className="text-sm text-gray-600 transition-colors dark:text-gray-400">
                   {stat.title}
                 </p>
-                <h3 className="mb-1 text-2xl font-bold text-gray-900 transition-colors dark:text-white">
+                <h3 className="mb-1 text-2xl font-bold text-gray-900 transition-colors dark:text-white whitespace-nowrap">
                   {stat.value}
                 </h3>
               </div>

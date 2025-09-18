@@ -1,8 +1,10 @@
 import { Upload, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { BiMoney, BiPaperPlane } from 'react-icons/bi';
-import { Ad } from '../../types';
+import { Ad, SystemSettings } from '../../types';
 import { useAuth } from '../../contexts/AuthContext';
+import { getSettings } from '../../actions/settings';
+import Loader from '../Loader';
 
 type AdFormProps = {
   isOpen: boolean;
@@ -25,7 +27,9 @@ export default function AdForm({
 }: AdFormProps) {
   const [paymentMethod, setPaymentMethod] = useState('esewa');
   const [thumbnailUrl, setThumbnailUrl] = useState<string | null>(null);
-  const { user } = useAuth();
+  const [loading, setLoading] = useState(false);
+  const [settings, setSettings] = useState<SystemSettings | null>(null);
+  const { user, accessToken } = useAuth();
   const [formData, setFormData] = useState<{
     title: string;
     facility_name: string;
@@ -53,6 +57,21 @@ export default function AdForm({
       setThumbnailUrl(initialData.content_url!);
     }
   }, [initialData]);
+
+  useEffect(() => {
+    const fetchSettings = async () => {
+      try {
+        setLoading(true);
+        const response = (await getSettings(accessToken!)) as SystemSettings;
+        setLoading(false);
+        if (!response) return;
+        setSettings(response);
+      } catch (error) {
+        console.error('Error fetching users:', error);
+      }
+    };
+    fetchSettings();
+  }, []);
 
   useEffect(() => {
     if (user!.role === 'super_admin') setPaymentMethod('admin_approved');
@@ -146,6 +165,7 @@ export default function AdForm({
   };
 
   if (!isOpen) return null;
+  if (loading) return <Loader />;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black bg-opacity-50">
@@ -326,13 +346,23 @@ export default function AdForm({
               <input
                 type="number"
                 value={formData.budget}
-                onChange={(e) =>
-                  setFormData({ ...formData, budget: e.target.value })
-                }
+                onChange={(e) => {
+                  const budget = e.target.value;
+                  setFormData({
+                    ...formData,
+                    budget,
+                    target_views: budget
+                      ? Math.floor(
+                          Number(budget) / Number(settings?.cost_per_view)
+                        ).toString()
+                      : '',
+                  });
+                }}
                 className="w-full px-3 py-2 text-gray-900 bg-white border border-gray-300 rounded-lg dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                 placeholder="10000"
               />
             </div>
+
             <div>
               <label className="block mb-2 text-sm font-medium text-gray-700 dark:text-gray-300">
                 Target Views
@@ -340,17 +370,13 @@ export default function AdForm({
               <input
                 type="number"
                 value={formData.target_views}
-                onChange={(e) =>
-                  setFormData({
-                    ...formData,
-                    target_views: e.target.value,
-                  })
-                }
-                className="w-full px-3 py-2 text-gray-900 bg-white border border-gray-300 rounded-lg dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                disabled
+                className="w-full px-3 py-2 text-gray-900 bg-gray-100 border border-gray-300 rounded-lg dark:border-gray-600 dark:bg-gray-600 dark:text-gray-300"
                 placeholder="5000"
               />
             </div>
           </div>
+
           {user!.role !== 'super_admin' && mode === 'create' && (
             <div>
               <label className="block mb-3 text-sm font-medium text-gray-700 dark:text-gray-300">
