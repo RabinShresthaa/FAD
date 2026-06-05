@@ -244,15 +244,15 @@ const Dashboard = () => {
                   Online
                 </span>
               </div>
-              <div className="flex items-center justify-between p-3 transition-colors border border-red-200 rounded-lg bg-red-50 dark:bg-red-900/30 dark:border-red-800">
+              <div className="flex items-center justify-between p-3 transition-colors border border-green-200 rounded-lg bg-green-50 dark:bg-green-900/30 dark:border-green-800">
                 <div className="flex items-center space-x-3">
-                  <div className="w-3 h-3 bg-red-500 rounded-full"></div>
+                  <div className="w-3 h-3 bg-green-500 rounded-full"></div>
                   <span className="font-medium text-gray-900 dark:text-gray-100">
                     Backend API
                   </span>
                 </div>
-                <span className="text-sm font-medium text-red-600">
-                  Not Made
+                <span className="text-sm font-medium text-green-600">
+                Online
                 </span>
               </div>
               <div className="flex items-center justify-between p-3 transition-colors border border-green-200 rounded-lg bg-green-50 dark:bg-green-900/30 dark:border-green-800">
@@ -266,15 +266,15 @@ const Dashboard = () => {
                   Online
                 </span>
               </div>
-              <div className="flex items-center justify-between p-3 transition-colors border border-yellow-200 rounded-lg bg-yellow-50 dark:bg-yellow-900/30 dark:border-yellow-800">
+              <div className="flex items-center justify-between p-3 transition-colors border border-green-200 rounded-lg bg-green-50 dark:bg-green-900/30 dark:border-green-800">
                 <div className="flex items-center space-x-3">
-                  <div className="w-3 h-3 bg-yellow-500 rounded-full animate-pulse"></div>
+                  <div className="w-3 h-3 bg-green-500 rounded-full animate-pulse"></div>
                   <span className="font-medium text-gray-900 transition-colors dark:text-white">
                     Database
                   </span>
                 </div>
-                <span className="text-sm font-medium text-yellow-600 dark:text-yellow-400">
-                  Maintenance
+                <span className="text-sm font-medium text-green-600 dark:text-green-400">
+                  Online
                 </span>
               </div>
             </div>

@@ -41,7 +41,6 @@ CREATE TABLE users (
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     
     INDEX idx_email (email),
-    INDEX idx_phone (phone),
     INDEX idx_status (status),
     INDEX idx_ip_address (ip_address),
     INDEX idx_verification_code (verification_code),
@@ -273,7 +272,6 @@ INSERT INTO system_settings (
     two_factor_auth,
     login_notification,
     anti_fraud_detection,
-    api_rate_limit,
     session_timeout,
     backup_frequency,
     maintenance_mode,
@@ -291,7 +289,6 @@ INSERT INTO system_settings (
     FALSE,
     FALSE,
     TRUE,
-    1000,
     30,
     'daily',
     FALSE,
