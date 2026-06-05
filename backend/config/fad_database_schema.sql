@@ -121,6 +121,15 @@ CREATE TABLE user_ad_views (
     INDEX idx_is_paid (is_paid)
 );
 
+CREATE OR REPLACE VIEW user_dashboard_summary AS
+SELECT
+  u.id AS user_id,
+  u.name,
+  COALESCE(COUNT(uav.id), 0) AS ads_watched_count
+FROM users u
+LEFT JOIN user_ad_views uav ON uav.user_id = u.id
+GROUP BY u.id, u.name;
+
 -- ===================================================
 -- 6. PAYMENTS/TRANSACTIONS TABLE
 -- ===================================================

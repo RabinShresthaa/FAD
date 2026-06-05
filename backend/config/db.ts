@@ -14,11 +14,25 @@ const dbConfig = {
 // Create a connection pool
 export const pool: Pool = mysql.createPool(dbConfig);
 
+export const ensureUserDashboardSummaryView = async (): Promise<void> => {
+  await pool.execute(
+    `CREATE OR REPLACE VIEW user_dashboard_summary AS
+     SELECT
+       u.id AS user_id,
+       u.name,
+       COALESCE(COUNT(uav.id), 0) AS ads_watched_count
+     FROM users u
+     LEFT JOIN user_ad_views uav ON uav.user_id = u.id
+     GROUP BY u.id, u.name`
+  );
+};
+
 // Test database connection
 export const testConnection = async (): Promise<void> => {
   try {
     const connection = await pool.getConnection();
     console.log("✅ Connected to MySQL database successfully");
+    await ensureUserDashboardSummaryView();
     connection.release();
   } catch (error: any) {
     console.error("❌ Database connection failed:", error.message);
