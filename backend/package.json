@@ -6,16 +6,18 @@
     "dev": "ts-node-dev --respawn --transpile-only server.ts"
   },
   "dependencies": {
-    "axios": "^1.12.2",
+    "axios": "^1.17.0",
     "bcryptjs": "^3.0.2",
     "cors": "^2.8.5",
     "dotenv": "^17.2.2",
     "exceljs": "^4.4.0",
     "express": "^4.18.2",
+    "i": "^0.3.7",
     "jsonwebtoken": "^9.0.2",
     "multer": "^2.0.2",
     "mysql2": "^3.14.4",
     "nodemailer": "^6.10.1",
+    "o": "^2.3.2",
     "pdfkit": "^0.17.2"
   },
   "devDependencies": {
